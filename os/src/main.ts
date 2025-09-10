@@ -223,6 +223,8 @@ try {
 
 const params = new URLSearchParams(document.location.search);
 const docUrl = params.get("docUrl");
+const toolUrl = params.get("toolUrl");
+const toolId = params.get("toolId");
 
 if (!docUrl) throw new Error("Need a docUrl for now");
 
@@ -249,4 +251,8 @@ window.Automerge = Automerge;
 window.repo = repo;
 window.moduleWatcher = moduleWatcher;
 
-document.getElementById("root")!.setAttribute("doc-url", docUrl);
+const frame = document.getElementById("root")!;
+
+toolUrl && frame.setAttribute("tool-url", toolUrl);
+toolId && frame.setAttribute("tool-id", toolId);
+frame.setAttribute("doc-url", docUrl);
