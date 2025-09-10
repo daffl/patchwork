@@ -1,0 +1,429 @@
+:root,
+[theme] {
+  --default-tab-size: 2;
+  --frame-fill: white;
+  --frame-fill-offset-10: color-mix(
+    in srgb,
+    var(--frame-fill),
+    var(--frame-line) 10%
+  );
+  --frame-fill-offset-20: color-mix(
+    in srgb,
+    var(--frame-fill),
+    var(--frame-line) 20%
+  );
+  --frame-fill-offset-30: color-mix(
+    in srgb,
+    var(--frame-fill),
+    var(--frame-line) 30%
+  );
+  --frame-fill-offset-40: color-mix(
+    in srgb,
+    var(--frame-fill),
+    var(--frame-line) 40%
+  );
+  --frame-fill-offset-50: color-mix(
+    in srgb,
+    var(--frame-fill),
+    var(--frame-line) 50%
+  );
+  --frame-line: hsl(0 0% 3.9%);
+  --frame-line-offset-10: color-mix(
+    in srgb,
+    var(--frame-line),
+    var(--frame-fill) 10%
+  );
+  --frame-line-offset-20: color-mix(
+    in srgb,
+    var(--frame-line),
+    var(--frame-fill) 20%
+  );
+  --frame-line-offset-30: color-mix(
+    in srgb,
+    var(--frame-line),
+    var(--frame-fill) 30%
+  );
+  --frame-line-offset-40: color-mix(
+    in srgb,
+    var(--frame-line),
+    var(--frame-fill) 40%
+  );
+  --frame-line-offset-50: color-mix(
+    in srgb,
+    var(--frame-line),
+    var(--frame-fill) 50%
+  );
+
+  --frame-primary: #35f7ca;
+  --frame-added: #35f7ca;
+  --frame-deleted: #ff6a90;
+  --frame-modified: #f8c43b;
+  --frame-secondary: #33ccf8;
+  --frame-link: #36e;
+  --frame-danger: #ff6a90;
+  --frame-warning: #f8c43b;
+  --frame-family-sans:
+    "Merriweather Sans", system-ui, -apple-system, sans-serif;
+  --frame-family-code:
+    ui-monospace, "Fira Mono", "IBM Plex Mono", "Fira Code", monospace;
+  --frame-font-size: 16px;
+  --frame-font-weight: 400;
+  --frame-selection-fill: #ffee8888;
+  --frame-selection-line: var(--frame-line);
+  --frame-line-height: 1.5;
+
+  --tool-line: var(--frame-line);
+  --tool-fill: var(--frame-fill);
+  --tool-fill-offset-10: color-mix(
+    in srgb,
+    var(--tool-fill),
+    var(--tool-line) 10%
+  );
+  --tool-fill-offset-20: color-mix(
+    in srgb,
+    var(--tool-fill),
+    var(--tool-line) 20%
+  );
+  --tool-fill-offset-30: color-mix(
+    in srgb,
+    var(--tool-fill),
+    var(--tool-line) 30%
+  );
+  --tool-fill-offset-40: color-mix(
+    in srgb,
+    var(--tool-fill),
+    var(--tool-line) 40%
+  );
+  --tool-fill-offset-50: color-mix(
+    in srgb,
+    var(--tool-fill),
+    var(--tool-line) 50%
+  );
+  --tool-line: var(--frame-line);
+  --tool-line-offset-10: color-mix(
+    in srgb,
+    var(--tool-line),
+    var(--tool-fill) 10%
+  );
+  --tool-line-offset-20: color-mix(
+    in srgb,
+    var(--tool-line),
+    var(--tool-fill) 20%
+  );
+  --tool-line-offset-30: color-mix(
+    in srgb,
+    var(--tool-line),
+    var(--tool-fill) 30%
+  );
+  --tool-line-offset-40: color-mix(
+    in srgb,
+    var(--tool-line),
+    var(--tool-fill) 40%
+  );
+  --tool-line-offset-50: color-mix(
+    in srgb,
+    var(--tool-line),
+    var(--tool-fill) 50%
+  );
+  --tool-family-code: var(--frame-family-code);
+  --tool-family-sans: var(--frame-family-sans);
+  --tool-font-size: var(--frame-font-size);
+  --tool-font-weight: var(--tool-font-weight);
+  --tool-selection-fill: var(--frame-selection-fill);
+  --tool-selection-line: var(--frame-selection-line);
+  --tool-line-height: var(--frame-line-height);
+  --tool-cursor-fill: var(--tool-line);
+  --text-editor-fill: var(--tool-fill);
+  --text-editor-fill-offset-10: var(--tool-fill-offset-10);
+  --text-editor-fill-offset-20: var(--tool-fill-offset-20);
+  --text-editor-fill-offset-30: var(--tool-fill-offset-30);
+  --text-editor-fill-offset-40: var(--tool-fill-offset-40);
+  --text-editor-fill-offset-50: var(--tool-fill-offset-50);
+  --text-editor-fill-offset-10: color-mix(
+    in srgb,
+    var(--text-editor-fill),
+    var(--text-editor-line) 10%
+  );
+  --text-editor-fill-offset-20: color-mix(
+    in srgb,
+    var(--text-editor-fill),
+    var(--text-editor-line) 20%
+  );
+  --text-editor-fill-offset-30: color-mix(
+    in srgb,
+    var(--text-editor-fill),
+    var(--text-editor-line) 30%
+  );
+  --text-editor-fill-offset-40: color-mix(
+    in srgb,
+    var(--text-editor-fill),
+    var(--text-editor-line) 40%
+  );
+  --text-editor-fill-offset-50: color-mix(
+    in srgb,
+    var(--text-editor-fill),
+    var(--text-editor-line) 50%
+  );
+  --text-editor-line: var(--tool-line);
+  --text-editor-line-offset-10: color-mix(
+    in srgb,
+    var(--text-editor-line),
+    var(--text-editor-fill) 10%
+  );
+  --text-editor-line-offset-20: color-mix(
+    in srgb,
+    var(--text-editor-line),
+    var(--text-editor-fill) 20%
+  );
+  --text-editor-line-offset-30: color-mix(
+    in srgb,
+    var(--text-editor-line),
+    var(--text-editor-fill) 30%
+  );
+  --text-editor-line-offset-40: color-mix(
+    in srgb,
+    var(--text-editor-line),
+    var(--text-editor-fill) 40%
+  );
+  --text-editor-line-offset-50: color-mix(
+    in srgb,
+    var(--text-editor-line),
+    var(--text-editor-fill) 50%
+  );
+  --text-editor-family-code: var(--tool-family-code);
+  --text-editor-family-sans: var(--tool-family-sans);
+  --text-editor-cursor-fill: var(--tool-cursor-fill);
+  --text-editor-selection-fill: var(--tool-selection-fill);
+  --text-editor-selection-line: var(--tool-selection-line);
+  --text-editor-active-line-fill: color-mix(
+    in srgb,
+    var(--text-editor-fill-offset-10),
+    transparent 80%
+  );
+  --text-editor-active-line-line: var(--text-editor-line);
+  --text-editor-active-line-fill--gutter: var(--text-editor-fill-offset-20);
+  --text-editor-active-line-line--gutter: var(--text-editor-line);
+  --text-editor-gutter-fill: var(--text-editor-fill-offset-30);
+  --text-editor-gutter-line: var(--text-editor-line);
+  --text-editor-gutter-border: var(--text-editor-fill-offset-40);
+  --text-editor-gutter-font-size: var(--tool-font-size);
+  --text-editor-gutter-fill--line-numbers: var(--text-editor-gutter-fill);
+  --text-editor-gutter-line--line-numbers: var(--text-editor-gutter-line);
+  --text-editor-gutter-font-size--line-numbers: var(--tool-font-size);
+  --text-editor-tooltip-fill: var(--text-editor-fill-offset-20);
+  --text-editor-tooltip-color: var(--text-editor-line);
+  --text-editor-line-height: var(--tool-line-height);
+  --text-editor-text-style: normal;
+  --text-editor-text-weight: normal;
+  --text-editor-text-fill: transparent;
+
+  --syntax-comment: var(--text-editor-line-offset-50);
+  --syntax-style-comment: italic;
+  --syntax-fill-comment: var(--text-editor-text-fill);
+  --syntax-weight-comment: var(--text-editor-text-weight);
+
+  --syntax-line-comment: var(--syntax-comment);
+  --syntax-style-line-comment: var(--syntax-style-line-comment);
+  --syntax-fill-line-comment: var(--syntax-fill-comment);
+  --syntax-weight-line-comment: var(--syntax-weight-comment);
+
+  --syntax-block-comment: var(--syntax-comment);
+  --syntax-style-block-comment: var(--syntax-style-comment);
+  --syntax-fill-block-comment: var(--syntax-fill-comment);
+  --syntax-weight-block-comment: var(--syntax-weight-comment);
+
+  --syntax-doc-comment: var(--syntax-comment);
+  --syntax-style-doc-comment: var(--syntax-style-comment);
+  --syntax-fill-doc-comment: var(--syntax-fill-comment);
+  --syntax-weight-doc-comment: var(--syntax-weight-comment);
+
+  --syntax-meta: var(--text-editor-line);
+  --syntax-style-meta: var(--text-editor-text-style);
+  --syntax-fill-meta: var(--text-editor-text-fill);
+  --syntax-weight-meta: var(--text-editor-text-weight);
+
+  --syntax-invalid: var(--frame-danger);
+  --syntax-style-invalid: var(--text-editor-text-style);
+  --syntax-fill-invalid: var(--text-editor-text-fill);
+  --syntax-weight-invalid: var(--text-editor-text-weight);
+
+  --syntax-operator: var(--text-editor-line);
+  --syntax-style-operator: var(--text-editor-text-style);
+  --syntax-fill-operator: var(--text-editor-text-fill);
+  --syntax-weight-operator: var(--text-editor-text-weight);
+
+  --syntax-punctuation: var(--text-editor-line);
+  --syntax-style-punctuation: var(--text-editor-text-style);
+  --syntax-fill-punctuation: var(--text-editor-text-fill);
+  --syntax-weight-punctuation: var(--text-editor-text-weight);
+
+  --syntax-bool: var(--text-editor-line);
+  --syntax-style-bool: var(--text-editor-text-style);
+  --syntax-fill-bool: var(--text-editor-text-fill);
+  --syntax-weight-bool: var(--text-editor-text-weight);
+
+  --syntax-atom: var(--text-editor-line);
+  --syntax-style-atom: var(--text-editor-text-style);
+  --syntax-fill-atom: var(--text-editor-text-fill);
+  --syntax-weight-atom: var(--text-editor-text-weight);
+
+  --syntax-keyword: var(--text-editor-line);
+  --syntax-style-keyword: var(--text-editor-text-style);
+  --syntax-fill-keyword: var(--text-editor-text-fill);
+  --syntax-weight-keyword: var(--text-editor-text-weight);
+
+  --syntax-control-keyword: var(--syntax-keyword);
+  --syntax-style-control-keyword: var(--syntax-style-keyword);
+  --syntax-fill-control-keyword: var(--syntax-fill-keyword);
+  --syntax-weight-control-keyword: var(--syntax-weight-keyword);
+
+  --syntax-module-keyword: var(--syntax-keyword);
+  --syntax-style-module-keyword: var(--syntax-style-keyword);
+  --syntax-fill-module-keyword: var(--syntax-fill-keyword);
+  --syntax-weight-module-keyword: var(--syntax-weight-keyword);
+
+  --syntax-type-name: var(--text-editor-line);
+  --syntax-style-type-name: var(--text-editor-text-style);
+  --syntax-fill-type-name: var(--text-editor-text-fill);
+  --syntax-weight-type-name: var(--text-editor-text-weight);
+
+  --syntax-class-name: var(--text-editor-line);
+  --syntax-style-class-name: var(--text-editor-text-style);
+  --syntax-fill-class-name: var(--text-editor-text-fill);
+  --syntax-weight-class-name: var(--text-editor-text-weight);
+
+  --syntax-type-operator: var(--syntax-operator);
+  --syntax-style-type-operator: var(--syntax-style-operator);
+  --syntax-fill-type-operator: var(--syntax-fill-operator);
+  --syntax-weight-type-operator: var(--syntax-weight-operator);
+
+  --syntax-variable-name: var(--text-editor-line);
+  --syntax-style-variable-name: var(--text-editor-text-style);
+  --syntax-fill-variable-name: var(--text-editor-text-fill);
+  --syntax-weight-variable-name: var(--text-editor-text-weight);
+
+  --syntax-special--variable-name: var(--syntax-variable-name);
+  --syntax-style-special--variable-name: var(--syntax-style-variable-name);
+  --syntax-fill-special--variable-name: var(--syntax-fill-variable-name);
+  --syntax-weight-special--variable-name: var(--syntax-weight-variable-name);
+
+  --syntax-function--variable-name: var(--syntax-variable-name);
+  --syntax-style-function--variable-name: var(--syntax-style-variable-name);
+  --syntax-fill-function--variable-name: var(--syntax-fill-variable-name);
+  --syntax-weight-function--variable-name: var(--syntax-weight-variable-name);
+
+  --syntax-definition--variable-name: var(--syntax-variable-name);
+  --syntax-style-definition--variable-name: var(--syntax-style-variable-name);
+  --syntax-fill-definition--variable-name: var(--syntax-fill-variable-name);
+  --syntax-weight-definition--variable-name: var(--syntax-weight-variable-name);
+
+  --syntax-function--property-name: var(--syntax-variable-name);
+  --syntax-style-function--property-name: var(--syntax-style-variable-name);
+  --syntax-fill-function--property-name: var(--syntax-fill-variable-name);
+  --syntax-weight-function--property-name: var(--syntax-weight-variable-name);
+
+  --syntax-string: var(--text-editor-line);
+  --syntax-fill-string: var(--text-editor-text-style);
+  --syntax-style-string: var(--text-editor-text-fill);
+  --syntax-weight-string: var(--text-editor-text-weight);
+
+  --syntax-number: var(--text-editor-line);
+  --syntax-fill-number: var(--text-editor-text-style);
+  --syntax-style-number: var(--text-editor-text-fill);
+  --syntax-weight-number: var(--text-editor-text-weight);
+
+  --syntax-integer: var(--syntax-number);
+  --syntax-style-integer: var(--syntax-style-number);
+  --syntax-fill-integer: var(--syntax-fill-number);
+  --syntax-weight-integer: var(--syntax-weight-number);
+
+  --syntax-float: var(--syntax-number);
+  --syntax-style-float: var(--syntax-style-number);
+  --syntax-fill-float: var(--syntax-fill-number);
+  --syntax-weight-float: var(--syntax-weight-number);
+
+  --syntax-escape: var(--syntax-punctuation);
+  --syntax-style-escape: var(--syntax-style-punctuation);
+  --syntax-fill-escape: var(--syntax-fill-punctuation);
+  --syntax-weight-escape: var(--syntax-weight-punctuation);
+
+  --syntax-regexp: var(--syntax-string);
+  --syntax-style-regexp: var(--syntax-style-string);
+  --syntax-fill-regexp: var(--syntax-fill-string);
+  --syntax-weight-regexp: var(--syntax-weight-string);
+
+  --syntax-special--string: var(--syntax-string);
+  --syntax-style-special--string: var(--syntax-style-string);
+  --syntax-fill-special--string: var(--syntax-fill-string);
+  --syntax-weight-special--string: var(--syntax-weight-string);
+
+  --syntax-tag-name: var(--text-editor-line);
+  --syntax-fill-tag-name: var(--text-editor-text-style);
+  --syntax-style-tag-name: var(--text-editor-text-fill);
+  --syntax-weight-tag-name: var(--text-editor-text-weight);
+
+  --syntax-angle-bracket: var(--syntax-punctuation);
+  --syntax-style-angle-bracket: var(--syntax-style-punctuation);
+  --syntax-fill-angle-bracket: var(--syntax-fill-punctuation);
+  --syntax-weight-angle-bracket: var(--syntax-weight-punctuation);
+
+  --syntax-attribute-name: var(--text-editor-line);
+  --syntax-fill-attribute-name: var(--text-editor-text-style);
+  --syntax-style-attribute-name: var(--text-editor-text-fill);
+  --syntax-weight-attribute-name: var(--text-editor-text-weight);
+
+  --syntax-namespace: var(--text-editor-line);
+  --syntax-fill-namespace: var(--text-editor-text-style);
+  --syntax-style-namespace: var(--text-editor-text-fill);
+  --syntax-weight-namespace: var(--text-editor-text-weight);
+
+  --syntax-strong: var(--text-editor-line);
+  --syntax-fill-strong: var(--text-editor-text-style);
+  --syntax-style-strong: var(--text-editor-text-fill);
+  --syntax-weight-strong: bold;
+
+  --syntax-strong: var(--text-editor-line);
+  --syntax-fill-strong: var(--text-editor-text-style);
+  --syntax-style-strong: italic;
+  --syntax-weight-strong: var(--text-editor-text-weight);
+
+  --syntax-heading: var(--text-editor-line);
+  --syntax-fill-heading: var(--text-editor-text-style);
+  --syntax-style-heading: var(--text-editor-text-fill);
+  --syntax-weight-heading: bold;
+
+  --syntax-link: var(--frame-link);
+  --syntax-fill-link: var(--text-editor-text-style);
+  --syntax-style-link: var(--text-editor-text-fill);
+  --syntax-weight-link: var(--text-editor-text-weight);
+
+  --syntax-quote: var(--syntax-punctuation);
+  --syntax-style-quote: var(--syntax-style-punctuation);
+  --syntax-fill-quote: var(--syntax-fill-punctuation);
+  --syntax-weight-quote: var(--syntax-weight-punctuation);
+
+  --syntax-list: var(--text-editor-line);
+  --syntax-fill-list: var(--text-editor-text-style);
+  --syntax-style-list: var(--text-editor-text-fill);
+  --syntax-weight-list: var(--text-editor-text-weight);
+
+  --syntax-inserted: var(--frame-added);
+  --syntax-fill-list: var(--text-editor-text-style);
+  --syntax-style-list: var(--text-editor-text-fill);
+  --syntax-weight-list: var(--text-editor-text-weight);
+
+  --syntax-deleted: var(--frame-deleted);
+  --syntax-fill-list: var(--text-editor-text-style);
+  --syntax-style-list: var(--text-editor-text-fill);
+  --syntax-weight-list: var(--text-editor-text-weight);
+
+  --syntax-changed: var(--frame-modified);
+  --syntax-fill-list: var(--text-editor-text-style);
+  --syntax-style-list: var(--text-editor-text-fill);
+  --syntax-weight-list: var(--text-editor-text-weight);
+
+  --syntax-content-separator: var(--text-editor-line);
+  --syntax-fill-content-separator: var(--text-editor-text-style);
+  --syntax-style-content-separator: var(--text-editor-text-fill);
+  --syntax-weight-content-separator: var(--text-editor-text-weight);
+}
