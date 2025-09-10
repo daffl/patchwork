@@ -39,41 +39,51 @@ class ErrorBoundary extends React.Component<
   }
 }
 
-// Hook to load suggested modules for a document URL
-const useSuggestedModuleForDocUrl = (docUrl: AutomergeUrl): boolean => {
+const useLoadingModule = (moduleUrl?: AutomergeUrl): boolean => {
   const [loadingModule, setLoadingModule] = useState(false);
-  const [doc] = useDocument<HasPatchworkMetadata>(docUrl, { suspense: true });
-  const suggestedImportUrl = doc["@patchwork"]?.suggestedImportUrl;
-
   const moduleWatcher: ModuleWatcher = (window as any).moduleWatcher!;
 
   useEffect(() => {
-    if (suggestedImportUrl) {
+    if (moduleUrl) {
       setLoadingModule(true);
-      moduleWatcher.loadModules([suggestedImportUrl]).then(() => {
+      moduleWatcher.loadModules([moduleUrl]).then(() => {
         setLoadingModule(false);
       });
     }
-  }, [moduleWatcher, suggestedImportUrl]);
+  }, [moduleWatcher, moduleUrl]);
 
   return loadingModule;
+};
+
+// Hook to load suggested modules for a document URL
+const useSuggestedModuleForDocUrl = (docUrl: AutomergeUrl): boolean => {
+  const [doc] = useDocument<HasPatchworkMetadata>(docUrl, { suspense: true });
+  const suggestedImportUrl = doc["@patchwork"]?.suggestedImportUrl as
+    | AutomergeUrl
+    | undefined;
+  return useLoadingModule(suggestedImportUrl);
 };
 
 // Component that loads the document and renders the appropriate tool
 const DocumentLoader = ({
   docUrl,
   toolId,
+  toolUrl,
 }: {
   docUrl: string;
   toolId?: string;
+  toolUrl?: string;
 }) => {
   const docUrlTyped = docUrl as AutomergeUrl;
+  const toolUrlTyped = toolUrl as AutomergeUrl | undefined;
   const [doc] = useDocument<HasPatchworkMetadata>(docUrlTyped, {
     suspense: true,
   });
 
   // Load suggested modules for this document
-  const loadingModule = useSuggestedModuleForDocUrl(docUrlTyped);
+  const loadingModule = toolUrl
+    ? useLoadingModule(toolUrlTyped)
+    : useSuggestedModuleForDocUrl(docUrlTyped);
 
   const dataTypeId = doc["@patchwork"]?.type || "unknown";
 
@@ -275,6 +285,7 @@ export class PatchworkEmbed extends HTMLElement {
 
     const docUrl = this.getAttribute("doc-url");
     const toolId = this.getAttribute("tool-id") || undefined;
+    const toolUrl = this.getAttribute("tool-url") || undefined;
 
     if (!docUrl) {
       this.root.render(<div>No document URL provided</div>);
@@ -291,7 +302,7 @@ export class PatchworkEmbed extends HTMLElement {
       <RepoContext.Provider value={repo}>
         <ErrorBoundary>
           <Suspense fallback={<LoadingFallback />}>
-            <DocumentLoader docUrl={docUrl} toolId={toolId} />
+            <DocumentLoader docUrl={docUrl} toolId={toolId} toolUrl={toolUrl} />
           </Suspense>
         </ErrorBoundary>
       </RepoContext.Provider>
