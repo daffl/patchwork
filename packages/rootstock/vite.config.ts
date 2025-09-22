@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { execSync } from "node:child_process";
+import wasm from "vite-plugin-wasm";
 
 import typescript from "@rollup/plugin-typescript";
 import postcss from "rollup-plugin-postcss";
@@ -8,7 +9,7 @@ import replace from "@rollup/plugin-replace";
 
 // TODO (chee) not sure there's any reason for this to be vite anymore
 export default defineConfig({
-  plugins: [],
+  plugins: [wasm()],
   build: {
     target: ["firefox137", "chrome137"],
     minify: false,
@@ -27,11 +28,16 @@ export default defineConfig({
       fileName: (format) => `index.js`,
     },
     rollupOptions: {
+      external: [
+        "@keyhive/keyhive",
+        "@keyhive/keyhive/slim",
+        "@keyhive/keyhive/keyhive_wasm.base64.js",
+      ],
       plugins: [
         replace({
           preventAssignment: true,
           "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
-          __ROOTSTOCK_VERSION__: JSON.stringify({
+          "window.__ROOTSTOCK_VERSION__": JSON.stringify({
             gitHash: execSync("git rev-parse HEAD", {
               encoding: "utf8",
             }).trim(),
@@ -50,14 +56,6 @@ export default defineConfig({
           requireReturnsDefault: "auto",
         }),
       ],
-      external(id) {
-        return (
-          id.startsWith("@automerge/") ||
-          id == "debug" ||
-          // TODO(chee): temporary while rootstock-patchwork-react-shim is a requirement
-          ["react/jsx-runtime", "react-dom/client"].includes(id)
-        );
-      },
       output: {
         entryFileNames: "[name].js",
         chunkFileNames: "chunks/[name].js",
