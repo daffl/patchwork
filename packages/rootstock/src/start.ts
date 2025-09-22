@@ -12,6 +12,9 @@ import {
 } from "@automerge/vanillajs";
 import { ModuleWatcher } from "./modules";
 import { getAccount } from "./account";
+import { Active, loadOrGenerateActive } from "./keyhive/active";
+import { KeyhiveArchiveBytes, loadOrGenerateKeyhive } from "./keyhive/keyhive";
+import { StateDB } from "./keyhive/db";
 
 window.Automerge = Automerge;
 
@@ -54,6 +57,15 @@ export default async function start(options: RootstockOptions = {}) {
     options.storageId ??
     import.meta.env.ROOTSTOCK_STORAGE_ID ??
     ("3760df37-a4c6-4f66-9ecd-732039a9385d" as StorageId);
+
+  const activeDb: StateDB<Active> = new StateDB(`rootstock-active-db`);
+  const active = await loadOrGenerateActive(activeDb);
+  const keyhiveDB: StateDB<KeyhiveArchiveBytes> = new StateDB(`rootstock-keyhive-db`);
+  const keyhive = await loadOrGenerateKeyhive(keyhiveDB, active.signer, console.log);
+  const contactCard = await keyhive.contactCard();
+  console.log(`ContactCard: ${contactCard.toJson()}`);
+  // const individual: Individual = keyhive.receiveContactCard(contactCard)
+
 
   // TODO(chee): will this come from your identity document?
   const peerIdPrefix =

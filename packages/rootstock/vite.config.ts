@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { execSync } from "node:child_process";
+import wasm from "vite-plugin-wasm";
 
 import typescript from "@rollup/plugin-typescript";
 import postcss from "rollup-plugin-postcss";
@@ -8,7 +9,7 @@ import replace from "@rollup/plugin-replace";
 
 // TODO (chee) not sure there's any reason for this to be vite anymore
 export default defineConfig({
-  plugins: [],
+  plugins: [wasm()],
   build: {
     target: ["firefox137", "chrome137"],
     minify: false,
