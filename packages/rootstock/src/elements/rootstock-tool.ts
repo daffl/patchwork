@@ -189,6 +189,7 @@ export class RootstockTool extends HTMLElement {
       element: this.rootElement,
       repo: window.repo,
       tool: this.#tool.module,
+      identity: window.identity,
     });
     cleanup && this.#teardowns.add(cleanup);
     this.#renderQueued = false;

@@ -2,6 +2,7 @@ import type { AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import type { LoadedPlugin, PluginDescription } from ".";
 import { HasPatchworkMetadata } from "../modules";
 import shim from "@patchwork/rootstock-patchwork-react-shim";
+import { Identity } from "../identity";
 
 export type ToolImplementation = {
   // TODO: chee 2025-09-12 remove this when everything has been migrated to have a render()
@@ -29,6 +30,7 @@ export type ToolProps<T = unknown> = {
   // todo: naming
   element: ShadowRoot | HTMLElement;
   repo: import("@automerge/automerge-repo").Repo;
+  identity: Identity;
 };
 
 export function render({
@@ -36,10 +38,11 @@ export function render({
   tool,
   element,
   repo,
+  identity,
 }: ToolProps & { tool: ToolImplementation }): void | (() => void) {
   if (tool.render) {
-    return tool.render({ handle, element, repo });
+    return tool.render({ handle, element, repo, identity });
   } else if (tool.EditorComponent) {
-    return shim(tool.EditorComponent)!({ handle, element, repo });
+    return shim(tool.EditorComponent)!({ handle, element, repo, identity });
   }
 }

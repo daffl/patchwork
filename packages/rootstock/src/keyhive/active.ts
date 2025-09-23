@@ -1,12 +1,16 @@
 
 import { PeerId } from "@automerge/react";
-import { Signer } from "@keyhive/keyhive";
+import { Individual, Signer } from "@keyhive/keyhive";
 import { StateDB } from "./db";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 
 export type Active = {
   keyPair: CryptoKeyPair;
   peerId: PeerId;
+  // FIXME: Right now we need to overwrite this on rehydration
+  individual: Individual | null;
+  // FIXME: Right now we need to overwrite this on rehydration
+  contactCard: string | null; // JSON string of ContactCard
   // FIXME: Right now we need to overwrite this on rehydration
   signer: Signer;
 };
@@ -36,6 +40,8 @@ export async function loadOrGenerateActive(
         keyPair: keyPair,
         peerId: peerIdFromSigner(signer),
         signer: signer,
+        individual: null,
+        contactCard: null,
       };
       db.store(active);
     } catch (error) {
