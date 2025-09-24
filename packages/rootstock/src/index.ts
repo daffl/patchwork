@@ -4,8 +4,6 @@ export * from "./datatypes";
 export * from "./plugins/tools";
 export * from "./datatypes/importMethods";
 export * from "./datatypes/exportMethods";
-export * from "./identity"
-export * from "./identities"
 export { default as start } from "./start";
 
 export {

@@ -12,6 +12,8 @@ import {
   PeerId,
   AutomergeUrl,
 } from "@automerge/vanillajs/slim";
+import { KeyhiveNetworkAdapter, peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
+import { Keyhive, Signer } from "@keyhive/keyhive"
 import * as resolve from "resolve.exports";
 
 /**
@@ -56,6 +58,13 @@ declare global {
   var __activeFetches: number;
 }
 
+declare global {
+  interface Window {
+    Automerge: typeof import("@automerge/automerge");
+    repo: import("@automerge/vanillaJS").Repo;
+  }
+}
+
 // Debug logging control - disabled by default
 let debugEnabled = false;
 
@@ -83,21 +92,27 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   await Automerge.initializeBase64Wasm(automergeWasmBase64);
   debugLog("Automerge WASM initialized");
 
-  const newRepo = new Repo({
-    storage: new IndexedDBStorageAdapter(),
-    network: [new WebSocketClientAdapter("wss://sync3.automerge.org")],
-    peerId: PEER_ID,
-    sharePolicy: async (peerId) => peerId.includes("storage-server"),
-    enableRemoteHeadsGossiping: true,
-  });
+  const suffix = Math.random().toString(36).substring(2, 15) + "-service-worker";
+  const [identity, newRepo] = initializeIdentity(
+    (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter) => {
+      return new Repo({
+        storage: new IndexedDBStorageAdapter(),
+        network: [keyhiveAdapter],
+        peerId: peerId,//PEER_ID,
+        sharePolicy: async (peerId) => peerId.includes(identity.syncServer.peerId),
+        enableRemoteHeadsGossiping: true,
+      });
+    },
+    suffix,
+  )
 
   // Put the repo on the global context for interactive use
   self.repo = newRepo;
   self.Automerge = Automerge;
 
   repo = newRepo;
-  debugLog("Repo created", { peerId: PEER_ID });
-  resolveRepoReady(newRepo);
+  debugLog("Repo created", { peerId: identity.peerId });
+  resolveRepoReady(repo);
 })();
 
 function sendMessageToClients(message: any) {

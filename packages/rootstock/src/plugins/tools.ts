@@ -2,7 +2,7 @@ import type { AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import type { LoadedPlugin, PluginDescription } from ".";
 import { HasPatchworkMetadata } from "../modules";
 import shim from "@patchwork/rootstock-patchwork-react-shim";
-import { Identity } from "../identity";
+import { Identity } from "@patchwork/rootstock-identity";
 
 export type ToolImplementation = {
   // TODO: chee 2025-09-12 remove this when everything has been migrated to have a render()

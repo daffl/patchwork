@@ -1,10 +1,10 @@
 import { AutomergeUrl } from "@automerge/automerge-repo";
 import { Keyhive } from "@keyhive/keyhive";
-import { StateDB } from "./keyhive/db";
-import { KeyhiveArchiveBytes } from "./keyhive/keyhive";
-import { SyncServer } from "./sync-server";
+import { StateDB } from "./db";
+import { KeyhiveArchiveBytes } from "./keyhive";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
-import { Active } from "./keyhive/active";
+import { Active } from "./active";
+import { SyncServer } from "./sync-server";
 
 
 export type Identity = {

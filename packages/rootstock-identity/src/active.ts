@@ -1,8 +1,9 @@
 
 import { PeerId } from "@automerge/react";
 import { Individual, Signer } from "@keyhive/keyhive";
-import { StateDB } from "./db";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
+import { User } from "./identities";
+import { StateDB } from "./db";
 
 export type Active = {
   keyPair: CryptoKeyPair;
@@ -13,6 +14,7 @@ export type Active = {
   contactCard: string | null; // JSON string of ContactCard
   // FIXME: Right now we need to overwrite this on rehydration
   signer: Signer;
+  user: User;
 };
 
 export async function loadOrGenerateActive(
@@ -35,13 +37,18 @@ export async function loadOrGenerateActive(
         ["sign", "verify"],
       );
       const signer = await Signer.webCryptoSigner(keyPair);
+      const peerId = peerIdFromSigner(signer);
 
       active = {
         keyPair: keyPair,
-        peerId: peerIdFromSigner(signer),
+        peerId: peerId,
         signer: signer,
         individual: null,
         contactCard: null,
+        user: {
+          peerId: peerId,
+          avatar: null,
+        }
       };
       db.store(active);
     } catch (error) {
