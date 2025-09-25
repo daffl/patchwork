@@ -33,10 +33,10 @@ export async function getOrCreateIdentities(
   hardcodedSyncServerContactCardJson: string,
 ): Promise<AutomergeUrl> {
   // Check if we already have an identities document
-  const existingId = localStorage.getItem(IDENTITIES_DOC_URL_KEY);
-  if (existingId) {
-    return existingId as AutomergeUrl;
-  }
+  // const existingId = localStorage.getItem(IDENTITIES_DOC_URL_KEY);
+  // if (existingId) {
+  //   return existingId as AutomergeUrl;
+  // }
 
   const initial_identities: Identities = {};
   const avatarFile = await fetch("/HAL-9000.webp");
@@ -54,6 +54,6 @@ export async function getOrCreateIdentities(
     docIds: {},
     docGroups: {},
   });
-  localStorage.setItem(IDENTITIES_DOC_URL_KEY, identities.url);
+  // localStorage.setItem(IDENTITIES_DOC_URL_KEY, identities.url);
   return identities.url;
 }

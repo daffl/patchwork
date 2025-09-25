@@ -121,6 +121,7 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   repo = newRepo;
   debugLog("Repo created", { peerId: identity.active.peerId });
   resolveRepoReady(repo);
+  console.log("Service worker async() finished");
 })();
 
 function sendMessageToClients(message: any) {

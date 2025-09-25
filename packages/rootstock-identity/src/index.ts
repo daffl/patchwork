@@ -2,7 +2,7 @@ import { AutomergeUrl, DocHandle, NetworkAdapter, PeerId, Repo, StorageAdapterIn
 import { Identity } from "./identity";
 // import { WebSocketClientAdapter } from "@automerge/automerge-repo-network-websocket";
 import { KeyhiveNetworkAdapter, peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
-import { IdentitiesDocument } from "./identities";
+import { getOrCreateIdentities, IdentitiesDocument } from "./identities";
 import { loadOrGenerateActive } from "./active";
 import { loadOrGenerateKeyhive, saveKeyhiveWithHash } from "./keyhive";
 import { Individual, Keyhive } from "@keyhive/keyhive/slim";
@@ -26,9 +26,9 @@ export async function initializeIdentity(
 ): Promise<[Identity, Repo]> {
   const active = await loadOrGenerateActive(storageAdapter);
   const keyhive = await loadOrGenerateKeyhive(storageAdapter, active.signer, console.log);
-  console.log("keyhive loaded");
   const contactCard = await keyhive.contactCard();
-  console.log(`ContactCard: ${contactCard.toJson()}`);
+  const contactCardJson = contactCard.toJson();
+  console.log(`ContactCard: ${contactCardJson}`);
   const individual: Individual = keyhive.receiveContactCard(contactCard)
   const peerId = peerIdFromSigner(active.signer, peerIdSuffix)
 
@@ -44,7 +44,7 @@ export async function initializeIdentity(
   // FIXME: Hard-coding the identities Automerge URL for now
   // const identitiesDocUrl = await getOrCreateIdentities(repo, serverContactCardJson)
   // console.log("id doc url: " + identitiesDocUrl)
-  const identitiesDocUrl = "automerge:3qkZAMeLiHScZGBc2XSMdaNj2wh7" as AutomergeUrl;
+  const identitiesDocUrl = "automerge:3e5vV2ra9Ud8C4FcyUZqnAk8uL4G" as AutomergeUrl;
   const identities: DocHandle<IdentitiesDocument> = await repo.find(identitiesDocUrl);
 
   identities.change((doc: IdentitiesDocument) => {
@@ -81,7 +81,7 @@ export async function initializeIdentity(
     storeKeyhive: storeKeyhive,
     syncServer: syncServer,
   }
-  identity.active.contactCard = contactCard.toJson()
+  identity.active.contactCard = contactCardJson;
   identity.active.individual = individual;
 
   return [identity, repo]
