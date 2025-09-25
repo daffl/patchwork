@@ -51,14 +51,6 @@ export default defineConfig({
           requireReturnsDefault: "auto",
         }),
       ],
-      external(id) {
-        return (
-          id.startsWith("@automerge/") ||
-          id == "debug" ||
-          // TODO(chee): temporary while rootstock-patchwork-react-shim is a requirement
-          ["react/jsx-runtime", "react-dom/client"].includes(id)
-        );
-      },
       output: {
         entryFileNames: "[name].js",
         chunkFileNames: "chunks/[name].js",
