@@ -15,12 +15,18 @@ import {
 import { ModuleWatcher } from "./modules";
 import { getAccount } from "./account";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
-import { Identity, initializeIdentity } from "@patchwork/rootstock-identity";
+import {
+  createStoreKeyhive,
+  findIdentities,
+  Identity,
+  initializeIdentity,
+  initializeKeyhive,
+  loadIdentityDocUrl,
+} from "@patchwork/rootstock-identity";
 import * as keyhive from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
-
-keyhive.initFromBase64Wasm(wasmBase64)
+keyhive.initFromBase64Wasm(wasmBase64);
 
 window.Automerge = Automerge;
 
@@ -33,6 +39,7 @@ declare global {
   }
 }
 
+let globalMessageChannel: MessageChannel | undefined;
 let globalMessageChannelAdapter: MessageChannelNetworkAdapter | undefined;
 // global author for dochandle monkey patching
 let globalAuthor: AutomergeUrl;
@@ -47,6 +54,15 @@ export interface RootstockOptions {
    */
   peerIdPrefix?: PeerId;
   moduleSettingsUrl?: AutomergeUrl;
+}
+
+declare global {
+  interface Window {
+    __ROOTSTOCK_VERSION__: {
+      gitHash: string;
+      buildTimestamp: number;
+    };
+  }
 }
 
 let started = false;
@@ -65,13 +81,13 @@ export default async function start(options: RootstockOptions) {
   started = true;
 
   console.info(
-    `Running commit ${window.__ROOTSTOCK_VERSION_?.gitHash}, built ${getRelativeTime(window.__ROOTSTOCK_VERSION_?.buildTimestamp)}`
+    `Running commit ${window.__ROOTSTOCK_VERSION__?.gitHash}, built ${getRelativeTime(window.__ROOTSTOCK_VERSION__?.buildTimestamp)}`
   );
 
   const storageId =
     options.storageId ??
     import.meta.env.ROOTSTOCK_STORAGE_ID ??
-    ("3760df37-a4c6-4f66-9ecd-732039a9385d" as StorageId);
+    ("a565270c-bf7c-4df9-a531-f6be1d3152f0" as StorageId);
 
   // TODO(chee): will this come from your identity document?
   // const peerIdPrefix =
@@ -89,33 +105,18 @@ export default async function start(options: RootstockOptions) {
   if (!isValidAutomergeUrl(moduleSettingsUrl)) {
     throw new Error("Invalid module settings URL");
   }
-
-  // Get identity and repo
-  const suffix = Math.random().toString(36).substring(2, 15);
-  const [identity, repo] = await initializeIdentity(
-    new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
-    new IndexedDBStorageAdapter(),
-    (peerId: PeerId, syncServerPeerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
-      return new Repo({
-        storage: storageAdapter,
-        network: [keyhiveAdapter],
-        peerId: peerId,
-        sharePolicy: async (peerId) => peerId.includes("service-worker"),
-        // We need to enable remote heads gossiping so the remote heads of the sync server
-        // are forwarded from the service worker to the repo here in the main thread
-        enableRemoteHeadsGossiping: true,
-      });
-    },
-    suffix,
+  globalMessageChannel = new MessageChannel();
+  globalMessageChannelAdapter = new MessageChannelNetworkAdapter(
+    globalMessageChannel.port1
   );
-  window.identity = identity
 
-  window.repo = repo;
-
-  // we need to subscribe to the storage id of the sync server before we boot up patchwork
-  // so we don't miss any remote heads updates
-  // TODO: fix this in automerge-repo
-  repo.subscribeToRemotes([storageId]);
+  console.log("establishMessageChannel: initial startup");
+  options.serviceWorker.postMessage(
+    {
+      type: "INIT",
+    },
+    [globalMessageChannel!.port2]
+  );
 
   // Service workers stop on their own, which breaks sync.
   // Here we ping the service worker while the tab is running
@@ -124,8 +125,51 @@ export default async function start(options: RootstockOptions) {
     options.serviceWorker.postMessage({ type: "PING" });
   }, 5000);
 
-  console.log("establishMessageChannel: initial startup");
-  establishMessageChannel({ serviceWorker: options.serviceWorker, repo });
+  const {
+    active,
+    keyhive,
+    network,
+    storage,
+    peerId,
+    syncServer,
+    contactCardJson,
+    individual,
+  } = await initializeKeyhive({
+    network: globalMessageChannelAdapter,
+    storage: new IndexedDBStorageAdapter(),
+    peerIdSuffix: Math.random().toString(36).slice(2),
+  });
+
+  const storeKeyhive = createStoreKeyhive(network, storage);
+  const repo = new Repo({
+    network: [network],
+    storage,
+    peerId,
+    enableRemoteHeadsGossiping: true,
+  });
+  window.repo = repo;
+  const identitiesHandle = await findIdentities({ repo, syncServer });
+  const identityDocUrl = await loadIdentityDocUrl({ active, storage, repo });
+
+  const identity: Identity = {
+    identityDocUrl: identityDocUrl,
+    identitiesDocUrl: identitiesHandle.url,
+    active: active,
+    keyhive: keyhive,
+    keyhiveStorage: storage,
+    keyhiveAdapter: network,
+    storeKeyhive: storeKeyhive,
+    syncServer: syncServer,
+  };
+  identity.active.contactCard = contactCardJson;
+  identity.active.individual = individual;
+
+  window.identity = identity;
+
+  // we need to subscribe to the storage id of the sync server before we boot up patchwork
+  // so we don't miss any remote heads updates
+  // TODO: fix this in automerge-repo
+  repo.subscribeToRemotes([storageId]);
 
   // Re-establish the MessageChannel if the controlling service worker changes.
   navigator.serviceWorker.addEventListener("controllerchange", (event) => {
@@ -136,9 +180,8 @@ export default async function start(options: RootstockOptions) {
     // To make sure we don't call establishMessageChannel twice check if this is actually a new service worker
     if (newServiceWorker !== options.serviceWorker) {
       console.log(
-        "establishMessageChannel: controllerchange to new service worker"
+        "i should handle controllerchange to new service worker but i'm broken"
       );
-      establishMessageChannel({ serviceWorker: newServiceWorker, repo });
     }
   });
 
@@ -146,10 +189,7 @@ export default async function start(options: RootstockOptions) {
     switch (event.data.type) {
       case "SERVICE_WORKER_RESTARTED":
         // Re-establish the MessageChannel if the service worker restarts
-        console.log(
-          "establishMessageChannel: SERVICE_WORKER_RESTARTED message"
-        );
-        establishMessageChannel({ serviceWorker: options.serviceWorker, repo });
+        console.log("i should handle service worker restart but i'm broken");
         break;
     }
   });
@@ -157,7 +197,7 @@ export default async function start(options: RootstockOptions) {
   await setupAccount({ repo });
   monkeyPatchDocHandle();
 
-  const moduleWatcher = new ModuleWatcher(moduleSettingsUrl, [], repo);
+  const moduleWatcher = new ModuleWatcher(repo.create({}).url, [], repo);
   window.moduleWatcher = moduleWatcher;
 
   defineRootstockToolElement();
@@ -174,60 +214,6 @@ async function setupAccount(options: { repo: Repo }) {
   });
 
   return account;
-}
-
-async function setupRepo(keyhiveAdapter: KeyhiveNetworkAdapter, options: { peerIdPrefix?: string } = {}) {
-  if (options.peerIdPrefix) {
-    console.log("Using peer id prefix: ", options.peerIdPrefix);
-  }
-
-  // We create a repo without any network adapters.
-  // Later we connect the repo with the repo in the service worker through a message channel
-  const peerId = "frontend-" + Math.round(Math.random() * 10000);
-
-  const repo = new Repo({
-    storage: new IndexedDBStorageAdapter(),
-    network: [keyhiveAdapter],
-    peerId: (options.peerIdPrefix
-      ? `patchwork-${options.peerIdPrefix}-${peerId}`
-      : peerId) as PeerId,
-    sharePolicy: async (peerId) => peerId.includes("service-worker"),
-    // We need to enable remote heads gossiping so the remote heads of the sync server
-    // are forwarded from the service worker to the repo here in the main thread
-    enableRemoteHeadsGossiping: true,
-  });
-
-  return repo;
-}
-
-// Connects the repo in the tab with the repo in the service worker through a message channel.
-// The repo in the tab takes advantage of loaded state in the SW.
-// With the init message we also pass the config for initializing the repo. The config only
-// takes effect if the service worker hasn't been initialized before
-function establishMessageChannel(options: {
-  serviceWorker: ServiceWorker;
-  repo: Repo;
-}) {
-  // Send one side of a MessageChannel to the service worker and register the other with the repo.
-  const messageChannel = new MessageChannel();
-
-  if (globalMessageChannelAdapter) {
-    options.repo.networkSubsystem.removeNetworkAdapter(
-      globalMessageChannelAdapter
-    );
-  }
-  globalMessageChannelAdapter = new MessageChannelNetworkAdapter(
-    messageChannel.port1
-  );
-  options.repo.networkSubsystem.addNetworkAdapter(globalMessageChannelAdapter);
-  options.serviceWorker.postMessage(
-    {
-      type: "INIT",
-    },
-    [messageChannel.port2]
-  );
-
-  console.log("Connected to service worker");
 }
 
 /** Here we monkey patch the DocHandle to
