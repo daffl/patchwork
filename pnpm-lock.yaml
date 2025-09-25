@@ -51,14 +51,14 @@ importers:
   packages/rootstock:
     dependencies:
       '@automerge/automerge-keyhive-network-adapter':
-        specifier: 0.0.0-alpha.9
-        version: 0.0.0-alpha.9
+        specifier: 0.0.0-alpha.13
+        version: 0.0.0-alpha.13
       '@automerge/react':
         specifier: ^2.3.1
         version: 2.3.1(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       '@keyhive/keyhive':
-        specifier: 0.0.0-alpha.2
-        version: 0.0.0-alpha.2
+        specifier: 0.0.0-alpha.5
+        version: 0.0.0-alpha.5
       '@patchwork/rootstock-identity':
         specifier: workspace:^
         version: link:../rootstock-identity
@@ -142,14 +142,14 @@ importers:
   packages/rootstock-identity:
     dependencies:
       '@automerge/automerge-keyhive-network-adapter':
-        specifier: 0.0.0-alpha.9
-        version: 0.0.0-alpha.9
+        specifier: 0.0.0-alpha.13
+        version: 0.0.0-alpha.13
       '@automerge/react':
         specifier: ^2.3.1
         version: 2.3.1(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       '@keyhive/keyhive':
-        specifier: 0.0.0-alpha.2
-        version: 0.0.0-alpha.2
+        specifier: 0.0.0-alpha.5
+        version: 0.0.0-alpha.5
       '@patchwork/rootstock-patchwork-react-shim':
         specifier: workspace:^
         version: link:../rootstock-patchwork-react-shim
@@ -267,14 +267,14 @@ importers:
         specifier: 3.0.0
         version: 3.0.0
       '@automerge/automerge-keyhive-network-adapter':
-        specifier: 0.0.0-alpha.9
-        version: 0.0.0-alpha.9
+        specifier: 0.0.0-alpha.13
+        version: 0.0.0-alpha.13
       '@automerge/vanillajs':
         specifier: ^2.3.1
         version: 2.3.1
       '@keyhive/keyhive':
-        specifier: 0.0.0-alpha.2
-        version: 0.0.0-alpha.2
+        specifier: 0.0.0-alpha.5
+        version: 0.0.0-alpha.5
       '@patchwork/rootstock-identity':
         specifier: workspace:^
         version: link:../rootstock-identity
@@ -294,8 +294,8 @@ packages:
   '@adobe/css-tools@4.3.3':
     resolution: {integrity: sha512-rE0Pygv0sEZ4vBWHlAgJLGDU7Pm8xoO6p3wsEceb7GYAjScrOHpEo8KK/eVkAcnSM+slAEtXjA2JpdjLp4fJQQ==}
 
-  '@automerge/automerge-keyhive-network-adapter@0.0.0-alpha.9':
-    resolution: {integrity: sha512-DfU3xP2XvKYwqzj9TyFjua+6hkt80afnzh5Hvk9LLcfG772elxiXTIBHaqKLsFEUGxxascKgLRq/3J2ZbbJaBA==}
+  '@automerge/automerge-keyhive-network-adapter@0.0.0-alpha.13':
+    resolution: {integrity: sha512-5B/34wzl6WoPcaYcxhnbVOzlo8zSmTmwhqyiE/cExtSUYqLPGK6+dpswNCVlfVBsabHlILe6iiYnz6PcMcAZNw==}
 
   '@automerge/automerge-repo-network-broadcastchannel@2.3.1':
     resolution: {integrity: sha512-e2m2/ZWL59i6/NEjn2VQPF6dvMSq15byF3nidx+ZZew043Ke1N4QP2491C4rgaAP501L+a4K4WeZFKXYeYyMMA==}
@@ -798,8 +798,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@keyhive/keyhive@0.0.0-alpha.2':
-    resolution: {integrity: sha512-jKfmQ1m3BNtpyxmuc8gL7HnFULLRoDPndP2oBMkdK+HFbwDHkqZu6JKyfAKExcBWEwAhzIxoVYC/BblXy8s5OQ==}
+  '@keyhive/keyhive@0.0.0-alpha.5':
+    resolution: {integrity: sha512-mj5WanGuahjMLFUlXLJXahgvO2JJAFWx8+wjasjsDsiUeSaxJz4SmeW4Rwu8oZ4q8xvVI3cvK+LuYWaVkH1sIA==}
 
   '@microsoft/api-extractor-model@7.30.7':
     resolution: {integrity: sha512-TBbmSI2/BHpfR9YhQA7nH0nqVmGgJ0xH0Ex4D99/qBDAUpnhA2oikGmdXanbw9AWWY/ExBYIpkmY8dBHdla3YQ==}
@@ -3322,11 +3322,11 @@ snapshots:
   '@adobe/css-tools@4.3.3':
     optional: true
 
-  '@automerge/automerge-keyhive-network-adapter@0.0.0-alpha.9':
+  '@automerge/automerge-keyhive-network-adapter@0.0.0-alpha.13':
     dependencies:
       '@automerge/automerge-repo': 2.3.1
       '@automerge/automerge-repo-network-websocket': 2.3.1
-      '@keyhive/keyhive': 0.0.0-alpha.2
+      '@keyhive/keyhive': 0.0.0-alpha.5
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -3790,7 +3790,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@keyhive/keyhive@0.0.0-alpha.2': {}
+  '@keyhive/keyhive@0.0.0-alpha.5': {}
 
   '@microsoft/api-extractor-model@7.30.7(@types/node@20.19.17)':
     dependencies:
@@ -4320,7 +4320,7 @@ snapshots:
       sirv: 3.0.1
       tinyglobby: 0.2.14
       tinyrainbow: 1.2.0
-      vitest: 2.1.9(@types/node@20.19.17)(@vitest/ui@2.1.9)(jsdom@22.1.0)(less@4.4.1)(lightningcss@1.30.1)(sass@1.92.1)(stylus@0.64.0)(terser@5.37.0)
+      vitest: 2.1.9(@types/node@24.5.2)(@vitest/ui@2.1.9)(jsdom@22.1.0)(less@4.4.1)(lightningcss@1.30.1)(sass@1.92.1)(stylus@0.64.0)(terser@5.37.0)
 
   '@vitest/utils@2.1.9':
     dependencies:

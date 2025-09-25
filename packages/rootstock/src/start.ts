@@ -10,6 +10,7 @@ import {
   MessageChannelNetworkAdapter,
   IndexedDBStorageAdapter,
   StorageAdapterInterface,
+  WebSocketClientAdapter,
 } from "@automerge/vanillajs";
 import { ModuleWatcher } from "./modules";
 import { getAccount } from "./account";
@@ -92,8 +93,9 @@ export default async function start(options: RootstockOptions) {
   // Get identity and repo
   const suffix = Math.random().toString(36).substring(2, 15);
   const [identity, repo] = await initializeIdentity(
+    new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
     new IndexedDBStorageAdapter(),
-    (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
+    (peerId: PeerId, syncServerPeerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
       return new Repo({
         storage: storageAdapter,
         network: [keyhiveAdapter],

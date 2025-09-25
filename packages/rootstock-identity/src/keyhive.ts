@@ -12,6 +12,7 @@ export async function loadOrGenerateKeyhive(
   event_handler: (...args: unknown[]) => void,
 ): Promise<Keyhive> {
   const keyhiveArchiveChunks = await db.loadRange([KEYHIVE_DB_KEY]);
+  console.log(keyhiveArchiveChunks);
   if (keyhiveArchiveChunks.length > 0) {
     const firstChunk = keyhiveArchiveChunks[0]
     // TODO: Something went wrong if data is missing.
@@ -41,7 +42,6 @@ export async function loadOrGenerateKeyhive(
 
   const store = CiphertextStore.newInMemory();
   const kh = await Keyhive.init(signer, store, event_handler);
-  console.log("Created a new Keyhive");
   await saveKeyhiveWithHash(kh, db);
   return kh;
 }
