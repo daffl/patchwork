@@ -135,7 +135,7 @@ export default async function start(options: RootstockOptions) {
     contactCardJson,
     individual,
   } = await initializeKeyhive({
-    network: globalMessageChannelAdapter,
+    network: new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
     storage: new IndexedDBStorageAdapter(),
     peerIdSuffix: Math.random().toString(36).slice(2),
   });
