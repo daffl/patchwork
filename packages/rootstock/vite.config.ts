@@ -32,7 +32,7 @@ export default defineConfig({
         replace({
           preventAssignment: true,
           "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV),
-          __ROOTSTOCK_VERSION__: JSON.stringify({
+          "window.__ROOTSTOCK_VERSION__": JSON.stringify({
             gitHash: execSync("git rev-parse HEAD", {
               encoding: "utf8",
             }).trim(),
