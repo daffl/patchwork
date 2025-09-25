@@ -15,6 +15,11 @@ import { ModuleWatcher } from "./modules";
 import { getAccount } from "./account";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import { Identity, initializeIdentity } from "@patchwork/rootstock-identity";
+import * as keyhive from "@keyhive/keyhive/slim";
+// @ts-expect-error
+import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
+
+keyhive.initFromBase64Wasm(wasmBase64)
 
 window.Automerge = Automerge;
 

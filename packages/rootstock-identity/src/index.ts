@@ -5,7 +5,7 @@ import { KeyhiveNetworkAdapter, peerIdFromSigner } from "@automerge/automerge-ke
 import { IdentitiesDocument } from "./identities";
 import { loadOrGenerateActive } from "./active";
 import { loadOrGenerateKeyhive, saveKeyhiveWithHash } from "./keyhive";
-import { Individual, Keyhive } from "@keyhive/keyhive";
+import { Individual, Keyhive } from "@keyhive/keyhive/slim";
 import { addServerToIdentitiesDoc, syncServerFromContactCard } from "./sync-server";
 
 export * from "./active"

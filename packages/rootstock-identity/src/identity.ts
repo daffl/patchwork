@@ -1,5 +1,5 @@
 import { AutomergeUrl, StorageAdapterInterface } from "@automerge/automerge-repo";
-import { Keyhive } from "@keyhive/keyhive";
+import { Keyhive } from "@keyhive/keyhive/slim";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import { Active } from "./active";
 import { SyncServer } from "./sync-server";

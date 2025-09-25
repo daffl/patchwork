@@ -13,9 +13,12 @@ import {
   AutomergeUrl,
   StorageAdapterInterface,
 } from "@automerge/vanillajs/slim";
-import { KeyhiveNetworkAdapter, peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
-import { Keyhive, Signer } from "@keyhive/keyhive"
+import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import * as resolve from "resolve.exports";
+import * as keyhive from "@keyhive/keyhive/slim";
+// @ts-expect-error
+import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
+import { initializeIdentity } from "@patchwork/rootstock-identity";
 
 /**
  * This file is not built using the standard Vite toolchain, it is built by the
@@ -92,9 +95,10 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   debugLog("Initializing Automerge WASM");
   await Automerge.initializeBase64Wasm(automergeWasmBase64);
   debugLog("Automerge WASM initialized");
+  keyhive.initFromBase64Wasm(wasmBase64)
 
   const suffix = Math.random().toString(36).substring(2, 15) + "-service-worker";
-  const [identity, newRepo] = initializeIdentity(
+  const [identity, newRepo] = await initializeIdentity(
     new IndexedDBStorageAdapter(),
     (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
       return new Repo({
@@ -113,7 +117,7 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   self.Automerge = Automerge;
 
   repo = newRepo;
-  debugLog("Repo created", { peerId: identity.peerId });
+  debugLog("Repo created", { peerId: identity.active.peerId });
   resolveRepoReady(repo);
 })();
 

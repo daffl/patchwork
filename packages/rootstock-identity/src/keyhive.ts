@@ -1,4 +1,4 @@
-import { Archive, CiphertextStore, Keyhive, Signer } from "@keyhive/keyhive";
+import { Archive, CiphertextStore, Keyhive, Signer } from "@keyhive/keyhive/slim";
 import { StorageAdapterInterface } from "@automerge/automerge-repo";
 import { uint8ArrayToHex } from "./utilities";
 

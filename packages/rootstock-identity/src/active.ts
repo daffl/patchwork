@@ -1,6 +1,6 @@
 
 import { PeerId, StorageAdapterInterface } from "@automerge/react";
-import { Individual, Signer } from "@keyhive/keyhive";
+import { Individual, Signer } from "@keyhive/keyhive/slim";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 import { User } from "./identities";
 
