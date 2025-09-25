@@ -13,11 +13,12 @@ import {
   peerIdFromSigner,
 } from "@automerge/automerge-keyhive-network-adapter";
 import { getOrCreateIdentities, IdentitiesDocument } from "./identities";
-import { loadOrGenerateActive } from "./active";
+import { Active, loadOrGenerateActive } from "./active";
 import { loadOrGenerateKeyhive, saveKeyhiveWithHash } from "./keyhive";
-import { Individual, Keyhive } from "@keyhive/keyhive/slim";
+import { ContactCard, Individual, Keyhive } from "@keyhive/keyhive/slim";
 import {
   addServerToIdentitiesDoc,
+  SyncServer,
   syncServerFromContactCard,
 } from "./sync-server";
 
@@ -31,20 +32,14 @@ export type IdentityDocument = {
   app: Record<any, any>;
 };
 
-export async function initializeIdentity(
-  networkAdapter: NetworkAdapter,
-  storageAdapter: StorageAdapterInterface,
-  repoBuilder: (
-    peerId: PeerId,
-    syncServerPeerId: PeerId,
-    keyhiveAdapter: KeyhiveNetworkAdapter,
-    storageAdapter: StorageAdapterInterface
-  ) => Repo,
-  peerIdSuffix: string = ""
-): Promise<[Identity, Repo]> {
-  const active = await loadOrGenerateActive(storageAdapter);
+export async function initializeKeyhive(options: {
+  network: NetworkAdapter;
+  storage: StorageAdapterInterface;
+  peerIdSuffix: string;
+}) {
+  const active = await loadOrGenerateActive(options.storage);
   const keyhive = await loadOrGenerateKeyhive(
-    storageAdapter,
+    options.storage,
     active.signer,
     console.log
   );
@@ -52,7 +47,7 @@ export async function initializeIdentity(
   const contactCardJson = contactCard.toJson();
   console.log(`ContactCard: ${contactCardJson}`);
   const individual: Individual = keyhive.receiveContactCard(contactCard);
-  const peerId = peerIdFromSigner(active.signer, peerIdSuffix);
+  const peerId = peerIdFromSigner(active.signer, options.peerIdSuffix);
 
   // Server contact card is currently just hardcoded for the demo
   const serverContactCardJson =
@@ -64,40 +59,59 @@ export async function initializeIdentity(
 
   // const wsClientAdapter = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
   const keyhiveAdapter = new KeyhiveNetworkAdapter(
-    networkAdapter,
+    options.network,
     active.signer
-  ); //, syncServer.peerId);
-
-  const repo = repoBuilder(
-    peerId,
-    syncServer.peerId,
-    keyhiveAdapter,
-    storageAdapter
   );
 
+  return {
+    active,
+    keyhive,
+    contactCardJson,
+    individual,
+    peerId,
+    syncServer,
+    network: keyhiveAdapter,
+    storage: options.storage,
+  };
+}
+
+export async function findIdentities({
+  repo,
+  syncServer,
+}: {
+  repo: Repo;
+  syncServer: SyncServer;
+}) {
   // FIXME: Hard-coding the identities Automerge URL for now
   // const identitiesDocUrl = await getOrCreateIdentities(repo, serverContactCardJson)
   // console.log("id doc url: " + identitiesDocUrl)
   const identitiesDocUrl =
-    "automerge:3e5vV2ra9Ud8C4FcyUZqnAk8uL4G" as AutomergeUrl;
+    "automerge:4LC8WQxBbLH92x9crDq5HwhUYopU" as AutomergeUrl;
   const identities: DocHandle<IdentitiesDocument> =
     await repo.find(identitiesDocUrl);
 
   identities.change((doc: IdentitiesDocument) => {
     addServerToIdentitiesDoc(syncServer, doc);
   });
+  return identities;
+}
 
-  let maybeUrlBytes = await storageAdapter.load(["identityDocUrl"]);
+export async function loadIdentityDocUrl(options: {
+  active: Active;
+  storage: StorageAdapterInterface;
+  repo: Repo;
+}) {
+  let maybeUrlBytes = await options.storage.load(["identityDocUrl"]);
   let identityDocUrl: AutomergeUrl;
   if (maybeUrlBytes) {
     identityDocUrl = new TextDecoder().decode(maybeUrlBytes) as AutomergeUrl;
   } else {
-    const identityHandle: DocHandle<IdentityDocument> = repo.create({
-      id: active.peerId as string,
+    const identityHandle: DocHandle<IdentityDocument> = options.repo.create({
+      id: options.active.peerId as string,
       app: {},
     });
     identityDocUrl = identityHandle.url;
-    await storageAdapter.save(
+    await options.storage.save(
       ["identityDocUrl"],
       new TextEncoder().encode(identityDocUrl)
     );
@@ -105,21 +119,59 @@ export async function initializeIdentity(
   if (!identityDocUrl) {
     throw new Error("Identity document not found and could not be created");
   }
+  return identityDocUrl;
+}
 
-  const storeKeyhive = async (kh: Keyhive, shouldSync: boolean = true) => {
-    await saveKeyhiveWithHash(kh, storageAdapter);
+export function createStoreKeyhive(
+  network: KeyhiveNetworkAdapter,
+  storage: StorageAdapterInterface
+) {
+  return async (kh: Keyhive, shouldSync: boolean = true) => {
+    await saveKeyhiveWithHash(kh, storage);
     if (shouldSync) {
-      keyhiveAdapter.syncKeyhive(kh);
+      network.syncKeyhive(kh);
     }
   };
+}
+
+export async function initializeIdentity(
+  networkAdapter: NetworkAdapter,
+  storageAdapter: StorageAdapterInterface,
+  repoBuilder: (
+    peerId: PeerId,
+    syncServerPeerId: PeerId,
+    keyhiveAdapter: KeyhiveNetworkAdapter,
+    storageAdapter: StorageAdapterInterface
+  ) => Repo,
+  peerIdSuffix: string = ""
+): Promise<[Identity, Repo]> {
+  const {
+    active,
+    keyhive,
+    network,
+    storage,
+    peerId,
+    syncServer,
+    contactCardJson,
+    individual,
+  } = await initializeKeyhive({
+    network: networkAdapter,
+    storage: storageAdapter,
+    peerIdSuffix: peerIdSuffix,
+  });
+
+  const storeKeyhive = createStoreKeyhive(network, storage);
+  const repo = repoBuilder(peerId, syncServer.peerId, network, storage);
+  const identitiesHandle = await findIdentities({ repo, syncServer });
+  const identityDocUrl = await loadIdentityDocUrl({ active, storage, repo });
 
   const identity: Identity = {
     identityDocUrl: identityDocUrl,
-    identitiesDocUrl: identitiesDocUrl,
+    identitiesDocUrl: identitiesHandle.url,
     active: active,
     keyhive: keyhive,
-    keyhiveStorage: storageAdapter,
-    keyhiveAdapter: keyhiveAdapter,
+    keyhiveStorage: storage,
+    keyhiveAdapter: network,
     storeKeyhive: storeKeyhive,
     syncServer: syncServer,
   };
