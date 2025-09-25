@@ -1,9 +1,23 @@
 
-import { PeerId } from "@automerge/react";
+import { PeerId, StorageAdapterInterface } from "@automerge/react";
 import { Individual, Signer } from "@keyhive/keyhive";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 import { User } from "./identities";
-import { StateDB } from "./db";
+
+const ACTIVE_DB_KEY: string = "active-key-pair";
+
+async function serializeKeyPair(keyPair: CryptoKeyPair): Promise<Uint8Array> {
+  const publicKey = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+  const privateKey = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
+  return new TextEncoder().encode(JSON.stringify({ publicKey, privateKey }));
+}
+
+async function deserializeKeyPair(bytes: Uint8Array): Promise<CryptoKeyPair> {
+  const { publicKeyStr, privateKeyStr } = JSON.parse(new TextDecoder().decode(bytes));
+  const publicKey = await crypto.subtle.importKey('jwk', publicKeyStr, 'Ed25519', true, publicKeyStr.key_ops);
+  const privateKey = await crypto.subtle.importKey('jwk', privateKeyStr, 'Ed25519', true, privateKeyStr.key_ops);
+  return { publicKey, privateKey };
+}
 
 export type Active = {
   keyPair: CryptoKeyPair;
@@ -18,43 +32,47 @@ export type Active = {
 };
 
 export async function loadOrGenerateActive(
-  db: StateDB<Active>,
+  db: StorageAdapterInterface,
 ): Promise<Active> {
-  let active: Active;
+  let keyPair: CryptoKeyPair;
+  let signer: Signer;
+  let peerId: PeerId;
 
-  const maybeActive = await db.load();
-  if (maybeActive) {
-    active = maybeActive;
-    const signer = await Signer.webCryptoSigner(active.keyPair);
-    active.signer = signer;
+  const maybeKeyPairBytes = await db.load([ACTIVE_DB_KEY])
+  if (maybeKeyPairBytes) {
+    keyPair = await deserializeKeyPair(maybeKeyPairBytes);
+    signer = await Signer.webCryptoSigner(keyPair);
+    peerId = peerIdFromSigner(signer)
   } else {
     try {
-      const keyPair = await crypto.subtle.generateKey(
+      keyPair = await crypto.subtle.generateKey(
         {
           name: "Ed25519",
         },
         true,
         ["sign", "verify"],
       );
-      const signer = await Signer.webCryptoSigner(keyPair);
-      const peerId = peerIdFromSigner(signer);
-
-      active = {
-        keyPair: keyPair,
-        peerId: peerId,
-        signer: signer,
-        individual: null,
-        contactCard: null,
-        user: {
-          peerId: peerId,
-          avatar: null,
-        }
-      };
-      db.store(active);
+      signer = await Signer.webCryptoSigner(keyPair);
+      peerId = peerIdFromSigner(signer);
+      await storeActiveKeyPair(keyPair, db);
     } catch (error) {
       console.error("Error creating signer: ", error);
       throw error;
     }
   }
-  return active;
+  return {
+    keyPair: keyPair,
+    peerId: peerId,
+    signer: signer,
+    individual: null,
+    contactCard: null,
+    user: {
+      peerId: peerId,
+      avatar: null,
+    }
+  };
+}
+
+export async function storeActiveKeyPair(keyPair: CryptoKeyPair, db: StorageAdapterInterface): Promise<void> {
+  db.save([ACTIVE_DB_KEY], await serializeKeyPair(keyPair));
 }

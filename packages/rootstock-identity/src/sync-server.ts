@@ -1,6 +1,7 @@
 import { PeerId } from "@automerge/automerge-repo/slim";
 import { ContactCard, Individual, Keyhive } from "@keyhive/keyhive";
 import { IdentitiesDocument } from "./identities";
+import { uint8ArrayToHex } from "./utilities";
 
 export type SyncServer = {
   individual: Individual;
@@ -45,10 +46,4 @@ export function addServerToIdentitiesDoc(
       doc.identities[serverHexId].avatar = server.avatar;
     }
   }
-}
-
-function uint8ArrayToHex(arr: Uint8Array): string {
-  return Array.from(arr)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
 }

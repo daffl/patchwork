@@ -11,6 +11,7 @@ import {
   MessageChannelNetworkAdapter,
   PeerId,
   AutomergeUrl,
+  StorageAdapterInterface,
 } from "@automerge/vanillajs/slim";
 import { KeyhiveNetworkAdapter, peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 import { Keyhive, Signer } from "@keyhive/keyhive"
@@ -94,9 +95,10 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
 
   const suffix = Math.random().toString(36).substring(2, 15) + "-service-worker";
   const [identity, newRepo] = initializeIdentity(
-    (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter) => {
+    new IndexedDBStorageAdapter(),
+    (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
       return new Repo({
-        storage: new IndexedDBStorageAdapter(),
+        storage: storageAdapter,
         network: [keyhiveAdapter],
         peerId: peerId,//PEER_ID,
         sharePolicy: async (peerId) => peerId.includes(identity.syncServer.peerId),

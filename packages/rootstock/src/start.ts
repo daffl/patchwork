@@ -9,6 +9,7 @@ import {
   UrlHeads,
   MessageChannelNetworkAdapter,
   IndexedDBStorageAdapter,
+  StorageAdapterInterface,
 } from "@automerge/vanillajs";
 import { ModuleWatcher } from "./modules";
 import { getAccount } from "./account";
@@ -86,9 +87,10 @@ export default async function start(options: RootstockOptions) {
   // Get identity and repo
   const suffix = Math.random().toString(36).substring(2, 15);
   const [identity, repo] = await initializeIdentity(
-    (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter) => {
+    new IndexedDBStorageAdapter(),
+    (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
       return new Repo({
-        storage: new IndexedDBStorageAdapter(),
+        storage: storageAdapter,
         network: [keyhiveAdapter],
         peerId: peerId,
         sharePolicy: async (peerId) => peerId.includes("service-worker"),

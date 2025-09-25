@@ -1,16 +1,14 @@
-import { AutomergeUrl, DocHandle, PeerId, Repo } from "@automerge/automerge-repo";
+import { AutomergeUrl, DocHandle, PeerId, Repo, StorageAdapterInterface } from "@automerge/automerge-repo";
 import { Identity } from "./identity";
 import { WebSocketClientAdapter } from "@automerge/react";
 import { KeyhiveNetworkAdapter, peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 import { IdentitiesDocument } from "./identities";
-import { Active, loadOrGenerateActive } from "./active";
-import { StateDB } from "./db";
-import { KeyhiveArchiveBytes, loadOrGenerateKeyhive } from "./keyhive";
-import { Individual } from "@keyhive/keyhive";
+import { loadOrGenerateActive } from "./active";
+import { loadOrGenerateKeyhive, saveKeyhiveWithHash } from "./keyhive";
+import { Individual, Keyhive } from "@keyhive/keyhive";
 import { addServerToIdentitiesDoc, syncServerFromContactCard } from "./sync-server";
 
 export * from "./active"
-export * from "./db"
 export * from "./identity"
 export * from "./identities"
 export * from "./sync-server"
@@ -21,13 +19,12 @@ export type IdentityDocument = {
 };
 
 export async function initializeIdentity(
-  repoBuilder: (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter) => Repo,
+  storageAdapter: StorageAdapterInterface,
+  repoBuilder: (peerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => Repo,
   peerIdSuffix: string = ""
 ): Promise<[Identity, Repo]> {
-  const activeDB: StateDB<Active> = new StateDB(`rootstock-active-db`);
-  const active = await loadOrGenerateActive(activeDB);
-  const keyhiveDB: StateDB<KeyhiveArchiveBytes> = new StateDB(`rootstock-keyhive-db`);
-  const keyhive = await loadOrGenerateKeyhive(keyhiveDB, active.signer, console.log);
+  const active = await loadOrGenerateActive(storageAdapter);
+  const keyhive = await loadOrGenerateKeyhive(storageAdapter, active.signer, console.log);
   const contactCard = await keyhive.contactCard();
   console.log(`ContactCard: ${contactCard.toJson()}`);
   const individual: Individual = keyhive.receiveContactCard(contactCard)
@@ -40,7 +37,7 @@ export async function initializeIdentity(
   const wsClientAdapter = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
   const keyhiveAdapter = new KeyhiveNetworkAdapter(wsClientAdapter, active.signer);//, syncServer.peerId);
 
-  const repo = repoBuilder(peerId, keyhiveAdapter);
+  const repo = repoBuilder(peerId, keyhiveAdapter, storageAdapter);
 
   // FIXME: Hard-coding the identities Automerge URL for now
   // const identitiesDocUrl = await getOrCreateIdentities(repo, serverContactCardJson)
@@ -52,25 +49,35 @@ export async function initializeIdentity(
     addServerToIdentitiesDoc(syncServer, doc)
   });
 
-  const identityDocDb = new StateDB<string>("identity-doc-db");
-  let identityDocUrl = await identityDocDb.load() as AutomergeUrl;
-  if (!identityDocUrl) {
+  let maybeUrlBytes = await storageAdapter.load(["identityDocUrl"]);
+  let identityDocUrl: AutomergeUrl;
+  if (maybeUrlBytes) {
+    identityDocUrl = new TextDecoder().decode(maybeUrlBytes) as AutomergeUrl;
+  } else {
     const identityHandle: DocHandle<IdentityDocument> = repo.create({ id: active.peerId as string, app: {} });
     identityDocUrl = identityHandle.url;
-    await identityDocDb.store(identityDocUrl as string);
+    await storageAdapter.save(["identityDocUrl"], new TextEncoder().encode(identityDocUrl));
   }
   if (!identityDocUrl) {
-    throw new Error("Identity document not found and could not be created")
+    throw new Error("Identity document not found and could not be created");
   }
+
+  const storeKeyhive = async (kh: Keyhive, shouldSync: boolean = true) => {
+    await saveKeyhiveWithHash(kh, storageAdapter);
+    if (shouldSync) {
+      keyhiveAdapter.syncKeyhive(kh);
+    }
+  };
+
   const identity: Identity = {
     identityDocUrl: identityDocUrl,
     identitiesDocUrl: identitiesDocUrl,
     active: active,
     keyhive: keyhive,
-    keyhiveDB: keyhiveDB,
+    keyhiveStorage: storageAdapter,
     keyhiveAdapter: keyhiveAdapter,
+    storeKeyhive: storeKeyhive,
     syncServer: syncServer,
-    activeDB: activeDB,
   }
   identity.active.contactCard = contactCard.toJson()
   identity.active.individual = individual;
