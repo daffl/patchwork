@@ -8,7 +8,7 @@ export default async function build() {
     bundle: true,
     format: "iife",
     loader: {
-      '.wasm': 'file',
+      ".wasm": "file",
     },
     define: {
       CACHE_VERSION: JSON.stringify(`cache-${new Date().toISOString()}`),
@@ -22,7 +22,7 @@ export default async function build() {
     bundle: true,
     format: "esm",
     loader: {
-      '.wasm': 'file',
+      ".wasm": "file",
     },
     define: {
       CACHE_VERSION: JSON.stringify(`cache-${new Date().toISOString()}`),

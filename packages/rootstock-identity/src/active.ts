@@ -1,4 +1,3 @@
-
 import { PeerId, StorageAdapterInterface } from "@automerge/react";
 import { Individual, Signer } from "@keyhive/keyhive/slim";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
@@ -7,8 +6,8 @@ import { User } from "./identities";
 const ACTIVE_DB_KEY: string = "active-key-pair";
 
 async function serializeKeyPair(keyPair: CryptoKeyPair): Promise<Uint8Array> {
-  const publicKey = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-  const privateKey = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
+  const publicKey = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
+  const privateKey = await crypto.subtle.exportKey("jwk", keyPair.privateKey);
   const stringified = JSON.stringify({ publicKey, privateKey });
   console.log(stringified);
   return new TextEncoder().encode(stringified);
@@ -16,9 +15,22 @@ async function serializeKeyPair(keyPair: CryptoKeyPair): Promise<Uint8Array> {
 
 async function deserializeKeyPair(bytes: Uint8Array): Promise<CryptoKeyPair> {
   const decoded = new TextDecoder().decode(bytes);
-  const { publicKey: publicKeyStr, privateKey: privateKeyStr } = JSON.parse(decoded);
-  const publicKey = await crypto.subtle.importKey('jwk', publicKeyStr, 'Ed25519', true, publicKeyStr.key_ops);
-  const privateKey = await crypto.subtle.importKey('jwk', privateKeyStr, 'Ed25519', true, privateKeyStr.key_ops);
+  const { publicKey: publicKeyStr, privateKey: privateKeyStr } =
+    JSON.parse(decoded);
+  const publicKey = await crypto.subtle.importKey(
+    "jwk",
+    publicKeyStr,
+    "Ed25519",
+    true,
+    publicKeyStr.key_ops
+  );
+  const privateKey = await crypto.subtle.importKey(
+    "jwk",
+    privateKeyStr,
+    "Ed25519",
+    true,
+    privateKeyStr.key_ops
+  );
   return { publicKey, privateKey };
 }
 
@@ -35,18 +47,18 @@ export type Active = {
 };
 
 export async function loadOrGenerateActive(
-  db: StorageAdapterInterface,
+  db: StorageAdapterInterface
 ): Promise<Active> {
   let keyPair: CryptoKeyPair;
   let signer: Signer;
   let peerId: PeerId;
 
-  const maybeKeyPairBytes = await db.load([ACTIVE_DB_KEY])
+  const maybeKeyPairBytes = await db.load([ACTIVE_DB_KEY]);
   if (maybeKeyPairBytes) {
     console.log(maybeKeyPairBytes);
     keyPair = await deserializeKeyPair(maybeKeyPairBytes);
     signer = await Signer.webCryptoSigner(keyPair);
-    peerId = peerIdFromSigner(signer)
+    peerId = peerIdFromSigner(signer);
   } else {
     try {
       keyPair = await crypto.subtle.generateKey(
@@ -54,7 +66,7 @@ export async function loadOrGenerateActive(
           name: "Ed25519",
         },
         true,
-        ["sign", "verify"],
+        ["sign", "verify"]
       );
       signer = await Signer.webCryptoSigner(keyPair);
       peerId = peerIdFromSigner(signer);
@@ -73,10 +85,13 @@ export async function loadOrGenerateActive(
     user: {
       peerId: peerId,
       avatar: null,
-    }
+    },
   };
 }
 
-export async function storeActiveKeyPair(keyPair: CryptoKeyPair, db: StorageAdapterInterface): Promise<void> {
+export async function storeActiveKeyPair(
+  keyPair: CryptoKeyPair,
+  db: StorageAdapterInterface
+): Promise<void> {
   db.save([ACTIVE_DB_KEY], await serializeKeyPair(keyPair));
 }

@@ -40,7 +40,6 @@ import { initializeIdentity } from "@patchwork/rootstock-identity";
  * for the wasm blob in it.
  */
 
-
 // The CACHE_VERSION token gets replaced during build by cache-Date.now()
 // See build-service-worker.js
 /* global CACHE_VERSION */
@@ -96,23 +95,29 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   debugLog("Initializing Automerge WASM");
   await Automerge.initializeBase64Wasm(automergeWasmBase64);
   debugLog("Automerge WASM initialized");
-  keyhive.initFromBase64Wasm(wasmBase64)
+  keyhive.initFromBase64Wasm(wasmBase64);
 
-  const suffix = Math.random().toString(36).substring(2, 15) + "-service-worker";
+  const suffix =
+    Math.random().toString(36).substring(2, 15) + "-service-worker";
   const [identity, newRepo] = await initializeIdentity(
     new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
     new IndexedDBStorageAdapter(),
-    (peerId: PeerId, syncServerPeerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
+    (
+      peerId: PeerId,
+      syncServerPeerId: PeerId,
+      keyhiveAdapter: KeyhiveNetworkAdapter,
+      storageAdapter: StorageAdapterInterface
+    ) => {
       return new Repo({
         storage: storageAdapter,
         network: [keyhiveAdapter],
-        peerId: peerId,//PEER_ID,
+        peerId: peerId, //PEER_ID,
         sharePolicy: async (peerId) => peerId === syncServerPeerId,
         enableRemoteHeadsGossiping: true,
       });
     },
-    suffix,
-  )
+    suffix
+  );
 
   // Put the repo on the global context for interactive use
   self.repo = newRepo;

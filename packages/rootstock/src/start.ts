@@ -20,7 +20,7 @@ import * as keyhive from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
 
-keyhive.initFromBase64Wasm(wasmBase64)
+keyhive.initFromBase64Wasm(wasmBase64);
 
 window.Automerge = Automerge;
 
@@ -95,7 +95,12 @@ export default async function start(options: RootstockOptions) {
   const [identity, repo] = await initializeIdentity(
     new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
     new IndexedDBStorageAdapter(),
-    (peerId: PeerId, syncServerPeerId: PeerId, keyhiveAdapter: KeyhiveNetworkAdapter, storageAdapter: StorageAdapterInterface) => {
+    (
+      peerId: PeerId,
+      syncServerPeerId: PeerId,
+      keyhiveAdapter: KeyhiveNetworkAdapter,
+      storageAdapter: StorageAdapterInterface
+    ) => {
       return new Repo({
         storage: storageAdapter,
         network: [keyhiveAdapter],
@@ -106,9 +111,9 @@ export default async function start(options: RootstockOptions) {
         enableRemoteHeadsGossiping: true,
       });
     },
-    suffix,
+    suffix
   );
-  window.identity = identity
+  window.identity = identity;
 
   window.repo = repo;
 
@@ -176,7 +181,10 @@ async function setupAccount(options: { repo: Repo }) {
   return account;
 }
 
-async function setupRepo(keyhiveAdapter: KeyhiveNetworkAdapter, options: { peerIdPrefix?: string } = {}) {
+async function setupRepo(
+  keyhiveAdapter: KeyhiveNetworkAdapter,
+  options: { peerIdPrefix?: string } = {}
+) {
   if (options.peerIdPrefix) {
     console.log("Using peer id prefix: ", options.peerIdPrefix);
   }

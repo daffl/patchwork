@@ -12,7 +12,7 @@ export type SyncServer = {
 
 export async function syncServerFromContactCard(
   contactCardJson: string,
-  keyhive: Keyhive,
+  keyhive: Keyhive
 ): Promise<SyncServer> {
   const serverContactCard = ContactCard.fromJson(contactCardJson);
   const serverPeerId = "1/Qebw9O69oH8T/ejYMhFup0tNBh69I3ytGqsmIl358=" as PeerId;
@@ -32,7 +32,7 @@ export async function syncServerFromContactCard(
 
 export function addServerToIdentitiesDoc(
   server: SyncServer,
-  doc: IdentitiesDocument,
+  doc: IdentitiesDocument
 ) {
   const serverHexId = uint8ArrayToHex(server.individual.id.toBytes());
   if (!doc.identities[serverHexId]) {

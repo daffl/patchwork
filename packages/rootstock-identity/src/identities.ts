@@ -30,7 +30,7 @@ export const setIdentitiesUrl = (url: AutomergeUrl): void => {
 
 export async function getOrCreateIdentities(
   repo: Repo,
-  hardcodedSyncServerContactCardJson: string,
+  hardcodedSyncServerContactCardJson: string
 ): Promise<AutomergeUrl> {
   // Check if we already have an identities document
   // const existingId = localStorage.getItem(IDENTITIES_DOC_URL_KEY);
