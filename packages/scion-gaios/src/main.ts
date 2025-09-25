@@ -3,8 +3,12 @@ import "./styles/global.css";
 import setupServiceWorker from "@patchwork/service-worker/setup";
 
 const serviceWorker = await setupServiceWorker();
+console.log("service worker loaded");
 
-const rootstock = await import("@patchwork/rootstock");
+const rootstock = await import("@patchwork/rootstock").catch((error) => {
+  console.error(error);
+});
+console.log("rootstock imported");
 
 const { repo, moduleWatcher } = await rootstock.start({ serviceWorker });
 
