@@ -111,7 +111,7 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
       return new Repo({
         storage: storageAdapter,
         network: [keyhiveAdapter],
-        peerId: peerId, //PEER_ID,
+        peerId: peerId,
         sharePolicy: async (peerId) => peerId === syncServerPeerId,
         enableRemoteHeadsGossiping: true,
       });
