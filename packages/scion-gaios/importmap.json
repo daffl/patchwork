@@ -1,3 +1,6 @@
 {
-  "imports": {}
+  "imports": {
+    "@keyhive/keyhive": "https://esm.sh/@keyhive/keyhive@0.0.0-alpha.6",
+    "@keyhive/keyhive/": "https://esm.sh/@keyhive/keyhive@0.0.0-alpha.6/"
+  }
 }

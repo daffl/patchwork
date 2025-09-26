@@ -28,6 +28,11 @@ export default defineConfig({
       fileName: (format) => `index.js`,
     },
     rollupOptions: {
+      external: [
+        "@keyhive/keyhive",
+        "@keyhive/keyhive/slim",
+        "@keyhive/keyhive/keyhive_wasm.base64.js",
+      ],
       plugins: [
         replace({
           preventAssignment: true,

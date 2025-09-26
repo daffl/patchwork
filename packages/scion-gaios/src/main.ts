@@ -16,11 +16,14 @@ const toolId = params.get("toolId");
 const modules = params.getAll("loadModules");
 await moduleWatcher.loadModules(modules);
 
-if (!docUrl || !toolId) {
-  throw new Error("Need a docUrl and toolId");
-}
+// if (!docUrl || !toolId) {
+//   throw new Error("Need a docUrl and toolId");
+// }
 
 const rootElement = document.getElementById("root")!;
 
-rootElement.setAttribute("doc-url", docUrl);
+rootElement.setAttribute(
+  "doc-url",
+  docUrl ?? "automerge:5H9sZfTUbdTqo5iAwY3LAv2zrAw"
+);
 toolId && rootElement.setAttribute("tool-id", toolId);
