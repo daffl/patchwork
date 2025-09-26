@@ -17,11 +17,10 @@ import { getAccount } from "./account";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import {
   createStoreKeyhive,
-  findIdentities,
-  Identity,
-  initializeIdentity,
+  findPhonebook,
+  getOrCreateAccountUrl,
   initializeKeyhive,
-  loadIdentityDocUrl,
+  KeyhiveKit,
 } from "@patchwork/rootstock-identity";
 import * as keyhive from "@keyhive/keyhive/slim";
 // @ts-expect-error
@@ -35,7 +34,7 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     repo: import("@automerge/automerge-repo").Repo;
     moduleWatcher: ModuleWatcher;
-    identity: Identity;
+    keyhiveKit: KeyhiveKit;
   }
 }
 
@@ -126,20 +125,18 @@ export default async function start(options: RootstockOptions) {
     options.serviceWorker.postMessage({ type: "PING" });
   }, 5000);
 
-  const {
-    active,
-    keyhive,
-    network,
-    storage,
-    peerId,
-    syncServer,
-    contactCardJson,
-    individual,
-  } = await initializeKeyhive({
-    network: new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
-    storage: new IndexedDBStorageAdapter(),
-    peerIdSuffix: Math.random().toString(36).slice(2),
-  });
+  const storage = new IndexedDBStorageAdapter();
+
+  const { active, keyhive, peerId, syncServer, individual } =
+    await initializeKeyhive({
+      storage,
+      peerIdSuffix: Math.random().toString(36).slice(2),
+    });
+
+  const network = new KeyhiveNetworkAdapter(
+    new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
+    active.signer
+  );
 
   const storeKeyhive = createStoreKeyhive(network, storage);
   const repo = new Repo({
@@ -149,12 +146,13 @@ export default async function start(options: RootstockOptions) {
     enableRemoteHeadsGossiping: true,
   });
   window.repo = repo;
-  const identitiesHandle = await findIdentities({ repo, syncServer });
-  const identityDocUrl = await loadIdentityDocUrl({ active, storage, repo });
+  // todo this is frametool's job
+  const phonebook = await findPhonebook({ repo, syncServer });
+  // this is rootstock, replaces 'tinyEssayEditor:accountId'
+  const accountUrl = await getOrCreateAccountUrl({ active, storage, repo });
 
-  const identity: Identity = {
-    identityDocUrl: identityDocUrl,
-    identitiesDocUrl: identitiesHandle.url,
+  const keyhiveKit: KeyhiveKit = {
+    accountUrl,
     active: active,
     keyhive: keyhive,
     keyhiveStorage: storage,
@@ -162,10 +160,8 @@ export default async function start(options: RootstockOptions) {
     storeKeyhive: storeKeyhive,
     syncServer: syncServer,
   };
-  identity.active.contactCard = contactCardJson;
-  identity.active.individual = individual;
 
-  window.identity = identity;
+  window.keyhiveKit = keyhiveKit;
 
   // we need to subscribe to the storage id of the sync server before we boot up patchwork
   // so we don't miss any remote heads updates
@@ -195,74 +191,16 @@ export default async function start(options: RootstockOptions) {
     }
   });
 
-  await setupAccount({ repo });
-  monkeyPatchDocHandle();
-
-  const moduleWatcher = new ModuleWatcher(repo.create({}).url, [], repo);
+  const moduleWatcher = new ModuleWatcher(
+    "automerge:3tEm1dky5xtZayjTxVWyMkCN43aj" as AutomergeUrl,
+    [],
+    repo
+  );
   window.moduleWatcher = moduleWatcher;
 
   defineRootstockToolElement();
 
-  return { repo, moduleWatcher };
-}
-
-async function setupAccount(options: { repo: Repo }) {
-  const account = await getAccount(options.repo);
-  globalAuthor = account.contactHandle.url;
-
-  account.on("change", () => {
-    globalAuthor = account.contactHandle.url;
-  });
-
-  return account;
-}
-
-/** Here we monkey patch the DocHandle to
- *  always add the currently logged in user as author
- *  and the current timestamp as metadata to each change.
- *
- *  Eventually, we would like to ship this functionality directly
- *  inside automerge-repo, but that's currently blocked on having a
- *  more efficient approach to storing change metadata in Automerge.
- *
- *  Once that's done we should remove this monkey patch.
- */
-function monkeyPatchDocHandle() {
-  const oldChange = DocHandle.prototype.change;
-  DocHandle.prototype.change = function <T>(
-    callback: Automerge.ChangeFn<T>,
-    options: Automerge.ChangeOptions<T> = {}
-  ) {
-    const optionsWithAttribution: Automerge.ChangeOptions<T> = {
-      time: Date.now(),
-      message: JSON.stringify({ author: globalAuthor }),
-      ...options,
-    };
-    oldChange.call(
-      this,
-      callback,
-      optionsWithAttribution as Automerge.ChangeOptions<any>
-    );
-  };
-
-  const oldChangeAt = DocHandle.prototype.changeAt;
-  DocHandle.prototype.changeAt = function <T>(
-    heads: UrlHeads,
-    callback: Automerge.ChangeFn<T>,
-    options: Automerge.ChangeOptions<T> = {}
-  ) {
-    const optionsWithAttribution: Automerge.ChangeOptions<T> = {
-      time: Date.now(),
-      message: JSON.stringify({ author: globalAuthor }),
-      ...options,
-    };
-    return oldChangeAt.call(
-      this,
-      heads,
-      callback,
-      optionsWithAttribution as Automerge.ChangeOptions<any>
-    );
-  };
+  return { repo, moduleWatcher, keyhiveKit };
 }
 
 async function defineRootstockToolElement() {

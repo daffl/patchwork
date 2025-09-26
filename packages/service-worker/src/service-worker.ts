@@ -18,7 +18,7 @@ import * as resolve from "resolve.exports";
 import * as keyhive from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
-import { initializeIdentity } from "@patchwork/rootstock-identity";
+import { initializeKeyhive } from "@patchwork/rootstock-identity";
 
 /**
  * This file is not built using the standard Vite toolchain, it is built by the
@@ -97,34 +97,34 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   debugLog("Automerge WASM initialized");
   keyhive.initFromBase64Wasm(wasmBase64);
 
-  const suffix =
+  const peerIdSuffix =
     Math.random().toString(36).substring(2, 15) + "-service-worker";
-  const [identity, newRepo] = await initializeIdentity(
+  const storage = new IndexedDBStorageAdapter();
+  const kh = await initializeKeyhive({
+    storage,
+    peerIdSuffix,
+  });
+
+  const network = new KeyhiveNetworkAdapter(
     new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
-    new IndexedDBStorageAdapter(),
-    (
-      peerId: PeerId,
-      syncServerPeerId: PeerId,
-      keyhiveAdapter: KeyhiveNetworkAdapter,
-      storageAdapter: StorageAdapterInterface
-    ) => {
-      return new Repo({
-        storage: storageAdapter,
-        network: [keyhiveAdapter],
-        peerId: peerId,
-        sharePolicy: async (peerId) => peerId === syncServerPeerId,
-        enableRemoteHeadsGossiping: true,
-      });
-    },
-    suffix
+    kh.active.signer,
+    kh.syncServer.peerId
   );
 
+  const newRepo = new Repo({
+    storage,
+    network: [network],
+    peerId: kh.peerId,
+    sharePolicy: async (peerId) => peerId === kh.syncServer.peerId,
+    enableRemoteHeadsGossiping: true,
+  });
+  repo = newRepo;
+
   // Put the repo on the global context for interactive use
-  self.repo = newRepo;
+  self.repo = repo;
   self.Automerge = Automerge;
 
-  repo = newRepo;
-  debugLog("Repo created", { peerId: identity.active.peerId });
+  debugLog("Repo created", { peerId: kh.active.peerId });
   resolveRepoReady(repo);
   console.log("Service worker async() finished");
 })();

@@ -1,7 +1,7 @@
 import { PeerId, StorageAdapterInterface } from "@automerge/react";
 import { Individual, Signer } from "@keyhive/keyhive/slim";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
-import { User } from "./identities";
+import { Contact } from "./phonebook";
 
 const ACTIVE_DB_KEY: string = "active-key-pair";
 
@@ -43,7 +43,8 @@ export type Active = {
   contactCard: string | null; // JSON string of ContactCard
   // FIXME: Right now we need to overwrite this on rehydration
   signer: Signer;
-  user: User;
+  // FIXME: this shouldn't be part of rootstock
+  contact: Contact;
 };
 
 export async function loadOrGenerateActive(
@@ -82,7 +83,7 @@ export async function loadOrGenerateActive(
     signer: signer,
     individual: null,
     contactCard: null,
-    user: {
+    contact: {
       peerId: peerId,
       avatar: null,
     },

@@ -1,7 +1,7 @@
 import { PeerId } from "@automerge/automerge-repo/slim";
 import { ContactCard, Individual, Keyhive } from "@keyhive/keyhive/slim";
-import { IdentitiesDocument } from "./identities";
 import { uint8ArrayToHex } from "./utilities";
+import { Phonebook } from "./phonebook";
 
 export type SyncServer = {
   individual: Individual;
@@ -30,20 +30,17 @@ export async function syncServerFromContactCard(
   };
 }
 
-export function addServerToIdentitiesDoc(
-  server: SyncServer,
-  doc: IdentitiesDocument
-) {
+export function addServerToPhonebook(server: SyncServer, doc: Phonebook) {
   const serverHexId = uint8ArrayToHex(server.individual.id.toBytes());
-  if (!doc.identities[serverHexId]) {
-    doc.identities[serverHexId] = {
+  if (!doc.contacts[serverHexId]) {
+    doc.contacts[serverHexId] = {
       peerId: server.peerId,
       name: "Demo Sync Server",
       avatar: server.avatar,
     };
   } else {
-    if (!doc.identities[serverHexId].avatar) {
-      doc.identities[serverHexId].avatar = server.avatar;
+    if (!doc.contacts[serverHexId].avatar) {
+      doc.contacts[serverHexId].avatar = server.avatar;
     }
   }
 }

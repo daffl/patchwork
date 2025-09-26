@@ -4,8 +4,14 @@ import {
   Keyhive,
   Signer,
 } from "@keyhive/keyhive/slim";
-import { StorageAdapterInterface } from "@automerge/automerge-repo";
+import {
+  AutomergeUrl,
+  StorageAdapterInterface,
+} from "@automerge/automerge-repo";
 import { uint8ArrayToHex } from "./utilities";
+import { Active } from "./active";
+import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
+import { SyncServer } from "./sync-server";
 
 const KEYHIVE_DB_KEY: string = "keyhive";
 
@@ -64,3 +70,15 @@ export async function saveKeyhiveWithHash(
     khBytes
   );
 }
+
+export type KeyhiveKit = {
+  active: Active;
+  keyhive: Keyhive;
+  syncServer: SyncServer;
+  accountUrl: AutomergeUrl;
+
+  // todo remove
+  storeKeyhive: (kh: Keyhive, shouldSync?: boolean) => Promise<void>;
+  keyhiveStorage: StorageAdapterInterface;
+  keyhiveAdapter: KeyhiveNetworkAdapter;
+};
