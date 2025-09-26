@@ -160,6 +160,8 @@ export default async function start(options: RootstockOptions) {
     storeKeyhive: storeKeyhive,
     syncServer: syncServer,
   };
+  keyhiveKit.active.contactCard = (await keyhive.contactCard()).toJson();
+  keyhiveKit.active.individual = individual;
 
   window.keyhiveKit = keyhiveKit;
 

@@ -27,6 +27,7 @@ import {
 import { Phonebook } from "./phonebook";
 
 export * from "./active";
+export * from "./doc";
 export * from "./keyhive";
 export * from "./phonebook";
 export * from "./sync-server";
@@ -49,6 +50,7 @@ export async function initializeKeyhive(options: {
   const contactCard = await keyhive.contactCard();
 
   const individual: Individual = keyhive.receiveContactCard(contactCard);
+
   const peerId = peerIdFromSigner(active.signer, options.peerIdSuffix);
 
   // TODO: Server contact card is currently just hardcoded for the demo
@@ -100,6 +102,8 @@ export async function getOrCreateAccountUrl(options: {
     const account = options.repo.create({
       id: options.active.peerId as string,
       app: {},
+      rootFolderUrl: "automerge:3BZwYTmuB9yeyb4bCJ1HwL9uzLz8",
+      documents: [],
     });
     localStorage.setItem("patchworkAccountUrl", account.url);
     url = account.url;

@@ -8,7 +8,9 @@ console.log("service worker loaded");
 const rootstock = await import("@patchwork/rootstock");
 console.log("rootstock imported");
 
-const { repo, moduleWatcher } = await rootstock.start({ serviceWorker });
+const { repo, moduleWatcher, keyhiveKit } = await rootstock.start({
+  serviceWorker,
+});
 
 const params = new URLSearchParams(document.location.search);
 const docUrl = params.get("docUrl");
@@ -22,8 +24,5 @@ await moduleWatcher.loadModules(modules);
 
 const rootElement = document.getElementById("root")!;
 
-rootElement.setAttribute(
-  "doc-url",
-  docUrl ?? "automerge:5H9sZfTUbdTqo5iAwY3LAv2zrAw"
-);
+rootElement.setAttribute("doc-url", docUrl ?? keyhiveKit.accountUrl);
 toolId && rootElement.setAttribute("tool-id", toolId);
