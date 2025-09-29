@@ -18,7 +18,7 @@
   "dependencies": {
     "@automerge/automerge-keyhive-network-adapter": "0.0.0-alpha.13",
     "@automerge/react": "^2.3.1",
-    "@keyhive/keyhive": "0.0.0-alpha.5",
+    "@keyhive/keyhive": "0.0.0-alpha.7",
     "@patchwork/rootstock-patchwork-react-shim": "workspace:^",
     "@types/debug": "^4.1.12",
     "debug": "^4.4.3",

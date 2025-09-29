@@ -148,8 +148,8 @@ importers:
         specifier: ^2.3.1
         version: 2.3.1(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       '@keyhive/keyhive':
-        specifier: 0.0.0-alpha.5
-        version: 0.0.0-alpha.5
+        specifier: 0.0.0-alpha.7
+        version: 0.0.0-alpha.7
       '@patchwork/rootstock-patchwork-react-shim':
         specifier: workspace:^
         version: link:../rootstock-patchwork-react-shim
@@ -800,6 +800,9 @@ packages:
 
   '@keyhive/keyhive@0.0.0-alpha.5':
     resolution: {integrity: sha512-mj5WanGuahjMLFUlXLJXahgvO2JJAFWx8+wjasjsDsiUeSaxJz4SmeW4Rwu8oZ4q8xvVI3cvK+LuYWaVkH1sIA==}
+
+  '@keyhive/keyhive@0.0.0-alpha.7':
+    resolution: {integrity: sha512-D+QzeHlM3yykrRIoi95b6nwFNVQ6nhD3hRSfFGpmPg42U0QhzoHTogEjxg2pUjfdO5L0MW/3Oc+X7CVBOdS6KA==}
 
   '@microsoft/api-extractor-model@7.30.7':
     resolution: {integrity: sha512-TBbmSI2/BHpfR9YhQA7nH0nqVmGgJ0xH0Ex4D99/qBDAUpnhA2oikGmdXanbw9AWWY/ExBYIpkmY8dBHdla3YQ==}
@@ -3791,6 +3794,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.5.5
 
   '@keyhive/keyhive@0.0.0-alpha.5': {}
+
+  '@keyhive/keyhive@0.0.0-alpha.7': {}
 
   '@microsoft/api-extractor-model@7.30.7(@types/node@20.19.17)':
     dependencies:
