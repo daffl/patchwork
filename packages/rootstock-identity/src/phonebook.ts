@@ -21,7 +21,6 @@ export type DocGroups = Record<string, Uint8Array>;
 export type Phonebook = {
   contacts: Contacts;
   ids: DocIds;
-  groups: DocGroups;
 };
 
 export const setPhonebookUrl = (url: AutomergeUrl): void => {
@@ -52,7 +51,6 @@ export async function getOrCreatePhonebook(
   const phonebook = repo.create<Phonebook>({
     contacts: contacts,
     ids: {},
-    groups: {},
   });
   // localStorage.setItem(PHONEBOOK_DOC_URL_KEY, phonebookDoc.url);
   return phonebook.url;

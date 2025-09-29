@@ -31,7 +31,6 @@ export async function generateDoc<T>(
 
   changePhonebook((d: Phonebook) => {
     d.ids[docHandle.url as string] = keyhiveDoc.doc_id.toBytes();
-    d.groups[docHandle.url as string] = g.id.toBytes();
   });
 
   // Add members after the identities doc is updated with group info
@@ -65,23 +64,24 @@ export async function addMemberToDoc(
   storeKeyhive: (kh: Keyhive) => void
 ) {
   const agent = member.toAgent();
-  const groupIdBytes = phonebook.groups[docUrl];
-  if (!groupIdBytes) {
-    console.error("GroupId not found in docGroups for url:", docUrl);
-    return;
-  }
-  const groupId = new Identifier(groupIdBytes);
-  const group = kh.getGroup(groupId);
   if (!access || !agent) {
     console.error("Failed to add member: invalid access or agent!");
     return;
   }
-  if (!group) {
-    console.error(`Failed to add member: group not found for id ${groupId}`);
+
+  const docIdBytes = phonebook.ids[docUrl];
+  if (!docIdBytes) {
+    console.error("Failed to add member: docId not found in docGroups for url:", docUrl);
+    return;
+  }
+  const docId = new Identifier(docIdBytes);
+  const doc = kh.getDocument(docId);
+  if (!doc) {
+    console.error(`Failed to add member: doc not found for id ${docId}`);
     return;
   }
 
-  await kh.addMember(agent, group.toMembered(), access, []);
+  await kh.addMember(agent, doc.toMembered(), access, []);
   storeKeyhive(kh);
 }
 
@@ -100,22 +100,19 @@ export async function revokeMemberFromDoc(
     return;
   }
 
-  const groupIdBytes = phonebook.groups[docUrl];
-  if (!groupIdBytes) {
-    console.error(
-      `Failed to revoke member: groupId not found in docGroups for url: ${docUrl}`
-    );
+  const docIdBytes = phonebook.ids[docUrl];
+  if (!docIdBytes) {
+    console.error("Failed to revoke member: docId not found in docGroups for url:", docUrl);
     return;
   }
-  const groupId = new Identifier(groupIdBytes);
-  const group = kh.getGroup(groupId);
-
-  if (!group) {
-    console.error(`Failed to revoke member: group not found for id ${groupId}`);
+  const docId = new Identifier(docIdBytes);
+  const doc = kh.getDocument(docId);
+  if (!doc) {
+    console.error(`Failed to revoke member: doc not found for id ${docId}`);
     return;
   }
 
-  const membered = group.toMembered();
+  const membered = doc.toMembered();
   await kh.revokeMember(agent, true, membered);
   storeKeyhive(kh);
 }

@@ -3,7 +3,7 @@ import { Individual, Keyhive, Signer } from "@keyhive/keyhive/slim";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 import { Contact } from "./phonebook";
 
-const ACTIVE_DB_KEY: string = "active-key-pair";
+const ACTIVE_DB_KEY: string = "active-key-pair-2";
 
 async function serializeKeyPair(keyPair: CryptoKeyPair): Promise<Uint8Array> {
   const publicKey = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
