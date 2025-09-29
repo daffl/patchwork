@@ -1,5 +1,5 @@
 import { PeerId, StorageAdapterInterface } from "@automerge/react";
-import { Individual, Signer } from "@keyhive/keyhive/slim";
+import { Individual, Keyhive, Signer } from "@keyhive/keyhive/slim";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 import { Contact } from "./phonebook";
 
@@ -47,19 +47,17 @@ export type Active = {
   contact: Contact;
 };
 
-export async function loadOrGenerateActive(
-  db: StorageAdapterInterface
-): Promise<Active> {
+export async function loadOrCreateSigner(db: StorageAdapterInterface): Promise<{
+  keyPair: CryptoKeyPair;
+  signer: Signer;
+}> {
   let keyPair: CryptoKeyPair;
   let signer: Signer;
-  let peerId: PeerId;
 
   const maybeKeyPairBytes = await db.load([ACTIVE_DB_KEY]);
   if (maybeKeyPairBytes) {
-    console.log(maybeKeyPairBytes);
     keyPair = await deserializeKeyPair(maybeKeyPairBytes);
     signer = await Signer.webCryptoSigner(keyPair);
-    peerId = peerIdFromSigner(signer);
   } else {
     try {
       keyPair = await crypto.subtle.generateKey(
@@ -70,7 +68,6 @@ export async function loadOrGenerateActive(
         ["sign", "verify"]
       );
       signer = await Signer.webCryptoSigner(keyPair);
-      peerId = peerIdFromSigner(signer);
       await storeActiveKeyPair(keyPair, db);
     } catch (error) {
       console.error("Error creating signer: ", error);
@@ -79,10 +76,24 @@ export async function loadOrGenerateActive(
   }
   return {
     keyPair: keyPair,
+    signer: signer,
+  };
+}
+
+export async function createActive(
+  keyPair: CryptoKeyPair,
+  signer: Signer,
+  keyhive: Keyhive
+): Promise<Active> {
+  const contactCard = await keyhive.contactCard();
+  const individual: Individual = keyhive.receiveContactCard(contactCard);
+  const peerId = peerIdFromSigner(signer);
+  return {
+    keyPair: keyPair,
     peerId: peerId,
     signer: signer,
-    individual: null,
-    contactCard: null,
+    individual: individual,
+    contactCard: contactCard.toJson(),
     contact: {
       peerId: peerId,
       avatar: null,

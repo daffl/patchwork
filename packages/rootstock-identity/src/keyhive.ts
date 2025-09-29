@@ -17,13 +17,12 @@ const KEYHIVE_DB_KEY: string = "keyhive";
 
 export type KeyhiveArchiveBytes = Uint8Array;
 
-export async function loadOrGenerateKeyhive(
+export async function loadOrCreateKeyhive(
   db: StorageAdapterInterface,
   signer: Signer,
   event_handler: (...args: unknown[]) => void
 ): Promise<Keyhive> {
   const keyhiveArchiveChunks = await db.loadRange([KEYHIVE_DB_KEY]);
-  console.log(keyhiveArchiveChunks);
   if (keyhiveArchiveChunks.length > 0) {
     const firstChunk = keyhiveArchiveChunks[0];
     // TODO: Something went wrong if data is missing.

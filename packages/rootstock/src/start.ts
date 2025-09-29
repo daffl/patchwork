@@ -127,11 +127,10 @@ export default async function start(options: RootstockOptions) {
 
   const storage = new IndexedDBStorageAdapter();
 
-  const { active, keyhive, peerId, syncServer, individual } =
-    await initializeKeyhive({
-      storage,
-      peerIdSuffix: Math.random().toString(36).slice(2),
-    });
+  const { active, keyhive, peerId, syncServer } = await initializeKeyhive({
+    storage,
+    peerIdSuffix: Math.random().toString(36).slice(2),
+  });
 
   const network = new KeyhiveNetworkAdapter(
     new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
@@ -160,8 +159,6 @@ export default async function start(options: RootstockOptions) {
     storeKeyhive: storeKeyhive,
     syncServer: syncServer,
   };
-  keyhiveKit.active.contactCard = (await keyhive.contactCard()).toJson();
-  keyhiveKit.active.individual = individual;
 
   window.keyhiveKit = keyhiveKit;
 
