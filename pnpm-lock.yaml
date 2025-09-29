@@ -163,6 +163,12 @@ importers:
 
   packages/scion-mini-patchwork:
     dependencies:
+      '@automerge/automerge':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@automerge/automerge-repo':
+        specifier: ^2.3.0
+        version: 2.3.0
       '@patchwork/rootstock':
         specifier: workspace:^
         version: link:../rootstock

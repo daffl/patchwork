@@ -1,5 +1,5 @@
 {
-  "app": "gaios",
-  "title": "Gaios",
+  "app": "mini-patchwork",
+  "title": "Mini Patchwork",
   "importmap": "../shared-dependencies/importmap.json"
 }
