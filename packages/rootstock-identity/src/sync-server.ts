@@ -1,13 +1,15 @@
 import { PeerId } from "@automerge/automerge-repo/slim";
-import { ContactCard, Individual, Keyhive } from "@keyhive/keyhive/slim";
-import { uint8ArrayToHex } from "./utilities";
-import { Phonebook } from "./phonebook";
+import {
+  ContactCard,
+  Individual,
+  Keyhive,
+  Identifier,
+} from "@keyhive/keyhive/slim";
 
 export type SyncServer = {
-  individual: Individual;
+  individualId: Uint8Array;
   contactCard: string;
   peerId: PeerId;
-  avatar: Uint8Array;
 };
 
 export async function syncServerFromContactCard(
@@ -19,28 +21,23 @@ export async function syncServerFromContactCard(
   const serverIndividual: Individual =
     keyhive.receiveContactCard(serverContactCard);
 
-  const avatarFile = await fetch("/HAL-9000.webp");
-  const arrayBuffer = await avatarFile.arrayBuffer();
-  const avatar = new Uint8Array(arrayBuffer);
+  const individualId = serverIndividual.id.toBytes();
+
   return {
-    individual: serverIndividual,
+    individualId,
     contactCard: contactCardJson,
     peerId: serverPeerId,
-    avatar: avatar,
   };
 }
 
-export function addServerToPhonebook(server: SyncServer, doc: Phonebook) {
-  const serverHexId = uint8ArrayToHex(server.individual.id.toBytes());
-  if (!doc.contacts[serverHexId]) {
-    doc.contacts[serverHexId] = {
-      peerId: server.peerId,
-      name: "Demo Sync Server",
-      avatar: server.avatar,
-    };
-  } else {
-    if (!doc.contacts[serverHexId].avatar) {
-      doc.contacts[serverHexId].avatar = server.avatar;
-    }
-  }
+export function getSyncServerIndividual(
+  syncServer: SyncServer,
+  keyhive: Keyhive
+): Individual | null {
+  const contactCard = ContactCard.fromJson(syncServer.contactCard);
+  console.log("BEFORE Getting individual for server");
+  // Try to get the Individual from keyhive
+  const individual = keyhive.receiveContactCard(contactCard);
+  console.log("AFTER Got individual for server");
+  return individual;
 }

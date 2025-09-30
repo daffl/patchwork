@@ -1,26 +1,34 @@
 import {
   Archive,
   CiphertextStore,
+  DocumentId as KeyhiveDocumentId,
+  Event as KeyhiveEvent,
   Keyhive,
   Signer,
 } from "@keyhive/keyhive/slim";
 import {
   AutomergeUrl,
   StorageAdapterInterface,
-} from "@automerge/automerge-repo";
-import { uint8ArrayToHex } from "./utilities";
+  parseAutomergeUrl,
+} from "@automerge/automerge-repo/slim";
 import { Active } from "./active";
-import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
+import {
+  KEYHIVE_DB_KEY,
+  saveKeyhiveWithHash,
+} from "@automerge/automerge-keyhive-network-adapter";
 import { SyncServer } from "./sync-server";
 
-const KEYHIVE_DB_KEY: string = "keyhive";
-
 export type KeyhiveArchiveBytes = Uint8Array;
+
+export function docIdFromAutomergeUrl(url: AutomergeUrl): KeyhiveDocumentId {
+  const { binaryDocumentId } = parseAutomergeUrl(url);
+  return new KeyhiveDocumentId(binaryDocumentId);
+}
 
 export async function loadOrCreateKeyhive(
   db: StorageAdapterInterface,
   signer: Signer,
-  event_handler: (...args: unknown[]) => void
+  event_handler: (event: KeyhiveEvent) => void
 ): Promise<Keyhive> {
   const keyhiveArchiveChunks = await db.loadRange([KEYHIVE_DB_KEY]);
   if (keyhiveArchiveChunks.length > 0) {
@@ -32,18 +40,16 @@ export async function loadOrCreateKeyhive(
         console.log("Attempting to load Keyhive archive");
         let store = CiphertextStore.newInMemory();
         const kh = firstArchive.tryToKeyhive(store, signer, event_handler);
-        keyhiveArchiveChunks
-          .slice(1, keyhiveArchiveChunks.length)
-          .forEach(async (chunk) => {
-            if (chunk.data) {
-              await kh.ingestArchive(new Archive(chunk.data));
-            }
-          });
+        for (const chunk of keyhiveArchiveChunks.slice(1)) {
+          if (chunk.data) {
+            await kh.ingestArchive(new Archive(chunk.data));
+          }
+        }
         console.log("Successfully loaded Keyhive from archive");
         await saveKeyhiveWithHash(kh, db);
-        keyhiveArchiveChunks.forEach(async (chunk) => {
+        for (const chunk of keyhiveArchiveChunks) {
           await db.remove(chunk.key);
-        });
+        }
         return kh;
       } catch (error: unknown) {
         const jsError = (error as { toError: () => Error }).toError();
@@ -58,26 +64,9 @@ export async function loadOrCreateKeyhive(
   return kh;
 }
 
-export async function saveKeyhiveWithHash(
-  kh: Keyhive,
-  db: StorageAdapterInterface
-) {
-  const khBytes = kh.toArchive().toBytes();
-  const hash = await crypto.subtle.digest("SHA-256", new Uint8Array(khBytes));
-  await db.save(
-    [KEYHIVE_DB_KEY, uint8ArrayToHex(new Uint8Array(hash))],
-    khBytes
-  );
-}
-
 export type KeyhiveKit = {
   active: Active;
   keyhive: Keyhive;
   syncServer: SyncServer;
   accountUrl: AutomergeUrl;
-
-  // todo remove
-  storeKeyhive: (kh: Keyhive, shouldSync?: boolean) => Promise<void>;
-  keyhiveStorage: StorageAdapterInterface;
-  keyhiveAdapter: KeyhiveNetworkAdapter;
 };

@@ -11,11 +11,11 @@ import {
   MessageChannelNetworkAdapter,
   PeerId,
   AutomergeUrl,
-  StorageAdapterInterface,
 } from "@automerge/vanillajs/slim";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import * as resolve from "resolve.exports";
 import * as keyhive from "@keyhive/keyhive/slim";
+import { setPanicHook } from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
 import { initializeKeyhive } from "@patchwork/rootstock-identity";
@@ -96,18 +96,24 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
   await Automerge.initializeBase64Wasm(automergeWasmBase64);
   debugLog("Automerge WASM initialized");
   keyhive.initFromBase64Wasm(wasmBase64);
+  setPanicHook();
 
   const peerIdSuffix =
     Math.random().toString(36).substring(2, 15) + "-service-worker";
   const storage = new IndexedDBStorageAdapter();
+
   const kh = await initializeKeyhive({
     storage,
     peerIdSuffix,
+    eventHandler: (event) => {
+      console.log(`[Keyhive Event] ${event}`);
+    },
   });
 
   const network = new KeyhiveNetworkAdapter(
     new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
-    kh.active.signer,
+    kh.keyhive,
+    storage,
     kh.syncServer.peerId
   );
 
@@ -126,7 +132,6 @@ const { promise: repoReady, resolve: resolveRepoReady } = resolvablePromise();
 
   debugLog("Repo created", { peerId: kh.active.peerId });
   resolveRepoReady(repo);
-  console.log("Service worker async() finished");
 })();
 
 function sendMessageToClients(message: any) {
@@ -186,6 +191,9 @@ self.addEventListener("message", async (event) => {
       repo!.networkSubsystem.addNetworkAdapter(
         new MessageChannelNetworkAdapter(event.ports[0], { useWeakRef: true })
       );
+
+      // Notify client that service worker is ready
+      event.source?.postMessage({ type: "SERVICE_WORKER_READY" });
       return;
 
     case "ADD_SYNC_SERVER":

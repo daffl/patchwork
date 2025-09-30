@@ -1,96 +1,66 @@
-import { AutomergeUrl, DocHandle } from "@automerge/react/slim";
+import { AutomergeUrl } from "@automerge/react/slim";
 import {
   Access,
   ChangeRef,
-  DocumentId,
+  Document as KeyhiveDocument,
+  DocumentId as KeyhiveDocumentId,
   Identifier,
   Individual,
   Keyhive,
 } from "@keyhive/keyhive/slim";
-import { Phonebook } from "./phonebook";
-export type AccessString = "admin" | "write" | "read" | "pull";
+import { docIdFromAutomergeUrl } from "./keyhive";
+import { hexToUint8Array } from "@automerge/automerge-keyhive-network-adapter";
 
-export type DocAccessList = Record<string, Access>;
-
-export async function generateDoc<T>(
-  kh: Keyhive,
-  changePhonebook: (updater: (doc: Phonebook) => void) => void,
-  membersToAdd: [Individual, AccessString][],
-  docBuilder: () => DocHandle<T>,
-  storeKeyhive: (kh: Keyhive) => void
-): Promise<DocHandle<T>> {
+export async function generateDoc(kh: Keyhive): Promise<KeyhiveDocument> {
+  console.log("[generateDoc] START");
   // For now, randomly generate a ChangeRef
   const changeRefArray = Uint8Array.from({ length: 10 }, () =>
     Math.floor(Math.random() * 256)
   );
   const changeRef = new ChangeRef(changeRefArray);
   const g = await kh.generateGroup([]);
-  const keyhiveDoc = await kh.generateDocument([g.toPeer()], changeRef, []);
-  const docHandle = docBuilder();
-  storeKeyhive(kh);
-
-  changePhonebook((d: Phonebook) => {
-    d.ids[docHandle.url as string] = keyhiveDoc.doc_id.toBytes();
-  });
-
-  // Add members after the identities doc is updated with group info
-  changePhonebook(async (identitiesDoc: Phonebook) => {
-    for (const [individual, cap] of membersToAdd) {
-      const access = Access.tryFromString(cap);
-      if (!access) {
-        console.error("Failed to derive Access");
-        continue;
-      }
-      await addMemberToDoc(
-        kh,
-        docHandle.url,
-        identitiesDoc,
-        individual,
-        access,
-        storeKeyhive
-      );
-    }
-  });
-
-  return docHandle;
+  const doc = await kh.generateDocument([g.toPeer()], changeRef, []);
+  console.log(
+    `[generateDoc] Generated Keyhive document with id ${doc.doc_id.toBytes()}`
+  );
+  return doc;
 }
 
 export async function addMemberToDoc(
   kh: Keyhive,
   docUrl: AutomergeUrl,
-  phonebook: Phonebook,
   member: Individual,
-  access: Access,
-  storeKeyhive: (kh: Keyhive) => void
+  access: Access
 ) {
+  console.log("[addMemberToDoc]");
   const agent = member.toAgent();
   if (!access || !agent) {
     console.error("Failed to add member: invalid access or agent!");
     return;
   }
 
-  const docIdBytes = phonebook.ids[docUrl];
-  if (!docIdBytes) {
-    console.error("Failed to add member: docId not found in docGroups for url:", docUrl);
+  console.log("[addMemberToDoc] Calling docIdFromAutomergeUrl");
+  const docId: KeyhiveDocumentId = docIdFromAutomergeUrl(docUrl);
+  console.log(
+    `addMemberToDoc: From url ${docUrl} derived Doc Id ${docId.toBytes()}`
+  );
+  if (!docId) {
+    console.error(`Failed to parse docId from AutomergeUrl`);
     return;
   }
-  const docId = new Identifier(docIdBytes);
   const doc = kh.getDocument(docId);
   if (!doc) {
     console.error(`Failed to add member: doc not found for id ${docId}`);
     return;
   }
-
+  console.log(`Found doc. Adding member...`);
   await kh.addMember(agent, doc.toMembered(), access, []);
-  storeKeyhive(kh);
 }
 
 export async function revokeMemberFromDoc(
   kh: Keyhive,
   docUrl: AutomergeUrl,
-  phonebook: Phonebook,
-  hexId: string,
-  storeKeyhive: (kh: Keyhive) => void
+  hexId: string
 ) {
   const identifier = new Identifier(hexToUint8Array(hexId));
   const agent = kh.getAgent(identifier);
@@ -100,12 +70,8 @@ export async function revokeMemberFromDoc(
     return;
   }
 
-  const docIdBytes = phonebook.ids[docUrl];
-  if (!docIdBytes) {
-    console.error("Failed to revoke member: docId not found in docGroups for url:", docUrl);
-    return;
-  }
-  const docId = new Identifier(docIdBytes);
+  console.log("[revokeMemberFromDoc] Calling docIdFromAutomergeUrl");
+  const docId = docIdFromAutomergeUrl(docUrl);
   const doc = kh.getDocument(docId);
   if (!doc) {
     console.error(`Failed to revoke member: doc not found for id ${docId}`);
@@ -114,39 +80,4 @@ export async function revokeMemberFromDoc(
 
   const membered = doc.toMembered();
   await kh.revokeMember(agent, true, membered);
-  storeKeyhive(kh);
-}
-
-export function accessListForDoc(keyhive: Keyhive, targetDocId: DocumentId) {
-  const accessList: DocAccessList = {};
-  const members = keyhive.docMemberCapabilities(targetDocId);
-  members.forEach((capability) => {
-    const hexId = uint8ArrayToHex(capability.who.id.toBytes());
-    accessList[hexId] = capability.can;
-  });
-  return accessList;
-}
-
-export async function hashIdentifier(
-  identifier: Identifier
-): Promise<Uint8Array> {
-  const hashBuffer = await crypto.subtle.digest(
-    "SHA-256",
-    new Uint8Array(identifier.toBytes()).buffer
-  );
-  return new Uint8Array(hashBuffer);
-}
-
-export function uint8ArrayToHex(arr: Uint8Array): string {
-  return Array.from(arr)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-export function hexToUint8Array(hex: string): Uint8Array {
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < hex.length; i += 2) {
-    bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16);
-  }
-  return bytes;
 }

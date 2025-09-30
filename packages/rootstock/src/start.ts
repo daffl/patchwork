@@ -1,23 +1,19 @@
 import * as Automerge from "@automerge/automerge";
 import {
   AutomergeUrl,
-  DocHandle,
   isValidAutomergeUrl,
   PeerId,
   Repo,
   StorageId,
-  UrlHeads,
   MessageChannelNetworkAdapter,
   IndexedDBStorageAdapter,
-  StorageAdapterInterface,
   WebSocketClientAdapter,
+  Heads,
 } from "@automerge/vanillajs";
 import { ModuleWatcher } from "./modules";
-import { getAccount } from "./account";
 import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import {
-  createStoreKeyhive,
-  findPhonebook,
+  generateDoc,
   getOrCreateAccountUrl,
   initializeKeyhive,
   KeyhiveKit,
@@ -25,7 +21,11 @@ import {
 import * as keyhive from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
+import { setPanicHook } from "@keyhive/keyhive/slim";
 keyhive.initFromBase64Wasm(wasmBase64);
+console.log("Main thread: setting panic hook");
+setPanicHook();
+console.log("Main thread: panic hook set");
 
 window.Automerge = Automerge;
 
@@ -111,12 +111,27 @@ export default async function start(options: RootstockOptions) {
   );
 
   console.log("establishMessageChannel: initial startup");
+
+  // Wait for service worker to signal it's ready
+  const serviceWorkerReady = new Promise<void>((resolve) => {
+    const handler = (event: MessageEvent) => {
+      if (event.data.type === "SERVICE_WORKER_READY") {
+        console.log("Service worker is ready");
+        navigator.serviceWorker.removeEventListener("message", handler);
+        resolve();
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", handler);
+  });
+
   options.serviceWorker.postMessage(
     {
       type: "INIT",
     },
     [globalMessageChannel!.port2]
   );
+
+  await serviceWorkerReady;
 
   // Service workers stop on their own, which breaks sync.
   // Here we ping the service worker while the tab is running
@@ -130,23 +145,31 @@ export default async function start(options: RootstockOptions) {
   const { active, keyhive, peerId, syncServer } = await initializeKeyhive({
     storage,
     peerIdSuffix: Math.random().toString(36).slice(2),
+    eventHandler: (event) => {
+      console.log(`[Keyhive Event] ${event}`);
+    },
   });
 
   const network = new KeyhiveNetworkAdapter(
     new WebSocketClientAdapter("wss://keyhive.sync.automerge.org"),
-    active.signer
+    keyhive,
+    storage
   );
 
-  const storeKeyhive = createStoreKeyhive(network, storage);
   const repo = new Repo({
     network: [network],
     storage,
     peerId,
     enableRemoteHeadsGossiping: true,
+    idFactory: async (heads: Heads) => {
+      // FIXME: Remove this "lock"
+      const doc = await network.executeWithLock(async () => {
+        return await generateDoc(keyhive);
+      });
+      return doc.doc_id.toBytes();
+    },
   });
   window.repo = repo;
-  // todo this is frametool's job
-  const phonebook = await findPhonebook({ repo, syncServer });
   // this is rootstock, replaces 'tinyEssayEditor:accountId'
   const accountUrl = await getOrCreateAccountUrl({ active, storage, repo });
 
@@ -154,9 +177,6 @@ export default async function start(options: RootstockOptions) {
     accountUrl,
     active: active,
     keyhive: keyhive,
-    keyhiveStorage: storage,
-    keyhiveAdapter: network,
-    storeKeyhive: storeKeyhive,
     syncServer: syncServer,
   };
 

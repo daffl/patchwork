@@ -1,7 +1,6 @@
 import { PeerId, StorageAdapterInterface } from "@automerge/react";
 import { Individual, Keyhive, Signer } from "@keyhive/keyhive/slim";
 import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
-import { Contact } from "./phonebook";
 
 const ACTIVE_DB_KEY: string = "active-key-pair-2";
 
@@ -9,7 +8,6 @@ async function serializeKeyPair(keyPair: CryptoKeyPair): Promise<Uint8Array> {
   const publicKey = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
   const privateKey = await crypto.subtle.exportKey("jwk", keyPair.privateKey);
   const stringified = JSON.stringify({ publicKey, privateKey });
-  console.log(stringified);
   return new TextEncoder().encode(stringified);
 }
 
@@ -37,14 +35,9 @@ async function deserializeKeyPair(bytes: Uint8Array): Promise<CryptoKeyPair> {
 export type Active = {
   keyPair: CryptoKeyPair;
   peerId: PeerId;
-  // FIXME: Right now we need to overwrite this on rehydration
-  individual: Individual | null;
-  // FIXME: Right now we need to overwrite this on rehydration
-  contactCard: string | null; // JSON string of ContactCard
-  // FIXME: Right now we need to overwrite this on rehydration
+  individual: Individual;
+  contactCard: string;
   signer: Signer;
-  // FIXME: this shouldn't be part of rootstock
-  contact: Contact;
 };
 
 export async function loadOrCreateSigner(db: StorageAdapterInterface): Promise<{
@@ -86,7 +79,8 @@ export async function createActive(
   keyhive: Keyhive
 ): Promise<Active> {
   const contactCard = await keyhive.contactCard();
-  const individual: Individual = keyhive.receiveContactCard(contactCard);
+  // FIXME: We can now just get this off of Keyhive. Do we need it here anymore?
+  const individual: Individual = keyhive.individual;
   const peerId = peerIdFromSigner(signer);
   return {
     keyPair: keyPair,
@@ -94,10 +88,6 @@ export async function createActive(
     signer: signer,
     individual: individual,
     contactCard: contactCard.toJson(),
-    contact: {
-      peerId: peerId,
-      avatar: null,
-    },
   };
 }
 

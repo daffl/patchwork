@@ -1,40 +1,25 @@
 import {
   AutomergeUrl,
-  DocHandle,
   PeerId,
   Repo,
   StorageAdapterInterface,
 } from "@automerge/automerge-repo";
-// import { WebSocketClientAdapter } from "@automerge/automerge-repo-network-websocket";
-import {
-  KeyhiveNetworkAdapter,
-  peerIdFromSigner,
-} from "@automerge/automerge-keyhive-network-adapter";
+import { peerIdFromSigner } from "@automerge/automerge-keyhive-network-adapter";
 
 import { Active, createActive, loadOrCreateSigner } from "./active";
-import { loadOrCreateKeyhive, saveKeyhiveWithHash } from "./keyhive";
-import { Individual, Keyhive } from "@keyhive/keyhive/slim";
-import {
-  addServerToPhonebook,
-  SyncServer,
-  syncServerFromContactCard,
-} from "./sync-server";
-import { Phonebook } from "./phonebook";
+import { loadOrCreateKeyhive } from "./keyhive";
+import { Event as KeyhiveEvent, Keyhive } from "@keyhive/keyhive/slim";
+import { SyncServer, syncServerFromContactCard } from "./sync-server";
 
 export * from "./active";
 export * from "./doc";
 export * from "./keyhive";
-export * from "./phonebook";
 export * from "./sync-server";
-
-export type IdentityDocument = {
-  id: string;
-  app: Record<any, any>;
-};
 
 export async function initializeKeyhive(options: {
   storage: StorageAdapterInterface;
   peerIdSuffix: string;
+  eventHandler: (event: KeyhiveEvent) => void;
 }): Promise<{
   active: Active;
   keyhive: Keyhive;
@@ -45,7 +30,7 @@ export async function initializeKeyhive(options: {
   const keyhive = await loadOrCreateKeyhive(
     options.storage,
     signer,
-    console.log
+    options.eventHandler
   );
   const active = await createActive(keyPair, signer, keyhive);
   const peerId = peerIdFromSigner(active.signer, options.peerIdSuffix);
@@ -67,25 +52,6 @@ export async function initializeKeyhive(options: {
     peerId,
     syncServer,
   };
-}
-
-// todo not rootstock
-export async function findPhonebook({
-  repo,
-  syncServer,
-}: {
-  repo: Repo;
-  syncServer: SyncServer;
-}) {
-  // FIXME: Hard-coding the phonebook Automerge URL for now
-  // const phonebookDocUrl = await getOrCreatePhonebook(repo, serverContactCardJson)
-  // console.log("id doc url: " + phonebookDocUrl)
-  const phonebookUrl = "automerge:4LC8WQxBbLH92x9crDq5HwhUYopU" as AutomergeUrl;
-  const phonebookDoc: DocHandle<Phonebook> = await repo.find(phonebookUrl);
-  phonebookDoc.change((doc: Phonebook) =>
-    addServerToPhonebook(syncServer, doc)
-  );
-  return phonebookDoc;
 }
 
 export async function getOrCreateAccountUrl(options: {
@@ -111,15 +77,15 @@ export async function getOrCreateAccountUrl(options: {
   return url;
 }
 
-// todo return storeKeyhive() from initializeKeyhive
-export function createStoreKeyhive(
-  network: KeyhiveNetworkAdapter,
-  storage: StorageAdapterInterface
-) {
-  return async (kh: Keyhive, shouldSync: boolean = true) => {
-    await saveKeyhiveWithHash(kh, storage);
-    if (shouldSync) {
-      network.syncKeyhive(kh);
-    }
-  };
-}
+// // todo return storeKeyhive() from initializeKeyhive
+// export function createStoreKeyhive(
+//   network: KeyhiveNetworkAdapter,
+//   storage: StorageAdapterInterface
+// ) {
+//   return async (kh: Keyhive, shouldSync: boolean = true) => {
+//     await saveKeyhiveWithHash(kh, storage);
+//     if (shouldSync) {
+//       network.syncKeyhive(kh);
+//     }
+//   };
+// }
