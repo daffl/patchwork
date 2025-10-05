@@ -1,38 +1,27 @@
-import path from "node:path";
-import { UserConfig, defineConfig } from "vite";
+import { defineConfig } from "vite";
 import wasm from "vite-plugin-wasm";
-import rootstockServiceWorkerPlugin from "@patchwork/service-worker/vite";
-import importmap from "./importmap.json" with { type: "json" };
-
-const SERVICE_WORKER_PATH = path.join(
-  import.meta.dirname,
-  "node_modules/@patchwork/service-worker/dist/service-worker.js"
-);
+import patchwork from "@patchwork/bootloader/vite";
 
 export default defineConfig({
   plugins: [
     wasm(),
-    rootstockServiceWorkerPlugin({
-      path: SERVICE_WORKER_PATH,
-    }),
-    {
-      name: "naïve-importmap",
-      transformIndexHtml: {
-        order: "pre",
-        handler(html) {
-          return {
-            html,
-            tags: [
-              {
-                tag: "script",
-                attrs: { type: "importmap" },
-                children: JSON.stringify(importmap, null, 2),
-              },
-            ],
-          };
+    patchwork({
+      syncServerStorageId: "3760df37-a4c6-4f66-9ecd-732039a9385d",
+      syncServerUrl: "wss://sync3.automerge.org",
+      importmap: {
+        imports: {
+          react: "https://ga.jspm.io/npm:react@18.3.1/index.js",
+          "react-dom": "https://ga.jspm.io/npm:react-dom@18.3.1/index.js",
+          "react-dom/client":
+            "https://ga.jspm.io/npm:react-dom@18.3.1/client.js",
+          "react-dom/server":
+            "https://ga.jspm.io/npm:react-dom@18.3.1/server.browser.js",
+          "react/jsx-runtime":
+            "https://ga.jspm.io/npm:react@18.3.1/jsx-runtime.js",
+          signia: "https://ga.jspm.io/npm:signia@0.1.5/dist/esm/index.mjs",
         },
       },
-    },
+    }),
   ],
   worker: {
     format: "es",
@@ -42,22 +31,5 @@ export default defineConfig({
     target: "firefox137",
     minify: false,
     sourcemap: true,
-    rollupOptions: {
-      external: Object.keys(importmap.imports),
-      input: {
-        main: path.resolve(__dirname, "index.html"),
-      },
-      preserveEntrySignatures: "allow-extension",
-      output: {
-        entryFileNames: "[name].js",
-        chunkFileNames: "chunks/[name].js",
-      },
-    },
   },
-
-  define: {
-    "process.env": {
-      NODE_ENV: "production",
-    },
-  },
-} satisfies UserConfig);
+});
