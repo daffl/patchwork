@@ -12,13 +12,12 @@ import {
   PeerId,
   AutomergeUrl,
 } from "@automerge/vanillajs/slim";
-import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
+import { initializeKeyhive, KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import * as resolve from "resolve.exports";
 import * as keyhive from "@keyhive/keyhive/slim";
 import { setPanicHook } from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
-import { initializeKeyhive } from "@patchwork/rootstock-identity";
 
 /**
  * This file is not built using the standard Vite toolchain, it is built by the

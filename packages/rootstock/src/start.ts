@@ -8,20 +8,17 @@ import {
   MessageChannelNetworkAdapter,
   IndexedDBStorageAdapter,
   WebSocketClientAdapter,
-  Heads,
 } from "@automerge/vanillajs";
 import { ModuleWatcher } from "./modules";
-import { KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
+import { initializeKeyhive, keyhiveIdFactory, KeyhiveNetworkAdapter } from "@automerge/automerge-keyhive-network-adapter";
 import {
-  generateDoc,
   getOrCreateAccountUrl,
-  initializeKeyhive,
   KeyhiveKit,
 } from "@patchwork/rootstock-identity";
 import * as keyhive from "@keyhive/keyhive/slim";
 // @ts-expect-error
 import { wasmBase64 } from "@keyhive/keyhive/keyhive_wasm.base64.js";
-import { setPanicHook } from "@keyhive/keyhive/slim";
+import { Event as KeyhiveEvent, setPanicHook } from "@keyhive/keyhive/slim";
 keyhive.initFromBase64Wasm(wasmBase64);
 console.log("Main thread: setting panic hook");
 setPanicHook();
@@ -145,7 +142,7 @@ export default async function start(options: RootstockOptions) {
   const { active, keyhive, peerId, syncServer } = await initializeKeyhive({
     storage,
     peerIdSuffix: Math.random().toString(36).slice(2),
-    eventHandler: (event) => {
+    eventHandler: (event: KeyhiveEvent) => {
       console.log(`[Keyhive Event] ${event}`);
     },
   });
@@ -161,13 +158,7 @@ export default async function start(options: RootstockOptions) {
     storage,
     peerId,
     enableRemoteHeadsGossiping: true,
-    idFactory: async (heads: Heads) => {
-      // FIXME: Remove this "lock"
-      const doc = await network.executeWithLock(async () => {
-        return await generateDoc(keyhive);
-      });
-      return doc.doc_id.toBytes();
-    },
+    idFactory: keyhiveIdFactory(network, keyhive),
   });
   window.repo = repo;
   // this is rootstock, replaces 'tinyEssayEditor:accountId'
