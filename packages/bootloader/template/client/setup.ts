@@ -1,5 +1,6 @@
 import type {
   Active,
+  KeyhiveEventEmitter,
   SyncServer,
 } from "@automerge/automerge-keyhive-network-adapter";
 import {
@@ -80,10 +81,8 @@ export async function createRepo(storage: StorageAdapterInterface) {
     const identity = await initializeKeyhive({
       storage,
       peerIdSuffix,
-      eventHandler(event) {
-        console.log("[Keyhive Event]", event);
-      },
       networkAdapter: ws,
+      automaticArchiveIngestion: true,
     });
     return identity;
   })();
@@ -138,6 +137,7 @@ export default async function bootstrap(): Promise<{
   keyhive?: Keyhive;
   syncServer?: SyncServer;
   accountUrl?: AutomergeUrl;
+  emitter?: KeyhiveEventEmitter;
 }> {
   let sw = await installServiceWorker();
   const storage = new IndexedDBStorageAdapter();
@@ -195,5 +195,6 @@ export default async function bootstrap(): Promise<{
         repo,
         storage,
       })),
+    emitter: identity?.emitter,
   };
 }
