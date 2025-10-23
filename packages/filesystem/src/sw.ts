@@ -6,7 +6,7 @@ import {
 export function automergeUrlToServiceWorkerUrl(
   automergeUrl: AutomergeUrl
 ): string {
-  return `/automerge/${encodeURIComponent(automergeUrl)}/`;
+  return `/${encodeURIComponent(automergeUrl)}/`;
 }
 
 export function docHandleToServiceWorkerUrl(handle: DocHandle<any>): string {

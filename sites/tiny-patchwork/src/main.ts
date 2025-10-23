@@ -1,10 +1,13 @@
 import "./styles/global.css";
-
+import setupServiceWorker from "@patchwork/bootloader/setup-service-worker";
+import {
+  ModuleWatcher,
+  type DocLink,
+  type FolderDoc,
+} from "@patchwork/filesystem";
 import { CONTEXT, Context } from "@patchwork/context";
 import { registerPatchworkViewElement } from "@patchwork/elements";
-import { ModuleWatcher } from "@patchwork/filesystem";
 import { registerPlugins } from "@patchwork/plugins";
-import bootstrap from "virtual:patchwork/setup";
 import { initCommands } from "./commands";
 import {
   getOrCreateAccountDocHandle,
@@ -13,10 +16,14 @@ import {
 import { openDocument } from "./lib/navigation";
 import {
   DocHandle,
+  IndexedDBStorageAdapter,
   isValidAutomergeUrl,
   isValidDocumentId,
+  MessageChannelNetworkAdapter,
   parseAutomergeUrl,
+  Repo,
   stringifyAutomergeUrl,
+  type Doc,
   type UrlHeads,
 } from "@automerge/vanillajs";
 
@@ -29,7 +36,67 @@ declare global {
   }
 }
 
-const { repo, hive } = await bootstrap();
+const sharedWorker = new SharedWorker(
+  new URL("./automerge-worker.ts", import.meta.url),
+  {
+    type: "module",
+    name: "automerge-repo-shared-worker",
+  }
+);
+
+async function findFileInFolder(doc: { docs: DocLink[] }, parts: string[]) {
+  if (!parts.length) return doc as unknown as Doc<FileEntry>;
+  return parts.reduce(
+    // @ts-expect-error TODO fix this some day
+    async (acc, curr) => {
+      let target = ((await acc) as { docs: DocLink[] })?.docs?.find(
+        (doc) => doc.name === curr
+      );
+
+      if (isValidAutomergeUrl(target?.url)) {
+        target = (await repo!.find<DocLink>(target?.url)).doc();
+      }
+
+      return target!;
+    },
+    doc
+  ) as unknown as Doc<FileEntry>;
+}
+
+type FileEntry = {
+  content: string;
+  extension: string;
+  mimeType: string;
+  name: string;
+};
+
+/* Create a repo and share any documents we create with our local in-browser storage worker. */
+const repo = new Repo({
+  network: [new MessageChannelNetworkAdapter(sharedWorker.port)],
+  storage: new IndexedDBStorageAdapter("automerge-repo-demo-counter"),
+});
+(window as any).repo = repo;
+
+await repo.networkSubsystem.whenReady();
+
+const encoder = new TextEncoder();
+
+await setupServiceWorker(async (href, _request) => {
+  const url = new URL(href);
+  if (url.protocol == "automerge:") {
+    const [maybeAutomergeUrl, ...path] = href.split("/");
+    if (isValidAutomergeUrl(maybeAutomergeUrl)) {
+      const folder = await repo.find<FolderDoc>(maybeAutomergeUrl);
+      const file = await findFileInFolder(folder.doc(), path);
+      return {
+        body: encoder.encode(file.content),
+        headers: {
+          "content-type": file.mimeType,
+        },
+      };
+    }
+  }
+});
 
 window.CONTEXT = CONTEXT;
 
@@ -42,7 +109,7 @@ const loadedPlugins = await Promise.all(
 
 registerPlugins(loadedPlugins, "DEV");
 
-const accountDocHandle = await getOrCreateAccountDocHandle(repo, hive);
+const accountDocHandle = await getOrCreateAccountDocHandle(repo);
 
 window.accountDocHandle = accountDocHandle;
 
@@ -62,7 +129,7 @@ const moduleWatcher = new ModuleWatcher(
   }
 );
 
-registerPatchworkViewElement({ moduleWatcher, repo, hive });
+registerPatchworkViewElement({ moduleWatcher, repo });
 
 const rootElement = document.getElementById("root")!;
 

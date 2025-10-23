@@ -10,8 +10,9 @@
     "esbuild": "^0.23.1"
   },
   "exports": {
+    ".": "./index.d.ts",
     "./vite": "./dist/patchwork-vite-plugin.js",
-    ".": "./index.d.ts"
+    "./setup-service-worker": "./dist/setup-service-worker.js"
   },
   "dependencies": {
     "@automerge/automerge": "catalog:",

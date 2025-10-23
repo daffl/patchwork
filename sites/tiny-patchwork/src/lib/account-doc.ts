@@ -5,7 +5,6 @@ import {
 } from "@patchwork/filesystem";
 
 import { AutomergeUrl, Repo } from "@automerge/vanillajs";
-import type { AutomergeRepoKeyhive } from "virtual:patchwork/setup";
 import { SingleViewDoc } from "../tools/single-view/datatype";
 import { TabbedViewDoc } from "../tools/tabbed-view/datatype";
 
@@ -25,10 +24,10 @@ export type TinyPatchworkAccountDoc = {
 };
 
 export async function getOrCreateAccountDocHandle(
-  repo: Repo,
-  hive?: AutomergeRepoKeyhive
+  repo: Repo
+  //hive?: AutomergeRepoKeyhive
 ) {
-  const accountDocKey = `tinyPatchwork${hive ? "Keyhive" : ""}AccountUrl`;
+  const accountDocKey = `tinyPatchworkAccountUrl`;
   const existing = localStorage.getItem(accountDocKey) as
     | AutomergeUrl
     | undefined;
