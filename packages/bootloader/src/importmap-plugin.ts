@@ -18,14 +18,14 @@ export const defaultBuiltins = {
 /**
  * merge the importmap option with our builtins
  */
-function createImportMap(options: PatchworkVitePluginOptions) {
+function createImportMap(options?: PatchworkVitePluginOptions) {
   const builtins = Object.assign(
     {},
     defaultBuiltins,
-    options.extraBuiltins ?? {}
+    options?.extraBuiltins ?? {}
   );
   const importmap: ImportMap = structuredClone(
-    options.importmap ?? { imports: {}, scopes: {} }
+    options?.importmap ?? { imports: {}, scopes: {} }
   );
   importmap.imports ??= {};
   importmap.scopes ??= {};
@@ -33,7 +33,7 @@ function createImportMap(options: PatchworkVitePluginOptions) {
   return { importmap, builtins };
 }
 
-export function importmap(options: PatchworkVitePluginOptions): Plugin {
+export function importmap(options?: PatchworkVitePluginOptions): Plugin {
   const { importmap, builtins } = createImportMap(options);
   return {
     name: "@patchwork/vite",
@@ -59,8 +59,7 @@ export function importmap(options: PatchworkVitePluginOptions): Plugin {
       handler(html, ctx) {
         const map = structuredClone(importmap);
         if (ctx.server) {
-          // serve builtins from dev server in dev
-          // mode
+          // serve builtins from dev server in dev mode
           for (const id of Object.keys(builtins)) {
             map.imports[id] = `/@id/${id}`;
           }

@@ -1,10 +1,8 @@
 import "./styles/global.css";
-import setupServiceWorker from "@patchwork/bootloader/setup-service-worker";
-import {
-  ModuleWatcher,
-  type DocLink,
-  type FolderDoc,
-} from "@patchwork/filesystem";
+import setupServiceWorker, {
+  type HandoffResponse,
+} from "@patchwork/bootloader/setup-service-worker";
+import { ModuleWatcher, type FolderDoc } from "@patchwork/filesystem";
 import { CONTEXT, Context } from "@patchwork/context";
 import { registerPatchworkViewElement } from "@patchwork/elements";
 import { registerPlugins } from "@patchwork/plugins";
@@ -23,7 +21,6 @@ import {
   parseAutomergeUrl,
   Repo,
   stringifyAutomergeUrl,
-  type Doc,
   type UrlHeads,
 } from "@automerge/vanillajs";
 
@@ -44,23 +41,31 @@ const sharedWorker = new SharedWorker(
   }
 );
 
-async function findFileInFolder(doc: { docs: DocLink[] }, parts: string[]) {
-  if (!parts.length) return doc as unknown as Doc<FileEntry>;
-  return parts.reduce(
-    // @ts-expect-error TODO fix this some day
-    async (acc, curr) => {
-      let target = ((await acc) as { docs: DocLink[] })?.docs?.find(
-        (doc) => doc.name === curr
+async function findFileHandleInFolderHandle(
+  folder: DocHandle<FolderDoc>,
+  parts: string[]
+) {
+  if (!parts.length) {
+    return folder;
+  }
+
+  const partsLength = parts.length;
+  for (const [index, part] of parts.entries()) {
+    const f = folder.doc();
+    console.log({ f });
+    const target = f.docs.find((link) => link.name == part);
+    if (!isValidAutomergeUrl(target?.url)) {
+      throw new Error(
+        `couldn't find ${part} in ${f.title} (resolving ${parts.join("/")} in ${folder.url})`
       );
-
-      if (isValidAutomergeUrl(target?.url)) {
-        target = (await repo!.find<DocLink>(target?.url)).doc();
-      }
-
-      return target!;
-    },
-    doc
-  ) as unknown as Doc<FileEntry>;
+    }
+    const fileHandle = await repo.find<FileEntry>(target.url);
+    if (index == partsLength - 1) {
+      return fileHandle as DocHandle<FileEntry>;
+    } else {
+      folder = fileHandle as unknown as DocHandle<FolderDoc>;
+    }
+  }
 }
 
 type FileEntry = {
@@ -81,19 +86,50 @@ await repo.networkSubsystem.whenReady();
 
 const encoder = new TextEncoder();
 
-await setupServiceWorker(async (href, _request) => {
+await setupServiceWorker(async (href) => {
   const url = new URL(href);
   if (url.protocol == "automerge:") {
-    const [maybeAutomergeUrl, ...path] = href.split("/");
-    if (isValidAutomergeUrl(maybeAutomergeUrl)) {
-      const folder = await repo.find<FolderDoc>(maybeAutomergeUrl);
-      const file = await findFileInFolder(folder.doc(), path);
+    try {
+      const [maybeAutomergeUrl, ...path] = href.split("/");
+
+      if (isValidAutomergeUrl(maybeAutomergeUrl)) {
+        const folder = await repo.find<FolderDoc>(maybeAutomergeUrl);
+
+        const { heads } = parseAutomergeUrl(maybeAutomergeUrl);
+
+        if (!heads) {
+          const url = stringifyAutomergeUrl({
+            documentId: folder.documentId,
+            heads: folder.heads(),
+          });
+
+          return {
+            status: 307,
+            headers: {
+              location: `/${encodeURIComponent(url)}/${path.join("/")}`,
+            },
+            cache: false,
+          };
+        }
+
+        const file = (await findFileHandleInFolderHandle(
+          folder,
+          path.map(decodeURIComponent)
+        )) as DocHandle<FileEntry>;
+
+        return {
+          body: encoder.encode(file?.doc().content),
+          headers: {
+            "content-type": file.doc().mimeType ?? "text/plain",
+          } as Record<string, string>,
+        };
+      }
+    } catch (error) {
+      console.error({ error });
       return {
-        body: encoder.encode(file.content),
-        headers: {
-          "content-type": file.mimeType,
-        },
-      };
+        body: `${error}`,
+        status: 567,
+      } as const;
     }
   }
 });

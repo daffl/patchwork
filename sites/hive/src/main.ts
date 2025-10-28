@@ -1,10 +1,41 @@
 import { ModuleWatcher } from "@patchwork/filesystem";
-
-import bootstrap from "virtual:patchwork/setup";
 import { registerPlugins } from "@patchwork/plugins";
-import { type AutomergeUrl } from "@automerge/vanillajs";
+import {
+  IndexedDBStorageAdapter,
+  Repo,
+  WebSocketClientAdapter,
+  type AutomergeUrl,
+  type PeerId,
+} from "@automerge/vanillajs";
 import { registerPatchworkViewElement } from "@patchwork/elements";
-const { repo, hive } = await bootstrap();
+import { initializeKeyhive } from "@automerge/automerge-repo-keyhive";
+import * as keyhive from "@keyhive/keyhive/slim";
+const { wasmBase64 } = await import(
+  // @ts-expect-error
+  "@keyhive/keyhive/keyhive_wasm.base64.js"
+);
+keyhive.initFromBase64Wasm(wasmBase64);
+keyhive.setPanicHook();
+
+const storage = new IndexedDBStorageAdapter("hive");
+const ws = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
+const peerIdSuffix =
+  `patchwork-${Math.random().toString(36).slice(2)}` as PeerId;
+
+const hive = await initializeKeyhive({
+  storage,
+  peerIdSuffix,
+  networkAdapter: ws,
+  automaticArchiveIngestion: true,
+});
+
+const repo = new Repo({
+  network: [hive.networkAdapter],
+  storage,
+  peerId: hive.peerId,
+  enableRemoteHeadsGossiping: true,
+  idFactory: hive?.idFactory,
+});
 
 const moduleWatcher = new ModuleWatcher(
   "automerge:3n51DZbA1FRwHAV8K2sW1g2aA3P2" as AutomergeUrl,

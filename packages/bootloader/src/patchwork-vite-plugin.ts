@@ -3,9 +3,9 @@
 // need to be a plugin at all
 
 import { importmap } from "./importmap-plugin.js";
-import { serviceworker } from "./serviceworker-plugin.js";
+import { serviceworker } from "./service-worker-plugin.js";
 
-export default function patchwork(options: PatchworkVitePluginOptions) {
+export default function patchwork(options?: PatchworkVitePluginOptions) {
   return [importmap(options), serviceworker()];
 }
 

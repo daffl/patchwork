@@ -4,17 +4,28 @@ import {
 } from "@patchwork/filesystem";
 import "./styles/global.css";
 
-import bootstrap from "virtual:patchwork/setup";
+//import bootstrap from "virtual:patchwork/setup";
 import {
   getLoadedPlugins,
   registerPlugins,
   type Tool,
   type ToolDescription,
 } from "@patchwork/plugins";
-import { type AutomergeUrl } from "@automerge/vanillajs";
+import {
+  IndexedDBStorageAdapter,
+  Repo,
+  WebSocketClientAdapter,
+  type AutomergeUrl,
+} from "@automerge/vanillajs";
 import { registerPatchworkViewElement } from "@patchwork/elements";
 import patchworkReactShim from "@patchwork/react/shim";
-const { repo } = await bootstrap();
+//const { repo } = await bootstrap();
+
+// todo shared worker
+const repo = new Repo({
+  storage: new IndexedDBStorageAdapter("gaios"),
+  network: [new WebSocketClientAdapter("wss://sync3.automerge.org")],
+});
 
 const moduleWatcher = new ModuleWatcher(
   "automerge:3n51DZbA1FRwHAV8K2sW1g2aA3P2" as AutomergeUrl,

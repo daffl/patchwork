@@ -12,7 +12,8 @@
   "exports": {
     ".": "./index.d.ts",
     "./vite": "./dist/patchwork-vite-plugin.js",
-    "./setup-service-worker": "./dist/setup-service-worker.js"
+    "./setup-service-worker": "./dist/setup-service-worker.js",
+    "./service-worker": "./dist/service-worker.js"
   },
   "dependencies": {
     "@automerge/automerge": "catalog:",
