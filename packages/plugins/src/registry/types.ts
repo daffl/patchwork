@@ -1,5 +1,6 @@
-import { DataTypeDescription } from "../datatypes/index.js";
+import { DataTypeDescription } from "../datatypes";
 import { ToolDescription } from "../tools";
+import { ActionDescription } from "../actions";
 
 /**
  * Map of plugin type strings to their corresponding description types
@@ -8,6 +9,7 @@ import { ToolDescription } from "../tools";
 export type PluginTypeMap = {
   "patchwork:tool": ToolDescription;
   "patchwork:datatype": DataTypeDescription;
+  "patchwork:action": ActionDescription;
 } & {
   // Allow for user-defined plugin types
   [key: string]: PluginDescription;

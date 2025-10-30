@@ -10,6 +10,7 @@ import { sortPlugins } from "./registry/registry.js";
 export * from "./tools/index.js";
 export * from "./registry/index.js";
 export * from "./datatypes/index.js";
+export * from "./actions/index.js";
 
 export function getSupportedToolsForType(type: string): Tool[] {
   const plugins = getPlugins("patchwork:tool", (desc) => {
