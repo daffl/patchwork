@@ -18,6 +18,8 @@ import { plugins as sideboardPlugins } from "@chee/patchwork-sideboard";
 import "@chee/patchwork-sideboard/styles.css";
 // @ts-expect-error no types
 import { plugins as orionMarkwhen } from "@orion/markwhen";
+// @ts-expect-error no types
+import { plugins as actionsPlugins } from "@orion/actions";
 
 export const plugins: Plugin<any>[] = [
   ...markdownPlugins,
@@ -34,6 +36,7 @@ export const plugins: Plugin<any>[] = [
   ...tldrawPlugins,
   ...contextViewPlugins,
   ...orionMarkwhen,
+  ...actionsPlugins,
   {
     id: "folder",
     type: "patchwork:datatype",
