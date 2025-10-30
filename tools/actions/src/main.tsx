@@ -23,14 +23,14 @@ export const plugins = [
     name: "Actions",
     supportedDataTypes: ["*"],
     async load(): Promise<ToolImplementation> {
-      const { ActionsTool: MarkdownTool } = await import("./tool.tsx");
+      const { ActionsTool } = await import("./tool.tsx");
       const styles = await loadStyles();
       return (handle, element) => {
         addStyles(element, styles);
         const root = createRoot(element);
         root.render(
           <RepoContext.Provider value={element.repo}>
-            <MarkdownTool docUrl={handle.url} />
+            <ActionsTool docUrl={handle.url} />
           </RepoContext.Provider>
         );
         return () => root.unmount();
