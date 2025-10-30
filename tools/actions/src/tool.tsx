@@ -8,6 +8,7 @@ import {
   getMatchingPlugins,
   getPlugin,
   onPluginsChange,
+  type Action,
   type Plugin,
 } from "@patchwork/plugins";
 import React, { useState, useEffect } from "react";
@@ -69,8 +70,7 @@ export function ActionsTool({ docUrl }: { docUrl: AutomergeUrl }) {
 
   console.log("dataTypeId", dataTypeId);
 
-  // TODO: types for Actions
-  const { plugins: actions } = useMatchingPluginDescriptions<any>({
+  const { plugins: actions } = useMatchingPluginDescriptions<Action>({
     pluginType: "patchwork:action",
     matchField: "supportedDataTypes",
     matchValue: dataTypeId,
