@@ -13,6 +13,14 @@ import {
 } from "@patchwork/plugins";
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
+import { getZodSchemaFields, unwrapZodType, getZodDefaults } from "./zod-utils";
+
+type PatchworkDoc = {
+  "@patchwork"?: {
+    type: string;
+  };
+  [key: string]: unknown;
+};
 
 /**
  * Hook to get all plugin descriptions that match certain criteria
@@ -62,13 +70,11 @@ function useMatchingPluginDescriptions<T extends Plugin>({
 }
 
 export function ActionsTool({ docUrl }: { docUrl: AutomergeUrl }) {
-  const handle = useDocHandle<any>(docUrl, { suspense: true });
-  const [doc] = useDocument<any>(docUrl, { suspense: true });
+  const handle = useDocHandle<PatchworkDoc>(docUrl, { suspense: true });
+  const [doc] = useDocument<PatchworkDoc>(docUrl, { suspense: true });
 
   const dataTypeId: string = handle.doc()["@patchwork"]?.type || "*";
   const repo = useRepo();
-
-  console.log("dataTypeId", dataTypeId);
 
   const { plugins: actions } = useMatchingPluginDescriptions<Action>({
     pluginType: "patchwork:action",
@@ -126,18 +132,10 @@ export function ActionsTool({ docUrl }: { docUrl: AutomergeUrl }) {
     const initDefaults = () => {
       const defaults: Record<string, Record<string, any>> = {};
       for (const action of actions) {
-        const plugin = getPlugin<any>("patchwork:action", action.id);
+        const plugin = getPlugin<Action>("patchwork:action", action.id);
         if (plugin?.module.argsSchema) {
-          const shape = plugin.module.argsSchema(doc)._def.shape;
-          console.log(action.id, "shape", shape);
-          const actionDefaults: Record<string, any> = {};
-          for (const [key, value] of Object.entries(shape)) {
-            const def = (value as any)._def;
-            if (def.defaultValue !== undefined) {
-              actionDefaults[key] = def.defaultValue;
-            }
-          }
-          defaults[action.id] = actionDefaults;
+          const schema = plugin.module.argsSchema(doc);
+          defaults[action.id] = getZodDefaults(schema);
         }
       }
       setActionArgs(defaults);
@@ -169,12 +167,17 @@ export function ActionsTool({ docUrl }: { docUrl: AutomergeUrl }) {
       {error && <div className="error-message">{error}</div>}
 
       <div className="actions-list">
-        {actions.map((action) =>
-          applicableActions.has(action.id) ? (
+        {actions.map((action) => {
+          if (!applicableActions.has(action.id)) return null;
+
+          const plugin = getPlugin<Action>("patchwork:action", action.id);
+          if (!plugin) return null;
+
+          return (
             <ActionButton
               key={action.id}
-              pluginId={action.id}
               name={action.name}
+              plugin={plugin}
               doc={doc}
               args={actionArgs[action.id] ?? {}}
               onArgsChange={(args) =>
@@ -182,33 +185,85 @@ export function ActionsTool({ docUrl }: { docUrl: AutomergeUrl }) {
               }
               onSubmit={(args) => handleAction(action.id, args)}
             />
-          ) : null
-        )}
+          );
+        })}
       </div>
-
-      {/* <div className="doc-embed-container">
-        <patchwork-embed doc-url={docUrl} />
-      </div> */}
     </div>
   );
 }
 
-const ActionButton: React.FC<{
-  pluginId: string;
+interface FormFieldProps {
+  fieldKey: string;
+  zodType: any;
+  value: any;
+  onChange: (value: any) => void;
+}
+
+const FormField: React.FC<FormFieldProps> = ({
+  fieldKey,
+  zodType,
+  value,
+  onChange,
+}) => {
+  const innerType = unwrapZodType(zodType);
+  const typeName = innerType.type;
+  const description = zodType.description || innerType.description;
+
+  return (
+    <div className="field-group">
+      <label className="field-label">
+        {fieldKey}
+        {description && (
+          <span className="field-description"> ({description})</span>
+        )}
+      </label>
+
+      {typeName === "string" ? (
+        <input
+          type="text"
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value)}
+          className="field-input"
+        />
+      ) : typeName === "number" ? (
+        <input
+          type="number"
+          value={value ?? ""}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="field-input"
+        />
+      ) : typeName === "boolean" ? (
+        <input
+          type="checkbox"
+          checked={value ?? false}
+          onChange={(e) => onChange(e.target.checked)}
+          className="field-checkbox"
+        />
+      ) : (
+        <div className="field-unsupported">Unsupported type: {typeName}</div>
+      )}
+    </div>
+  );
+};
+
+interface ActionButtonProps {
   name: string;
-  doc: any;
+  plugin: Action;
+  doc: PatchworkDoc;
   args: Record<string, any>;
   onArgsChange: (args: Record<string, any>) => void;
   onSubmit: (args: Record<string, any>) => void;
-}> = ({ pluginId, name, doc, args, onArgsChange, onSubmit }) => {
-  const [plugin, setPlugin] = useState<any>(null);
+}
 
-  useEffect(() => {
-    const p = getPlugin<any>("patchwork:action", pluginId);
-    setPlugin(p);
-  }, [pluginId]);
-
-  if (!plugin?.module.argsSchema) {
+const ActionButton: React.FC<ActionButtonProps> = ({
+  name,
+  plugin,
+  doc,
+  args,
+  onArgsChange,
+  onSubmit,
+}) => {
+  if (!plugin.module.argsSchema) {
     // No args, just a button in a card
     return (
       <div className="action-card">
@@ -222,8 +277,8 @@ const ActionButton: React.FC<{
     );
   }
 
-  const shape = plugin.module.argsSchema(doc)._def.shape;
-  const fields = Object.entries(shape);
+  const schema = plugin.module.argsSchema(doc);
+  const fields = getZodSchemaFields(schema);
 
   return (
     <div className="action-card">
@@ -234,60 +289,15 @@ const ActionButton: React.FC<{
         </button>
       </div>
       <div className="action-fields">
-        {fields.map(([key, zodType]: [string, any]) => {
-          // Unwrap ZodDefault, ZodOptional, ZodEffects, etc. to get to the base type
-          let innerType = zodType;
-          while (innerType._def.innerType || innerType._def.schema) {
-            innerType = innerType._def.innerType || innerType._def.schema;
-          }
-
-          const typeName = innerType.type;
-          const description = zodType.description || innerType.description;
-
-          return (
-            <div key={key} className="field-group">
-              <label className="field-label">
-                {key}
-                {description && (
-                  <span className="field-description"> ({description})</span>
-                )}
-              </label>
-
-              {typeName === "string" ? (
-                <input
-                  type="text"
-                  value={args[key] ?? ""}
-                  onChange={(e) =>
-                    onArgsChange({ ...args, [key]: e.target.value })
-                  }
-                  className="field-input"
-                />
-              ) : typeName === "number" ? (
-                <input
-                  type="number"
-                  value={args[key] ?? ""}
-                  onChange={(e) =>
-                    onArgsChange({ ...args, [key]: Number(e.target.value) })
-                  }
-                  className="field-input"
-                />
-              ) : typeName === "boolean" ? (
-                <input
-                  type="checkbox"
-                  checked={args[key] ?? false}
-                  onChange={(e) =>
-                    onArgsChange({ ...args, [key]: e.target.checked })
-                  }
-                  className="field-checkbox"
-                />
-              ) : (
-                <div className="field-unsupported">
-                  Unsupported type: {typeName}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {fields.map(([key, zodType]: [string, any]) => (
+          <FormField
+            key={key}
+            fieldKey={key}
+            zodType={zodType}
+            value={args[key]}
+            onChange={(value) => onArgsChange({ ...args, [key]: value })}
+          />
+        ))}
       </div>
     </div>
   );
