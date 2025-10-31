@@ -13,7 +13,12 @@ import {
 } from "@patchwork/plugins";
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
-import { getZodSchemaFields, unwrapZodType, getZodDefaults } from "./zod-utils";
+import {
+  getZodSchemaFields,
+  unwrapZodType,
+  getZodDefaults,
+  getZodEnumValues,
+} from "./zod-utils";
 
 type PatchworkDoc = {
   "@patchwork"?: {
@@ -208,6 +213,7 @@ const FormField: React.FC<FormFieldProps> = ({
   const innerType = unwrapZodType(zodType);
   const typeName = innerType.type;
   const description = zodType.description || innerType.description;
+  const enumValues = getZodEnumValues(zodType);
 
   return (
     <div className="field-group">
@@ -218,7 +224,19 @@ const FormField: React.FC<FormFieldProps> = ({
         )}
       </label>
 
-      {typeName === "string" ? (
+      {enumValues ? (
+        <select
+          value={value ?? enumValues[0]}
+          onChange={(e) => onChange(e.target.value)}
+          className="field-input"
+        >
+          {enumValues.map((enumValue) => (
+            <option key={enumValue} value={enumValue}>
+              {enumValue}
+            </option>
+          ))}
+        </select>
+      ) : typeName === "string" ? (
         <input
           type="text"
           value={value ?? ""}
