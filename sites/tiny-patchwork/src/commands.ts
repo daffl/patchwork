@@ -18,6 +18,8 @@ import { BranchViewDoc } from "./tools/branch-view/datatype";
 import { SingleViewDoc } from "./tools/single-view/datatype";
 import { TabbedViewDoc } from "./tools/tabbed-view/datatype";
 
+// NOTE: this whole thing is temporary for development. It will die in due time.
+
 // Convert kebab-case to camelCase
 const toCamelCase = (str: string) => {
   return str.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
@@ -301,6 +303,49 @@ export const commands = (
         });
       });
     },
+  },
+  {
+    id: "add-doc-to-sidebar",
+    label: "Add Doc to Sidebar",
+    description:
+      "Add a document to the sidebar with a specific type, name, and URL",
+    category: "Document",
+    action: async (type: string, name: string, url: AutomergeUrl) => {
+      if (!isValidAutomergeUrl(url)) {
+        throw new Error("Invalid Automerge URL");
+      }
+
+      const rootFolderDocHandle = await repo.find<FolderDoc>(
+        accountDocHandle.doc().rootFolderUrl
+      );
+
+      rootFolderDocHandle.change((doc) => {
+        doc.docs.push({
+          type,
+          name,
+          url,
+        });
+      });
+
+      console.log(`Added doc "${name}" to sidebar`);
+    },
+    args: [
+      {
+        name: "Type",
+        placeholder: "e.g. tldraw, markdown, todo",
+        description: "The type of the document",
+      },
+      {
+        name: "Name",
+        placeholder: "e.g. My Document",
+        description: "The name to display in the sidebar",
+      },
+      {
+        name: "URL",
+        placeholder: "automerge:...",
+        description: "The Automerge URL of the document",
+      },
+    ],
   },
 ];
 
