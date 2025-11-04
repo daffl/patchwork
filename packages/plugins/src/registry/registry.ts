@@ -31,6 +31,7 @@ export class PluginRegistry<D extends PluginDescription, I = any> {
    * Register an plugin with this registry
    */
   async register(plugin: Plugin<D, I>, importUrl?: string): Promise<void> {
+    console.log("!@ .register() with plugin " + plugin.id + " " + plugin.name + " " + plugin.type + " and optional importUrl: " + importUrl);
     // If an import URL was provided, attach it to the plugin
     if (importUrl && !plugin.importUrl) {
       plugin.importUrl = importUrl;
@@ -59,6 +60,7 @@ export class PluginRegistry<D extends PluginDescription, I = any> {
    * Get an plugin by ID, returning either its description or loaded state
    */
   getById(id: string): D | LoadedPlugin<D, I> | undefined {
+    console.log(`!@ plugins: ${JSON.stringify(this.plugins)}`)
     return this.plugins.get(id);
   }
 

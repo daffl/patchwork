@@ -1,8 +1,10 @@
 import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
 import type { LoadedPlugin, PluginDescription } from "../registry/index.js";
 
-import type { initializeKeyhive } from "@automerge/automerge-repo-keyhive";
-type AutomergeRepoKeyhive = Awaited<ReturnType<typeof initializeKeyhive>>;
+import type { initializeAutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
+type AutomergeRepoKeyhive = Awaited<
+  ReturnType<typeof initializeAutomergeRepoKeyhive>
+>;
 
 export type ToolImplementation<T = unknown> = ToolRender<T>;
 

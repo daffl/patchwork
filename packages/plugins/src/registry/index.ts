@@ -25,6 +25,7 @@ const pluginRegistries: Record<string, PluginRegistry<any>> = {};
 export function getPluginRegistry<T extends PluginDescription>(
   pluginType: string
 ): PluginRegistry<T> {
+  console.log(`!@ pluginRegistries `)
   // If the registry doesn't exist yet, create it
   if (!pluginRegistries[pluginType]) {
     pluginRegistries[pluginType] = new PluginRegistry<T>();
@@ -40,6 +41,7 @@ export async function registerPlugins<D extends PluginDescription, I>(
   plugins: Plugin<D, I>[],
   sourceModule: string
 ): Promise<void> {
+  console.log("!@ registerPlugins");
   // Register each group with its appropriate registry
   plugins.forEach(async (plugin) => {
     if (!plugin.type) {
@@ -48,6 +50,7 @@ export async function registerPlugins<D extends PluginDescription, I>(
     }
     const registry = getPluginRegistry(plugin.type);
     await registry.register(plugin, sourceModule);
+    console.log("!@ -- " + plugin.id + " registered")
   });
 }
 

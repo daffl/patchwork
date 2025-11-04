@@ -11,6 +11,7 @@ const moduleWatcher = new ModuleWatcher(
   [],
   repo,
   (name, mod) => {
+    console.log("!@ LOADING " + name);
     Array.isArray(mod.plugins) && registerPlugins(mod.plugins, name);
   }
 );

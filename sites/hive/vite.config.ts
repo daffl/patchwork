@@ -7,7 +7,8 @@ export default defineConfig({
     wasm(),
     patchwork({
       syncServerStorageId: "a565270c-bf7c-4df9-a531-f6be1d3152f0",
-      syncServerUrl: "wss://keyhive.sync.automerge.org",
+      syncServerUrl: "ws://localhost:3070",
+      // syncServerUrl: "wss://keyhive.sync.automerge.org",
       keyhiveEnabled: true,
     }),
   ],
