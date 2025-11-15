@@ -1,9 +1,11 @@
 {
-  "name": "@patchwork/filesystem",
+  "name": "@gaios/filesystem",
   "type": "module",
-  "version": "1.0.0",
+  "version": "0.0.0-edinburgh.1",
   "description": "",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist/*.d.ts"],
   "scripts": {
     "build": "tsc",
     "dev": "tsc -w --preserveWatchOutput",
