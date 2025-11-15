@@ -9,24 +9,6 @@ catalogs:
     '@automerge/automerge-repo-keyhive':
       specifier: 0.0.0-alpha.71
       version: 0.0.0-alpha.71
-    '@automerge/automerge-repo-react-hooks':
-      specifier: 2.5.0-alpha.2
-      version: 2.5.0-alpha.2
-    '@automerge/automerge-repo-solid-primitives':
-      specifier: 2.4.0
-      version: 2.4.0
-    '@automerge/react':
-      specifier: 2.5.0-alpha.2
-      version: 2.5.0-alpha.2
-    '@automerge/vanillajs':
-      specifier: 2.5.0-alpha.2
-      version: 2.5.0-alpha.2
-    '@types/react':
-      specifier: ^18.3.26
-      version: 18.3.26
-    '@types/react-dom':
-      specifier: ^18.3.7
-      version: 18.3.7
 
 overrides:
   '@automerge/automerge': 3.2.0
@@ -142,7 +124,7 @@ importers:
       '@automerge/automerge-repo':
         specifier: 2.5.0-alpha.2
         version: 2.5.0-alpha.2
-      '@patchwork/filesystem':
+      '@gaios/filesystem':
         specifier: workspace:^
         version: link:../filesystem
       '@types/debug':
@@ -167,9 +149,6 @@ importers:
       '@patchwork/bootloader':
         specifier: workspace:^
         version: link:../bootloader
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.3.26
 
   packages/context/annotations/context-comments:
     dependencies:
