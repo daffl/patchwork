@@ -34,6 +34,8 @@ export const PatchworkFrame = ({
     }
   );
 
+  console.log("Yes this is working", accountDoc);
+
   const { rootFolderUrl, accountSidebarToolId, contextSidebarToolId } =
     accountDoc;
 
@@ -43,6 +45,10 @@ export const PatchworkFrame = ({
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isRightSidebarCollapsed, setIsRightSidebarCollapsed] = useState(false);
+
+  const [leftSidebarWidth, setLeftSidebarWidth] = useState(400);
+  const [rightSidebarWidth, setRightSidebarWidth] = useState(300);
+  const [isResizing, setIsResizing] = useState<'left' | 'right' | null>(null);
 
   const [selectedDoc] = useDocument<DocWithComments>(selectedView?.url);
   const selectedDocRef = useDocRef(selectedView?.url);
@@ -130,23 +136,77 @@ export const PatchworkFrame = ({
     commentsContext.replace(storedThreads);
   }, [commentsContext, selectedView, selectedDocRef, selectedDoc]);
 
+  // Handle resize
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      e.preventDefault();
+      if (isResizing === 'left') {
+        const newWidth = Math.max(200, Math.min(800, e.clientX));
+        setLeftSidebarWidth(newWidth);
+      } else if (isResizing === 'right') {
+        const newWidth = Math.max(200, Math.min(800, window.innerWidth - e.clientX));
+        setRightSidebarWidth(newWidth);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(null);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isResizing]);
+
   return (
     <div className="w-screen h-screen flex">
       <div
-        className={`flex relative transition-all duration-300 ${
-          isSidebarCollapsed ? "w-0" : "w-[400px]"
-        }`}
+        className="relative"
+        style={{
+          width: isSidebarCollapsed ? 0 : leftSidebarWidth,
+          transition: isSidebarCollapsed ? 'width 300ms' : 'none',
+          display: 'flex',
+        }}
       >
         {accountSidebarToolId && !isSidebarCollapsed && (
           <patchwork-view
-            class="h-full"
+            class="h-full flex-1"
             doc-url={accountDocUrl}
             tool-id={accountSidebarToolId}
+          />
+        )}
+        {!isSidebarCollapsed && (
+          <div
+            className="resize-handle"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setIsResizing('left');
+            }}
           />
         )}
         <button
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           className="sidebar-toggle"
+          style={{
+            position: 'absolute',
+            right: isSidebarCollapsed ? 0 : 16,
+            top: isSidebarCollapsed ? '50%' : 8,
+            transform: isSidebarCollapsed ? 'translateY(-50%)' : 'none',
+            pointerEvents: 'auto',
+          }}
           aria-label={
             isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
           }
@@ -181,13 +241,23 @@ export const PatchworkFrame = ({
       </div>
       {contextSidebarToolId && (
         <div
-          className={`flex relative transition-all duration-300 bg-base-100 ${
-            isRightSidebarCollapsed ? "w-[2px]" : "w-[400px]"
-          }`}
+          className="relative bg-base-100"
+          style={{
+            width: isRightSidebarCollapsed ? 2 : rightSidebarWidth,
+            transition: isRightSidebarCollapsed ? 'width 300ms' : 'none',
+            display: 'flex',
+          }}
         >
           <button
             onClick={() => setIsRightSidebarCollapsed(!isRightSidebarCollapsed)}
             className="sidebar-toggle"
+            style={{
+              position: 'absolute',
+              left: isRightSidebarCollapsed ? 0 : 16,
+              top: isRightSidebarCollapsed ? '50%' : 8,
+              transform: isRightSidebarCollapsed ? 'translateY(-50%)' : 'none',
+              pointerEvents: 'auto',
+            }}
             aria-label={
               isRightSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
             }
@@ -196,7 +266,17 @@ export const PatchworkFrame = ({
             }
           />
           {!isRightSidebarCollapsed && (
+            <div
+              className="resize-handle"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setIsResizing('right');
+              }}
+            />
+          )}
+          {!isRightSidebarCollapsed && (
             <patchwork-view
+              class="flex-1"
               doc-url={accountDocUrl}
               tool-id={contextSidebarToolId}
             />
