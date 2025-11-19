@@ -75,7 +75,6 @@ const Bot = ({ docUrl }: { docUrl: AutomergeUrl }) => {
         </div>
         <div className="text-sm">
           <span className="font-medium">Provider:</span>{" "}
-          <Icon icon={provider?.icon || "gear"} />{" "}
           {agentDoc.modelId
             ? provider
               ? provider.name
