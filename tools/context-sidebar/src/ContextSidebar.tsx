@@ -23,6 +23,8 @@ const ContextSidebar = ({
     setSelectedToolIndex(index);
   };
 
+  console.log("ContextSidebar accountDoc:");
+
   return (
     <div className="w-full h-full flex flex-col bg-base-300">
       {/* Tab Bar */}
@@ -56,6 +58,8 @@ interface TabViewProps {
 
 const TabLabel = ({ toolId, index, isActive, onSelect }: TabViewProps) => {
   const tool = useTool(toolId);
+
+  console.log("TabLabel tool:", toolId, tool);
   if (!tool) {
     return null;
   }

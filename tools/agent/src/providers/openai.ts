@@ -5,6 +5,7 @@ export * from "./types";
 export const openAIProvider: LLMProviderPlugin = {
   type: "patchwork:llm-provider",
   id: "openai",
+  icon: "gear",
   name: "OpenAI",
   supportedModels: ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"],
   async available() {

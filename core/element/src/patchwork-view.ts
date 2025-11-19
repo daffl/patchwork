@@ -267,7 +267,7 @@ export function registerPatchworkViewElement(
         const toolId = this.toolId ?? this.#fallbackId;
 
         if (!toolId) {
-          console.warn(`no tool for ${this.#docUrl}`);
+          console.warn(`no tool for ${this.#docUrl}`, this.#handle);
         }
 
         this.#tool = getRegistry<Tool>("patchwork:tool").get(toolId) ?? null;

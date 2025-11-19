@@ -34,8 +34,6 @@ export const PatchworkFrame = ({
     }
   );
 
-  console.log("Yes this is working", accountDoc);
-
   const { rootFolderUrl, accountSidebarToolId, contextSidebarToolId } =
     accountDoc;
 

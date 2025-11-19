@@ -62,8 +62,6 @@ export async function step(
     ...buildLLMHistory(chatDoc.messages),
   ];
 
-  console.log(llmMessages);
-
   // Stream response with incremental parsing
   let buffer = "";
   let currentTextMessageId: string | null = null;
@@ -325,7 +323,7 @@ export async function step(
 }
 
 // Helper functions
-async function loadLLMProvider(
+export async function loadLLMProvider(
   modelId?: ModelId
 ): Promise<LLMProviderImplementation | null> {
   try {
@@ -357,7 +355,7 @@ async function loadLLMProvider(
               continue;
             }
 
-            return loadedProvider.module;
+            return {...provider, ...loadedProvider.module};
           }
         } catch (err) {
           console.error("Error loading provider:", err);

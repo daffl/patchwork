@@ -2,9 +2,10 @@ import React from "react";
 import { AutomergeUrl } from "@automerge/automerge-repo";
 import { useDocument, useRepo } from "@automerge/automerge-repo-react-hooks";
 import { toolify } from "@patchwork/react";
-import { BotIcon, FileIcon } from "lucide-react";
+import { BotIcon, FileIcon, Icon } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { AgentDocument } from "./Agent";
+import { loadLLMProvider, type AgentDocument } from "./Agent";
+import { HasPatchworkMetadata } from "../../../core/filesystem/dist";
 
 const Bot = ({ docUrl }: { docUrl: AutomergeUrl }) => {
   const [agentDoc] = useDocument<AgentDocument>(docUrl, {
@@ -22,10 +23,10 @@ const Bot = ({ docUrl }: { docUrl: AutomergeUrl }) => {
 
       for (const docUrl of agentDoc.activeDocUrls) {
         try {
-          const handle = await repo.find(docUrl as any);
+          const handle = await repo.find<HasPatchworkMetadata>(docUrl);
           const doc = handle.doc();
           if (doc) {
-            const title = doc["@patchwork"]?.title || docUrl;
+            const title = doc.title || docUrl;
             titles[docUrl] = title;
           }
         } catch (err) {
@@ -39,6 +40,14 @@ const Bot = ({ docUrl }: { docUrl: AutomergeUrl }) => {
 
     fetchTitles();
   }, [agentDoc?.activeDocUrls, repo]);
+
+  const modelId = agentDoc?.modelId;
+  const [provider, setProvider] = useState<any>(null);
+  useEffect(() => {
+    loadLLMProvider(modelId).then((llmProvider) => {
+      setProvider(llmProvider);
+    });
+  }, [modelId]);
 
   if (!agentDoc) {
     return (
@@ -56,6 +65,23 @@ const Bot = ({ docUrl }: { docUrl: AutomergeUrl }) => {
       <div className="flex items-center gap-2 px-4 py-2 border-b">
         <BotIcon size={16} />
         <span className="font-semibold">Agent Bot</span>
+      </div>
+
+      {/* Model & Provider */}
+      <div className="px-4 py-3 border-b bg-base-200 flex flex-col gap-1">
+        <div className="text-sm">
+          <span className="font-medium">Model:</span>{" "}
+          {agentDoc.modelId || "Not set"}
+        </div>
+        <div className="text-sm">
+          <span className="font-medium">Provider:</span>{" "}
+          <Icon icon={provider?.icon || "gear"} />{" "}
+          {agentDoc.modelId
+            ? provider
+              ? provider.name
+              : "Loading..."
+            : "Not set"}
+        </div>
       </div>
 
       {/* Attached Files Section */}

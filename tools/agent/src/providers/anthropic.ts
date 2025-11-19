@@ -4,6 +4,7 @@ import type { LLMProviderPlugin } from "./types";
 export const anthropicProvider: LLMProviderPlugin = {
   type: "patchwork:llm-provider",
   id: "anthropic",
+  icon: "gear",
   name: "Anthropic",
   supportedModels: ["claude-sonnet-4-0", "claude-3-5-sonnet-20241022"],
   async available() {

@@ -21,7 +21,7 @@ export const createAgentAction: Plugin<any> = {
           type: "agent",
           title: "Agent",
         };
-        doc.modelId = "claude-sonnet-4-0";
+        doc.modelId = "anthropic/claude-sonnet-4.5";
         doc.chatDocUrl = handle.url;
         doc.activeDocUrls = [];
       });

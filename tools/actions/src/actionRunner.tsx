@@ -14,6 +14,7 @@ import { AutomergeUrl } from "@automerge/automerge-repo";
 import { getType, HasPatchworkMetadata } from "@patchwork/filesystem";
 
 const Tool: React.FC = () => {
+  console.log("Rendering Action Runner Tool"); // Debug log
   const selectedDocUrls = useReactive($selectedDocUrls);
 
   return (
