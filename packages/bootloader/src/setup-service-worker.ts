@@ -11,16 +11,14 @@ export interface HandoffResponse {
   /** defaults to 200 */
   status?: number;
   headers?: [string, string][] | Record<string, string>;
-  /**
-   * should this be cached?
-   * can be a number to indicate max age.
-   * @default {true} */
-  cache?: boolean | number;
+  cache?: boolean;
 }
 
 export interface HandoffRequestMessage {
   id: number;
   type: "request";
+  /** the current name of the service worker cache */
+  cachename: string;
   request: HandoffRequest;
 }
 
@@ -33,7 +31,7 @@ export interface HandoffResponseMessage {
 export type HandoffHandler = (
   href: string,
   request: HandoffRequest
-) => Promise<HandoffResponse | void | Uint8Array<ArrayBuffer> | string>;
+) => Promise<HandoffResponse | void | string | Uint8Array<ArrayBuffer>>;
 
 export type SetupServiceWorkerOptions = {
   /**
@@ -48,13 +46,16 @@ const key = "patchworkServiceWorkerCacheVersion";
 function bumpServiceWorkerCacheVersion() {
   const version = new Date() + "@main";
   localStorage.setItem(key, version);
+  return getServiceWorkerCacheVersion();
+}
+
+function getServiceWorkerCacheVersion() {
+  return localStorage.getItem(key);
 }
 
 function getOrCreateServiceWorkerCacheVersion() {
-  const existing = localStorage.getItem(key);
-  if (existing) {
-    return existing;
-  }
+  const existing = getServiceWorkerCacheVersion();
+  if (existing) return existing;
   return bumpServiceWorkerCacheVersion();
 }
 
@@ -71,18 +72,18 @@ function setServiceWorkerCacheName(sw: ServiceWorker | null) {
 export function bumpServiceWorkerCache(
   sw = navigator.serviceWorker.controller
 ) {
-  console.log("bumping");
   bumpServiceWorkerCacheVersion();
   setServiceWorkerCacheName(sw);
 }
 
+const encoder = new TextEncoder();
 export default async function setupServiceWorker(
   handler: HandoffHandler,
   options?: SetupServiceWorkerOptions
 ) {
   navigator.serviceWorker.addEventListener("controllerchange", function () {
     console.log(
-      "%cNew service worker activated, reloading",
+      "%cnew service worker, reloading",
       "color: pink; font-weight: bold"
     );
     bumpServiceWorkerCache(navigator.serviceWorker.controller);
@@ -98,53 +99,50 @@ export default async function setupServiceWorker(
         throw new TypeError("can't operate without a source");
       }
 
-      try {
-        const response = await handler(
-          requestMessage.request.url,
-          requestMessage.request
-        );
-        if (!response) {
-          source.postMessage({
-            id: requestMessage.id,
-            type: "response",
-            response: {
-              body: "Not handled",
-              status: 421,
-            },
-          } satisfies HandoffResponseMessage);
-          return;
-        }
-
-        const simple =
-          response instanceof Uint8Array || typeof response == "string";
-        const body = simple ? response : response.body;
-        const transferable = body instanceof Uint8Array;
-
-        source.postMessage(
+      async function send(
+        response: HandoffResponse,
+        transfer?: Transferable[]
+      ) {
+        //await cache.put(request, response);
+        source!.postMessage(
           {
             id: requestMessage.id,
             type: "response",
-            response: {
-              body,
-              status: simple ? 200 : (response.status ?? 200),
-              headers: simple ? {} : (response.headers ?? {}),
-              cache: simple ? true : (response.cache ?? true),
-            },
-          } satisfies HandoffResponseMessage,
-          { transfer: transferable ? [body.buffer] : [] }
-        );
-      } catch (cause) {
-        const error = cause instanceof Error ? cause : new Error(String(cause));
-        console.error(error);
-        source.postMessage({
-          type: "response",
-          id: event.data.id,
-          response: {
-            body: [error.message, cause, error.stack].join("\n"),
-            status: 500,
+            response,
           },
-        } satisfies HandoffResponseMessage);
+          { transfer }
+        );
       }
+
+      const handoffResponse = await handler(
+        requestMessage.request.url,
+        requestMessage.request
+      );
+
+      if (!handoffResponse) {
+        return source?.postMessage({ id: requestMessage.id, type: "response" });
+      }
+
+      if (typeof handoffResponse == "string") {
+        const bytes = encoder.encode(handoffResponse);
+        return send({ body: bytes }, [bytes.buffer]);
+      }
+
+      if (handoffResponse instanceof Uint8Array) {
+        return send({ body: handoffResponse }, [handoffResponse.buffer]);
+      }
+
+      const { body: handoffBody, headers, status, cache } = handoffResponse;
+
+      const body =
+        typeof handoffBody == "string"
+          ? encoder.encode(handoffBody)
+          : handoffBody;
+
+      send(
+        { body, headers, status, cache },
+        body instanceof Uint8Array ? [body.buffer] : undefined
+      );
     }
   });
 
@@ -160,9 +158,8 @@ export default async function setupServiceWorker(
       }
       sw.active && setServiceWorkerCacheName(sw.active);
       console.log(
-        "Service worker registered, loading %cPatchwork.%cSystem!",
-        "font-weight: bold; color: #3c9;",
-        "font-weight: bold; color: #000;"
+        "service worker alive, loading %c patchwork system ",
+        "background: #fff8f0; border: 1px solid; border-radius: 4px"
       );
     });
 }

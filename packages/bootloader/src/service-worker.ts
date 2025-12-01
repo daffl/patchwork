@@ -7,9 +7,7 @@ import type {
 
 let cachename = "default";
 
-self.addEventListener("install", async () => {
-  await self.skipWaiting();
-});
+self.addEventListener("install", () => self.skipWaiting());
 
 async function clearOldCaches() {
   const cacheWhitelist = [cachename];
@@ -104,6 +102,7 @@ self.addEventListener("fetch", async (fetchEvent: FetchEvent) => {
           client.postMessage({
             id: reqid,
             type: "request",
+            cache: cachename,
             request: {
               url: importURL.href,
               headers: Object.fromEntries(request.headers.entries()),
@@ -115,19 +114,24 @@ self.addEventListener("fetch", async (fetchEvent: FetchEvent) => {
 
           // this'll finish when the main thread gets back to us
           fetchEvent.waitUntil(resolvers.promise);
-
           const handoffResponse = await resolvers.promise;
-
-          const blob = handoffResponse.body && new Blob([handoffResponse.body]);
-          // great! we have a response
-          const response = new Response(blob ? blob.stream() : null, {
-            status: handoffResponse.status,
-            headers: new Headers(handoffResponse.headers),
-          });
-          if (response.ok && handoffResponse.cache != false) {
-            cache.put(fetchEvent.request, response.clone());
+          if (handoffResponse) {
+            const response = new Response(handoffResponse.body, {
+              status: handoffResponse.status,
+              headers: handoffResponse.headers,
+            });
+            if (handoffResponse.cache !== false) {
+              cache.put(request, response);
+            }
+            return response;
           }
-          return response;
+          // maybe the main thread set something in the cache for us?
+          const cached = await cache.match(fetchEvent.request);
+          if (cached) return cached;
+          // no idea what's going on now
+          return new Response("handler completed without setting cache", {
+            status: 418,
+          });
         } else {
           const response = await fetch(request);
           if (response) {

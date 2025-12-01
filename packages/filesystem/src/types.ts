@@ -16,3 +16,10 @@ export type DocLink = {
 };
 
 export type DocPath = DocLink[];
+
+export type FileEntry = {
+  content: string;
+  extension: string;
+  mimeType: string;
+  name: string;
+};
