@@ -468,7 +468,11 @@ self.addEventListener("fetch", async (event: FetchEvent) => {
         return finish(
           "success",
           new Response(dataToReturn, {
-            headers: { "Content-Type": file.mimeType },
+            headers: {
+              "Content-Type": file.mimeType,
+              "Cross-Origin-Embedder-Policy": "require-corp",
+              "Cross-Origin-Opener-Policy": "same-origin",
+            },
           })
         );
       })()
@@ -657,7 +661,11 @@ async function createWasmResponse(bytes: Uint8Array<ArrayBuffer>) {
   `;
 
   return new Response(script, {
-    headers: { "content-type": "application/javascript" },
+    headers: {
+      "content-type": "application/javascript",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Opener-Policy": "same-origin",
+    },
   });
 }
 
