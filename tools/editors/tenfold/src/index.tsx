@@ -1,5 +1,3 @@
-// todo remove when we are doing the right thing re: module loading from within system
-import "./index.css";
 import type { AutomergeUrl, DocHandle } from "@automerge/automerge-repo";
 import {
   type LoadableDatatype,
@@ -21,7 +19,7 @@ export type TenfoldLetters = TenfoldLetterer[][];
 
 export type TenfoldLettersDoc = { letters: string[][] };
 
-/* function addStyles(
+function addStyles(
   textContent: string,
   element: HTMLElement = self.document?.head
 ) {
@@ -31,10 +29,13 @@ export type TenfoldLettersDoc = { letters: string[][] };
   element.append(el);
 }
 
+let styles: string;
 async function loadStyles() {
+  if (styles) return styles;
   const url = new URL("./tenfold.css", import.meta.url);
-  return (await fetch(url)).text();
-} */
+  styles = await (await fetch(url)).text();
+  return styles;
+}
 
 export interface TenfoldState {
   /** letter index */
@@ -102,10 +103,10 @@ export const plugins = [
     name: "Tenfold",
     supportedDatatypes: ["inkandswitch/tenfold"],
     async load() {
-      //const styles = await loadStyles();
-      //addStyles(styles);
+      const styles = await loadStyles();
       const tool = await import("./tool.tsx");
       return (handle, element) => {
+        addStyles(styles);
         return render(
           () => (
             <tool.default
@@ -124,8 +125,10 @@ export const plugins = [
     name: "File Viewer (don't @ me)",
     supportedDatatypes: ["file"],
     async load() {
+      const styles = await loadStyles();
       const tool = await import("./file-viewer.tsx");
       return (handle, element) => {
+        addStyles(styles);
         return render(
           () => <tool.default handle={handle as any} element={element} />,
           element

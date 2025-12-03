@@ -5,7 +5,9 @@ import {
 } from "@typescript/vfs";
 import ts from "typescript";
 import { createWorker } from "@valtown/codemirror-ts/worker";
-import fsMap from "./libmap/_map.ts";
+import libs from "./libmap.json" with { type: "json" };
+
+const libmap = new Map(Object.entries(libs));
 
 const compilerOptions = {
   target: ts.ScriptTarget.ESNext,
@@ -24,7 +26,7 @@ const compilerOptions = {
 } as ts.CompilerOptions;
 
 const vfs = (async function () {
-  const system = createSystem(fsMap);
+  const system = createSystem(libmap);
 
   const vfs = createVirtualTypeScriptEnvironment(
     system,
