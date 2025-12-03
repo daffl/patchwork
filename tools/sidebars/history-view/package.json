@@ -3,6 +3,9 @@
   "type": "module",
   "private": true,
   "main": "./dist/index.js",
+  "patchwork": {
+    "url": "automerge:3TVEgEeNNqXzHzNKKraHC4MFSAcT"
+  },
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build",

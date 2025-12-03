@@ -1,7 +1,11 @@
 {
-  "name": "@tiny-patchwork/back-link-button",
+  "name": "@tiny-patchwork/titlebar-tools",
   "type": "module",
+  "private": true,
   "main": "./dist/index.js",
+  "patchwork": {
+    "url": "automerge:3LcLSMQWsfB17S12TRH19dEAXWoA"
+  },
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build",

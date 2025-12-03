@@ -1,4 +1,4 @@
-import "./style.css";
+import "./styles.css";
 import React from "react";
 import { AutomergeUrl, parseAutomergeUrl } from "@automerge/automerge-repo";
 import { useDocument } from "@automerge/automerge-repo-react-hooks";

@@ -390,9 +390,6 @@ importers:
       '@automerge/vanillajs':
         specifier: 'catalog:'
         version: 2.5.2-alpha.0
-      '@chee/patchwork-sideboard':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/sideboard
       '@codemirror/commands':
         specifier: ^6.9.0
         version: 6.10.0
@@ -405,15 +402,6 @@ importers:
       '@codemirror/view':
         specifier: ^6.38.6
         version: 6.39.3
-      '@grjte/codemirror-base':
-        specifier: workspace:^
-        version: link:../../tools/codemirror/codemirror-base
-      '@grjte/codemirror-embed':
-        specifier: workspace:^
-        version: link:../../tools/codemirror/codemirror-embed
-      '@grjte/codemirror-markdown':
-        specifier: workspace:^
-        version: link:../../tools/codemirror/codemirror-markdown
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../core/elements
@@ -426,18 +414,9 @@ importers:
       '@inkandswitch/patchwork-react':
         specifier: workspace:^
         version: link:../../packages/react
-      '@inkandswitch/tenfold':
-        specifier: workspace:^
-        version: link:../../tools/editors/tenfold
       '@keyhive/keyhive':
         specifier: 'catalog:'
         version: 0.0.0-alpha.54
-      '@orion/commands':
-        specifier: workspace:^
-        version: link:../../tools/tiny-patchwork/commands
-      '@orion/markwhen':
-        specifier: workspace:^
-        version: link:../../tools/editors/orionmark
       '@patchwork/context':
         specifier: workspace:^
         version: link:../../packages/context/context
@@ -459,45 +438,9 @@ importers:
       '@patchwork/refs':
         specifier: workspace:^
         version: link:../../packages/refs
-      '@patchwork/tldraw':
-        specifier: workspace:^
-        version: link:../../tools/editors/tldraw
       '@patchwork/util':
         specifier: workspace:^
         version: link:../../packages/util
-      '@tiny-patchwork/back-link-button':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/back-link-button
-      '@tiny-patchwork/comments-view':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/comments-view
-      '@tiny-patchwork/context-sidebar':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/context-sidebar
-      '@tiny-patchwork/context-view':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/context-view
-      '@tiny-patchwork/doc-title':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/doc-title
-      '@tiny-patchwork/frame-configurator':
-        specifier: workspace:^
-        version: link:../../tools/tiny-patchwork/frame-configurator
-      '@tiny-patchwork/highlight-changes-checkbox':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/highlight-changes-checkbox
-      '@tiny-patchwork/history-view':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/history-view
-      '@tiny-patchwork/patchwork-frame':
-        specifier: workspace:^
-        version: link:../../tools/tiny-patchwork/patchwork-frame
-      '@tiny-patchwork/spacer':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/spacer
-      '@tiny-patchwork/sync-indicator':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/sync-indicator
       add:
         specifier: ^2.0.6
         version: 2.0.6
@@ -644,9 +587,6 @@ importers:
       '@automerge/vanillajs':
         specifier: 'catalog:'
         version: 2.5.2-alpha.0
-      '@chee/patchwork-sideboard':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/sideboard
       '@codemirror/commands':
         specifier: ^6.9.0
         version: 6.10.0
@@ -659,15 +599,6 @@ importers:
       '@codemirror/view':
         specifier: ^6.38.6
         version: 6.39.3
-      '@grjte/codemirror-base':
-        specifier: workspace:^
-        version: link:../../tools/codemirror/codemirror-base
-      '@grjte/codemirror-embed':
-        specifier: workspace:^
-        version: link:../../tools/codemirror/codemirror-embed
-      '@grjte/codemirror-markdown':
-        specifier: workspace:^
-        version: link:../../tools/codemirror/codemirror-markdown
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../core/elements
@@ -680,24 +611,9 @@ importers:
       '@inkandswitch/patchwork-react':
         specifier: workspace:^
         version: link:../../packages/react
-      '@inkandswitch/tenfold':
-        specifier: workspace:^
-        version: link:../../tools/editors/tenfold
       '@keyhive/keyhive':
         specifier: 'catalog:'
         version: 0.0.0-alpha.54
-      '@orion/commands':
-        specifier: workspace:^
-        version: link:../../tools/tiny-patchwork/commands
-      '@orion/markwhen':
-        specifier: workspace:^
-        version: link:../../tools/editors/orionmark
-      '@patchwork/account-picker':
-        specifier: workspace:^
-        version: link:../../tools/account-picker
-      '@patchwork/contact':
-        specifier: workspace:^
-        version: link:../../tools/contact
       '@patchwork/context':
         specifier: workspace:^
         version: link:../../packages/context/context
@@ -725,42 +641,6 @@ importers:
       '@patchwork/util':
         specifier: workspace:^
         version: link:../../packages/util
-      '@tiny-patchwork/add-doc-to-sidebar-button':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/add-doc-to-sidebar-button
-      '@tiny-patchwork/back-link-button':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/back-link-button
-      '@tiny-patchwork/comments-view':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/comments-view
-      '@tiny-patchwork/context-sidebar':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/context-sidebar
-      '@tiny-patchwork/context-view':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/context-view
-      '@tiny-patchwork/doc-title':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/doc-title
-      '@tiny-patchwork/frame-configurator':
-        specifier: workspace:^
-        version: link:../../tools/tiny-patchwork/frame-configurator
-      '@tiny-patchwork/highlight-changes-checkbox':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/highlight-changes-checkbox
-      '@tiny-patchwork/history-view':
-        specifier: workspace:^
-        version: link:../../tools/sidebars/history-view
-      '@tiny-patchwork/patchwork-frame':
-        specifier: workspace:^
-        version: link:../../tools/tiny-patchwork/patchwork-frame
-      '@tiny-patchwork/spacer':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/spacer
-      '@tiny-patchwork/sync-indicator':
-        specifier: workspace:^
-        version: link:../../tools/toolbar/sync-indicator
       add:
         specifier: ^2.0.6
         version: 2.0.6
@@ -2171,368 +2051,6 @@ importers:
         specifier: ^3.5.2
         version: 3.5.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
 
-  tools/toolbar/add-doc-to-sidebar-button:
-    dependencies:
-      '@automerge/automerge':
-        specifier: 3.2.1
-        version: 3.2.1
-      '@automerge/automerge-codemirror':
-        specifier: ^0.2.0
-        version: 0.2.0
-      '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
-      '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@inkandswitch/patchwork-elements':
-        specifier: workspace:^
-        version: link:../../../core/elements
-      '@inkandswitch/patchwork-filesystem':
-        specifier: workspace:^
-        version: link:../../../core/filesystem
-      '@inkandswitch/patchwork-plugins':
-        specifier: workspace:^
-        version: link:../../../core/plugins
-      '@inkandswitch/patchwork-react':
-        specifier: workspace:^
-        version: link:../../../packages/react
-      react:
-        specifier: ^18.0.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.0.0
-        version: 18.3.1(react@18.3.1)
-      tailwindcss:
-        specifier: ^4.1.14
-        version: 4.1.18
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9.37.0
-        version: 9.39.1
-      '@inkandswitch/patchwork-bootloader':
-        specifier: workspace:^
-        version: link:../../../core/bootloader
-      '@tailwindcss/vite':
-        specifier: ^4.1.14
-        version: 4.1.18(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.3.27
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 18.3.7(@types/react@18.3.27)
-      '@typescript-eslint/parser':
-        specifier: ^8.40.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      '@vitejs/plugin-react':
-        specifier: ^5.0.4
-        version: 5.1.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      daisyui:
-        specifier: ^5.1.29
-        version: 5.5.13
-      eslint:
-        specifier: ^9.34.0
-        version: 9.39.1(jiti@2.6.1)
-      eslint-plugin-react-hooks:
-        specifier: ^5.2.0
-        version: 5.2.0(eslint@9.39.1(jiti@2.6.1))
-      globals:
-        specifier: ^16.4.0
-        version: 16.5.0
-      typescript-eslint:
-        specifier: ^8.41.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      vite:
-        specifier: ^7.1.9
-        version: 7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2)
-      vite-plugin-css-injected-by-js:
-        specifier: ^3.5.2
-        version: 3.5.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-
-  tools/toolbar/back-link-button:
-    dependencies:
-      '@automerge/automerge':
-        specifier: 3.2.1
-        version: 3.2.1
-      '@automerge/automerge-codemirror':
-        specifier: ^0.2.0
-        version: 0.2.0
-      '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
-      '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@inkandswitch/patchwork-elements':
-        specifier: workspace:^
-        version: link:../../../core/elements
-      '@inkandswitch/patchwork-filesystem':
-        specifier: workspace:^
-        version: link:../../../core/filesystem
-      '@inkandswitch/patchwork-plugins':
-        specifier: workspace:^
-        version: link:../../../core/plugins
-      '@inkandswitch/patchwork-react':
-        specifier: workspace:^
-        version: link:../../../packages/react
-      react:
-        specifier: ^18.0.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.0.0
-        version: 18.3.1(react@18.3.1)
-      tailwindcss:
-        specifier: ^4.1.14
-        version: 4.1.18
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9.37.0
-        version: 9.39.1
-      '@inkandswitch/patchwork-bootloader':
-        specifier: workspace:^
-        version: link:../../../core/bootloader
-      '@tailwindcss/vite':
-        specifier: ^4.1.14
-        version: 4.1.18(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.3.27
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 18.3.7(@types/react@18.3.27)
-      '@typescript-eslint/parser':
-        specifier: ^8.40.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      '@vitejs/plugin-react':
-        specifier: ^5.0.4
-        version: 5.1.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      daisyui:
-        specifier: ^5.1.29
-        version: 5.5.13
-      eslint:
-        specifier: ^9.34.0
-        version: 9.39.1(jiti@2.6.1)
-      eslint-plugin-react-hooks:
-        specifier: ^5.2.0
-        version: 5.2.0(eslint@9.39.1(jiti@2.6.1))
-      globals:
-        specifier: ^16.4.0
-        version: 16.5.0
-      typescript-eslint:
-        specifier: ^8.41.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      vite:
-        specifier: ^7.1.9
-        version: 7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2)
-      vite-plugin-css-injected-by-js:
-        specifier: ^3.5.2
-        version: 3.5.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-
-  tools/toolbar/doc-title:
-    dependencies:
-      '@automerge/automerge':
-        specifier: 3.2.1
-        version: 3.2.1
-      '@automerge/automerge-codemirror':
-        specifier: ^0.2.0
-        version: 0.2.0
-      '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
-      '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@inkandswitch/patchwork-elements':
-        specifier: workspace:^
-        version: link:../../../core/elements
-      '@inkandswitch/patchwork-filesystem':
-        specifier: workspace:^
-        version: link:../../../core/filesystem
-      '@inkandswitch/patchwork-plugins':
-        specifier: workspace:^
-        version: link:../../../core/plugins
-      '@inkandswitch/patchwork-react':
-        specifier: workspace:^
-        version: link:../../../packages/react
-      react:
-        specifier: ^18.0.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.0.0
-        version: 18.3.1(react@18.3.1)
-      tailwindcss:
-        specifier: ^4.1.14
-        version: 4.1.18
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9.37.0
-        version: 9.39.1
-      '@inkandswitch/patchwork-bootloader':
-        specifier: workspace:^
-        version: link:../../../core/bootloader
-      '@tailwindcss/vite':
-        specifier: ^4.1.14
-        version: 4.1.18(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.3.27
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 18.3.7(@types/react@18.3.27)
-      '@typescript-eslint/parser':
-        specifier: ^8.40.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      '@vitejs/plugin-react':
-        specifier: ^5.0.4
-        version: 5.1.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      daisyui:
-        specifier: ^5.1.29
-        version: 5.5.13
-      eslint:
-        specifier: ^9.34.0
-        version: 9.39.1(jiti@2.6.1)
-      eslint-plugin-react-hooks:
-        specifier: ^5.2.0
-        version: 5.2.0(eslint@9.39.1(jiti@2.6.1))
-      globals:
-        specifier: ^16.4.0
-        version: 16.5.0
-      typescript-eslint:
-        specifier: ^8.41.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      vite:
-        specifier: ^7.1.9
-        version: 7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2)
-      vite-plugin-css-injected-by-js:
-        specifier: ^3.5.2
-        version: 3.5.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-
-  tools/toolbar/highlight-changes-checkbox:
-    dependencies:
-      '@automerge/automerge':
-        specifier: 3.2.1
-        version: 3.2.1
-      '@automerge/automerge-codemirror':
-        specifier: ^0.2.0
-        version: 0.2.0
-      '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
-      '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@inkandswitch/patchwork-elements':
-        specifier: workspace:^
-        version: link:../../../core/elements
-      '@inkandswitch/patchwork-filesystem':
-        specifier: workspace:^
-        version: link:../../../core/filesystem
-      '@inkandswitch/patchwork-plugins':
-        specifier: workspace:^
-        version: link:../../../core/plugins
-      '@inkandswitch/patchwork-react':
-        specifier: workspace:^
-        version: link:../../../packages/react
-      '@patchwork/context':
-        specifier: workspace:^
-        version: link:../../../packages/context/context
-      '@patchwork/context-diff':
-        specifier: workspace:^
-        version: link:../../../packages/context/annotations/context-diff
-      '@patchwork/context-react':
-        specifier: workspace:^
-        version: link:../../../packages/context/frameworks/context-react
-      '@patchwork/context-selection':
-        specifier: workspace:^
-        version: link:../../../packages/context/annotations/context-selection
-      react:
-        specifier: ^18.0.0
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.0.0
-        version: 18.3.1(react@18.3.1)
-      tailwindcss:
-        specifier: ^4.1.14
-        version: 4.1.18
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9.37.0
-        version: 9.39.1
-      '@inkandswitch/patchwork-bootloader':
-        specifier: workspace:^
-        version: link:../../../core/bootloader
-      '@tailwindcss/vite':
-        specifier: ^4.1.14
-        version: 4.1.18(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.3.27
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 18.3.7(@types/react@18.3.27)
-      '@typescript-eslint/parser':
-        specifier: ^8.40.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      '@vitejs/plugin-react':
-        specifier: ^5.0.4
-        version: 5.1.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-      daisyui:
-        specifier: ^5.1.29
-        version: 5.5.13
-      eslint:
-        specifier: ^9.34.0
-        version: 9.39.1(jiti@2.6.1)
-      eslint-plugin-react-hooks:
-        specifier: ^5.2.0
-        version: 5.2.0(eslint@9.39.1(jiti@2.6.1))
-      globals:
-        specifier: ^16.4.0
-        version: 16.5.0
-      typescript-eslint:
-        specifier: ^8.41.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      vite:
-        specifier: ^7.1.9
-        version: 7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2)
-      vite-plugin-css-injected-by-js:
-        specifier: ^3.5.2
-        version: 3.5.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
-
-  tools/toolbar/spacer:
-    dependencies:
-      '@automerge/automerge':
-        specifier: 3.2.1
-        version: 3.2.1
-      '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
-      '@inkandswitch/patchwork-plugins':
-        specifier: workspace:^
-        version: link:../../../core/plugins
-    devDependencies:
-      '@eslint/js':
-        specifier: ^9.37.0
-        version: 9.39.1
-      '@inkandswitch/patchwork-bootloader':
-        specifier: workspace:^
-        version: link:../../../core/bootloader
-      '@typescript-eslint/parser':
-        specifier: ^8.40.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      eslint:
-        specifier: ^9.34.0
-        version: 9.39.1(jiti@2.6.1)
-      globals:
-        specifier: ^16.4.0
-        version: 16.5.0
-      typescript-eslint:
-        specifier: ^8.41.0
-        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
-      vite:
-        specifier: ^7.1.9
-        version: 7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2)
-
   tools/toolbar/sync-indicator:
     dependencies:
       '@automerge/automerge':
@@ -2611,6 +2129,85 @@ importers:
       vite-plugin-top-level-await:
         specifier: ^1.6.0
         version: 1.6.0(@swc/helpers@0.5.17)(rollup@4.53.3)(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
+
+  tools/toolbar/titlebar-tools:
+    dependencies:
+      '@automerge/automerge':
+        specifier: 3.2.1
+        version: 3.2.1
+      '@automerge/automerge-codemirror':
+        specifier: ^0.2.0
+        version: 0.2.0
+      '@automerge/automerge-repo':
+        specifier: 2.5.2-alpha.0
+        version: 2.5.2-alpha.0
+      '@automerge/automerge-repo-react-hooks':
+        specifier: 'catalog:'
+        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@inkandswitch/patchwork-elements':
+        specifier: workspace:^
+        version: link:../../../core/elements
+      '@inkandswitch/patchwork-filesystem':
+        specifier: workspace:^
+        version: link:../../../core/filesystem
+      '@inkandswitch/patchwork-plugins':
+        specifier: workspace:^
+        version: link:../../../core/plugins
+      '@inkandswitch/patchwork-react':
+        specifier: workspace:^
+        version: link:../../../packages/react
+      react:
+        specifier: ^18.0.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.0.0
+        version: 18.3.1(react@18.3.1)
+      tailwindcss:
+        specifier: ^4.1.14
+        version: 4.1.18
+    devDependencies:
+      '@eslint/js':
+        specifier: ^9.37.0
+        version: 9.39.1
+      '@inkandswitch/patchwork-bootloader':
+        specifier: workspace:^
+        version: link:../../../core/bootloader
+      '@tailwindcss/vite':
+        specifier: ^4.1.14
+        version: 4.1.18(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
+      '@types/react':
+        specifier: 'catalog:'
+        version: 18.3.27
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 18.3.7(@types/react@18.3.27)
+      '@typescript-eslint/parser':
+        specifier: ^8.40.0
+        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
+      '@vitejs/plugin-react':
+        specifier: ^5.0.4
+        version: 5.1.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
+      daisyui:
+        specifier: ^5.1.29
+        version: 5.5.13
+      eslint:
+        specifier: ^9.34.0
+        version: 9.39.1(jiti@2.6.1)
+      eslint-plugin-react-hooks:
+        specifier: ^5.2.0
+        version: 5.2.0(eslint@9.39.1(jiti@2.6.1))
+      globals:
+        specifier: ^16.4.0
+        version: 16.5.0
+      typescript-eslint:
+        specifier: ^8.41.0
+        version: 8.49.0(eslint@9.39.1(jiti@2.6.1))(typescript@5.9.3)
+      vite:
+        specifier: ^7.1.9
+        version: 7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2)
+      vite-plugin-css-injected-by-js:
+        specifier: ^3.5.2
+        version: 3.5.2(vite@7.2.7(@types/node@24.10.3)(jiti@2.6.1)(lightningcss@1.30.2))
 
 packages:
 
