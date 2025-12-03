@@ -29,6 +29,7 @@ import {
   Repo,
   stringifyAutomergeUrl,
   WebSocketClientAdapter,
+  type AutomergeUrl,
   type UrlHeads,
 } from "@automerge/vanillajs";
 import { plugins } from "./tools";
@@ -125,10 +126,15 @@ const accountDocHandle = await getOrCreateLayoutDocHandle(repo);
 
 window.accountDocHandle = accountDocHandle;
 
+const tinyPatchworkSharedModuleSettingsUrl =
+  "automerge:VDzRcaH5113DeZSaLMAcbt724jr" as AutomergeUrl;
+
 const moduleWatcher = new ModuleWatcher(
-  accountDocHandle.doc().moduleSettingsUrl,
-  [],
   repo,
+  [
+    tinyPatchworkSharedModuleSettingsUrl,
+    accountDocHandle.doc().moduleSettingsUrl,
+  ],
   (name, mod) => {
     if (Array.isArray(mod.plugins)) {
       // TODO: maybe get rid of this check?

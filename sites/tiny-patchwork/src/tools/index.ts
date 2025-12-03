@@ -20,9 +20,6 @@ import { plugins as tldrawPlugins } from "@patchwork/tldraw";
 import "@patchwork/tldraw/style";
 
 // @ts-expect-error no types
-import { plugins as sideboardPlugins } from "@chee/patchwork-sideboard";
-import "@chee/patchwork-sideboard/styles.css";
-// @ts-expect-error no types
 import { plugins as spacerPlugins } from "@tiny-patchwork/spacer";
 // @ts-expect-error no types
 import { plugins as highlightChangesCheckboxPlugins } from "@tiny-patchwork/highlight-changes-checkbox";
@@ -62,7 +59,6 @@ export const plugins: Plugin<any>[] = [
   ...branchViewPlugins,
   ...historyViewPlugins,
   ...commentsViewPlugins,
-  ...sideboardPlugins,
   ...tldrawPlugins,
   ...contextViewPlugins,
   ...backLinkButtonPlugins,

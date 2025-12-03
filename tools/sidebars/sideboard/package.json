@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/index.js",
+  "pushwork": {
+    "url": "automerge:2wtzCEg7m9mQ16z7ftep6m5euoq5"
+  },
   "exports": {
     ".": {
       "import": "./dist/index.js",
