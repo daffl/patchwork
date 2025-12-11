@@ -5,9 +5,7 @@ import {
 } from "@typescript/vfs";
 import ts from "typescript";
 import { createWorker } from "@valtown/codemirror-ts/worker";
-import libs from "./libmap.json" with { type: "json" };
-
-const libmap = new Map(Object.entries(libs));
+import libmap from "./libmap/_map.ts";
 
 const compilerOptions = {
   target: ts.ScriptTarget.ESNext,
