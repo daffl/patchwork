@@ -1,4 +1,6 @@
-export const plugins = [
+import { Plugin } from "@patchwork/plugins";
+
+export const plugins: Plugin<any>[] = [
   {
     id: "folder",
     type: "patchwork:datatype",
