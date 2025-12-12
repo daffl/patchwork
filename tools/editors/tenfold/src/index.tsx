@@ -32,7 +32,7 @@ function addStyles(
 let styles: string;
 async function loadStyles() {
   if (styles) return styles;
-  const url = new URL("./tenfold.css", import.meta.url);
+  const url = new URL("./index.css", import.meta.url);
   styles = await (await fetch(url)).text();
   return styles;
 }

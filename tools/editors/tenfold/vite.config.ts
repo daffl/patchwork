@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [solid()],
   build: {
     minify: false,
-    sourcemap: true,
+    sourcemap: false,
     lib: {
       entry: {
         index: "src/index.tsx",
