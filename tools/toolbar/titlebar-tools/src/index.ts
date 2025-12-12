@@ -7,7 +7,7 @@ export const plugins: Plugin<any>[] = [
     id: "document-title",
     name: "Document Title",
     icon: "Heading",
-    supportedDataTypes: "*",
+    supportedDatatypes: "*",
     async load() {
       const { DocumentTitle } = await import("./DocumentTitle");
       return toolify(DocumentTitle);
@@ -19,7 +19,7 @@ export const plugins: Plugin<any>[] = [
     id: "add-doc-to-sidebar-button",
     name: "Add doc to sidebar button",
     icon: "Plus",
-    supportedDataTypes: "*",
+    supportedDatatypes: "*",
     async load() {
       const { AddDocToSidebarButton } = await import("./AddDocToSidebarButton");
       return toolify(AddDocToSidebarButton);
@@ -31,7 +31,7 @@ export const plugins: Plugin<any>[] = [
     id: "spacer",
     name: "Spacer",
     icon: "Spacer",
-    supportedDataTypes: "*",
+    supportedDatatypes: "*",
     async load() {
       const { renderSpacer } = await import("./Spacer.js");
       return renderSpacer;
@@ -43,7 +43,7 @@ export const plugins: Plugin<any>[] = [
     id: "back-link-button",
     name: "Back Link Button",
     icon: "ArrowLeft",
-    supportedDataTypes: "*",
+    supportedDatatypes: "*",
     async load() {
       const { BackLinkButton } = await import("./BackLinkButton");
       return toolify(BackLinkButton);
