@@ -1385,3 +1385,8 @@
   font-weight: 500;
   user-select: none;
 }
+
+.sideboard-contact-avatar {
+  height: 1rem;
+  width: 1rem;
+}

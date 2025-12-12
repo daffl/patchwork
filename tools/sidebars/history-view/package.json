@@ -4,7 +4,7 @@
   "private": true,
   "main": "./dist/index.js",
   "patchwork": {
-    "url": "automerge:3TVEgEeNNqXzHzNKKraHC4MFSAcT"
+    "url": "automerge:4RACFgXApK5kf3nDvwXTTaPK1qeP"
   },
   "scripts": {
     "dev": "vite build --watch",

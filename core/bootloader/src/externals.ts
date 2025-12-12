@@ -21,5 +21,10 @@ const externals = [
 
   // rip
   "solid-js",
+  "solid-js/web",
+  "solid-js/store",
+  "solid-js/html",
+  "solid-js/h",
+  "solid-js/jsx-runtime",
 ];
 export default externals;

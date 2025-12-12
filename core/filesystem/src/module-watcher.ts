@@ -63,7 +63,13 @@ export class ModuleWatcher {
     await Promise.all(
       modules.map(async (importName) => {
         this.setDocWatcher(importName);
-        await this.report(importName).catch(console.warn);
+        await this.report(importName).catch((error) => {
+          console.log(
+            new Error(`Failed to load module ${importName}: ${error}`, {
+              cause: error,
+            })
+          );
+        });
       })
     );
   }

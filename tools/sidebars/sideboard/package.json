@@ -5,7 +5,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "patchwork": {
-    "url": "automerge:2wtzCEg7m9mQ16z7ftep6m5euoq5"
+    "url": "automerge:2dW4a9h4smUhFZFCt5WeicSaSU6m"
   },
   "exports": {
     ".": {

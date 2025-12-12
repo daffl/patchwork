@@ -2,13 +2,13 @@
   "name": "@patchwork/account-picker",
   "type": "module",
   "private": true,
-  "main": "./dist/tool.js",
+  "main": "./dist/index.js",
   "exports": {
     ".": {
-      "import": "./dist/tool.js",
-      "source": "./src/tool.tsx"
+      "import": "./dist/index.js",
+      "source": "./src/index.tsx"
     },
-    "./style.css": "./dist/tool.css"
+    "./style.css": "./dist/index.css"
   },
   "scripts": {
     "build": "node esbuild/build.ts",
