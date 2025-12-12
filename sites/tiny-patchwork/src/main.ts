@@ -43,46 +43,48 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     AutomergeRepo: typeof import("@automerge/automerge-repo");
     repo: Repo;
-    getRepoChannel: () => MessagePort
+    getRepoChannel: () => MessagePort;
   }
 }
 
-const repo = new Repo({storage: new IndexedDBStorageAdapter()})
+const repo = new Repo({ storage: new IndexedDBStorageAdapter() });
 
 function createSharedWorker() {
-   return new SharedWorker(
-    new URL("./automerge-worker.ts", import.meta.url),
-    {
-      type: "module",
-      name: "automerge-repo-shared-worker",
-    }
-  )
+  return new SharedWorker(new URL("./automerge-worker.ts", import.meta.url), {
+    type: "module",
+    name: "automerge-repo-shared-worker",
+  });
 }
 
 function getRepoChannel() {
   try {
-    const worker = createSharedWorker()
-    return worker.port
+    const worker = createSharedWorker();
+    return worker.port;
   } catch (error) {
-    console.error(error)
-    console.error("Falling back to tab-only repo strategy")
-    const {port1, port2} = new MessageChannel()
-    repo.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(port1))
-    return port2
+    console.error(error);
+    console.error("Falling back to tab-only repo strategy");
+    const { port1, port2 } = new MessageChannel();
+    repo.networkSubsystem.addNetworkAdapter(
+      new MessageChannelNetworkAdapter(port1)
+    );
+    return port2;
   }
 }
 
-window.getRepoChannel = getRepoChannel
+window.getRepoChannel = getRepoChannel;
 
 try {
-  const sharedWorker = createSharedWorker()
-  repo.networkSubsystem.addNetworkAdapter(new MessageChannelNetworkAdapter(sharedWorker.port))
+  const sharedWorker = createSharedWorker();
+  repo.networkSubsystem.addNetworkAdapter(
+    new MessageChannelNetworkAdapter(sharedWorker.port)
+  );
 } catch (error) {
-  console.error(error)
-  console.error("Falling back to tab-only repo strategy")
-  repo.networkSubsystem.addNetworkAdapter(new WebSocketClientAdapter("wss://sync3.automerge.org"))
+  console.error(error);
+  console.error("Falling back to tab-only repo strategy");
+  repo.networkSubsystem.addNetworkAdapter(
+    new WebSocketClientAdapter("wss://sync3.automerge.org")
+  );
 }
-
 
 window.repo = repo;
 window.Automerge = Automerge;
@@ -129,7 +131,7 @@ window.accountDocHandle = accountDocHandle;
 const tinyPatchworkSharedModuleSettingsUrl =
   "automerge:VDzRcaH5113DeZSaLMAcbt724jr" as AutomergeUrl;
 
-const moduleWatcher = new ModuleWatcher(
+const _moduleWatcher = new ModuleWatcher(
   repo,
   [
     tinyPatchworkSharedModuleSettingsUrl,
@@ -145,7 +147,7 @@ const moduleWatcher = new ModuleWatcher(
   }
 );
 
-registerPatchworkViewElement({ moduleWatcher, repo });
+registerPatchworkViewElement({ repo });
 
 const rootElement = document.getElementById("root")!;
 
