@@ -1,10 +1,12 @@
 const declarations = import.meta.glob("./*.d.ts", {
-  eager: true,
+  eager: false,
   query: "raw",
 });
+
 export default new Map(
-  Object.entries(declarations).map(([key, value]) => [
-    key.slice(1),
-    (value as { default: string }).default,
-  ])
+  await Promise.all(
+    Object.entries(declarations).map(([key, value]) =>
+      value().then((v) => [key, (v as { default: string }).default] as const)
+    )
+  )
 );

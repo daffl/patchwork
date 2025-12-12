@@ -1,11 +1,9 @@
-import * as Comlink from "comlink";
-import {
-  createSystem,
-  createVirtualTypeScriptEnvironment,
-} from "@typescript/vfs";
-import ts from "typescript";
-import { createWorker } from "@valtown/codemirror-ts/worker";
-import libmap from "./libmap/_map.ts";
+const Comlink = await import("comlink");
+const { createSystem, createVirtualTypeScriptEnvironment } =
+  await import("@typescript/vfs");
+const ts = await import("typescript").then((m) => m.default);
+const { createWorker } = await import("@valtown/codemirror-ts/worker");
+const libmap = await import("./libmap/_map.ts").then((m) => m.default);
 
 const compilerOptions = {
   target: ts.ScriptTarget.ESNext,
