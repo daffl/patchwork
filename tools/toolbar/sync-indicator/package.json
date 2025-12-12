@@ -1,6 +1,9 @@
 {
   "name": "@tiny-patchwork/sync-indicator",
   "private": true,
+  "patchwork": {
+    "url": "automerge:E2H8tAN3FAihvK4SSmqkQrqGHLF"
+  },
   "version": "0.0.0",
   "type": "module",
   "main": "./dist/tool.js",
