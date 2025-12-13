@@ -16,7 +16,10 @@ import {
   type LoadedTool,
 } from "@inkandswitch/patchwork-plugins";
 
-import type { initializeAutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
+import {
+  docIdFromAutomergeUrl,
+  type initializeAutomergeRepoKeyhive,
+} from "@automerge/automerge-repo-keyhive";
 
 type AutomergeRepoKeyhive = Awaited<
   ReturnType<typeof initializeAutomergeRepoKeyhive>
@@ -75,6 +78,7 @@ export function registerPatchworkViewElement(
       #handle: DocHandle<HasPatchworkMetadata> | null = null;
       #tool: LoadedTool | null = null;
       #state: State = State.none;
+      #keyhiveRetrySetup = false;
 
       get docUrl() {
         return this.#docUrl;
@@ -166,7 +170,67 @@ export function registerPatchworkViewElement(
 
         this.#state = State.initializing;
 
-        this.#handle = await repo.find<HasPatchworkMetadata>(this.docUrl!);
+        // Check keyhive access to determine read/write permissions
+        // Access can be revoked, so we may have an outdated local copy
+        let accessLevel: "none" | "pull" | "write" = "none";
+        if (this.hive) {
+          let keyhiveDocId;
+          try {
+            keyhiveDocId = docIdFromAutomergeUrl(this.docUrl);
+          } catch {
+            // Not a keyhive-protected document
+            accessLevel = "write";
+          }
+
+          if (keyhiveDocId) {
+            const myId = this.hive.active.individual.id;
+            const userAccess = myId
+              ? await this.hive.accessForDoc(myId, keyhiveDocId)
+              : undefined;
+            const publicAccess = await this.hive.getPublicAccess(this.docUrl);
+
+            const userAccessStr = userAccess?.toString();
+            const publicAccessStr = publicAccess?.toString();
+
+            if (userAccessStr === "Write" || publicAccessStr === "Write") {
+              accessLevel = "write";
+            } else if (userAccessStr === "Pull" || publicAccessStr === "Pull") {
+              accessLevel = "pull";
+            }
+          }
+        } else {
+          // No keyhive protection
+          accessLevel = "write";
+        }
+
+        // TODO: Pass accessLevel to tool (e.g., so it can treat the doc as read-only)
+        console.debug(`[patchwork-view] Access level for ${this.docUrl}: ${accessLevel}`);
+
+        try {
+          this.#handle = await repo.find<HasPatchworkMetadata>(this.docUrl!);
+        } catch (e) {
+          if (e instanceof Error && e.message.includes("unavailable")) {
+            console.log(`[patchwork-view] Document unavailable, will retry on keyhive sync: ${this.docUrl}`);
+            this.#state = State.unable;
+
+            // Set up retry on keyhive sync
+            if (this.hive && !this.#keyhiveRetrySetup) {
+              this.#keyhiveRetrySetup = true;
+              const onKeyhiveSync = async () => {
+                if (this.#state === State.unable && this.docUrl) {
+                  console.log(`[patchwork-view] Retrying unavailable document: ${this.docUrl}`);
+                  const docId = this.docUrl.split(":")[1];
+                  delete (repo.handles as any)[docId];
+                  this.#state = State.none;
+                  this.#init();
+                }
+              };
+              (this.hive.networkAdapter as any).on("ingest-remote", onKeyhiveSync);
+            }
+            return;
+          }
+          throw e;
+        }
 
         // TODO: these are inlined and not separate functions
         // because we need to do some work getting types working well here.

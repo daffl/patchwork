@@ -34,6 +34,45 @@ import {
 import { plugins } from "./tools";
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
+import { initializeAutomergeRepoKeyhive, initKeyhiveWasm, setPanicHook } from "@automerge/automerge-repo-keyhive";
+
+initKeyhiveWasm();
+// setPanicHook();
+
+function createSharedWorker() {
+  return new SharedWorker(
+    new URL("./automerge-worker.ts", import.meta.url),
+    {
+      type: "module",
+      name: "automerge-repo-shared-worker",
+    }
+  )
+}
+
+let sharedWorker: SharedWorker | undefined;
+
+try {
+  sharedWorker = createSharedWorker()
+} catch (error) {
+  console.error(error)
+  console.error("Falling back to tab-only repo strategy")
+}
+
+const keyhiveStorage = new IndexedDBStorageAdapter("tiny-patchwork-keyhive");
+let keyhiveNetwork: AutomergeRepo.NetworkAdapter = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
+let onlyShareWithHardcodedServerPeerId = true;
+if (sharedWorker) {
+  keyhiveNetwork = new MessageChannelNetworkAdapter(sharedWorker.port);
+  onlyShareWithHardcodedServerPeerId = false;
+}
+const hive = await initializeAutomergeRepoKeyhive({
+  storage: keyhiveStorage,
+  peerIdSuffix: "tiny-patchwork" + Math.random().toString(36).slice(2),
+  networkAdapter: keyhiveNetwork,
+  automaticArchiveIngestion: true,
+  cacheHashes: true,
+  onlyShareWithHardcodedServerPeerId,
+});
 
 // todo maybe we should have a window.patchwork namespace for this?
 declare global {
@@ -42,18 +81,17 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     AutomergeRepo: typeof import("@automerge/automerge-repo");
     repo: Repo;
+    hive: typeof hive;
     getRepoChannel: () => MessagePort;
   }
 }
 
-const repo = new Repo({ storage: new IndexedDBStorageAdapter() });
-
-function createSharedWorker() {
-  return new SharedWorker(new URL("./automerge-worker.ts", import.meta.url), {
-    type: "module",
-    name: "automerge-repo-shared-worker",
-  });
-}
+const repo = new Repo({
+  storage: new IndexedDBStorageAdapter(),
+  network: [hive.networkAdapter],
+  peerId: hive.peerId,
+  idFactory: hive.idFactory,
+});
 
 function getRepoChannel() {
   try {
@@ -71,21 +109,8 @@ function getRepoChannel() {
 }
 
 window.getRepoChannel = getRepoChannel;
-
-try {
-  const sharedWorker = createSharedWorker();
-  repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(sharedWorker.port)
-  );
-} catch (error) {
-  console.error(error);
-  console.error("Falling back to tab-only repo strategy");
-  repo.networkSubsystem.addNetworkAdapter(
-    new WebSocketClientAdapter("wss://sync3.automerge.org")
-  );
-}
-
 window.repo = repo;
+window.hive = hive;
 window.Automerge = Automerge;
 window.AutomergeRepo = AutomergeRepo;
 
@@ -122,14 +147,13 @@ if (loadedPlugins.rejected) {
   console.warn("failed to load some plugins:", loadedPlugins.rejected);
 }
 
-const accountDocHandle = await getOrCreateLayoutDocHandle(repo);
+const accountDocHandle = await getOrCreateLayoutDocHandle(repo, hive);
 
 window.accountDocHandle = accountDocHandle;
 
 const _moduleWatcher = new ModuleWatcher(
   repo,
   [
-
     accountDocHandle.doc().moduleSettingsUrl,
   ],
   (name, mod) => {
@@ -142,7 +166,7 @@ const _moduleWatcher = new ModuleWatcher(
   }
 );
 
-registerPatchworkViewElement({ repo });
+registerPatchworkViewElement({ repo, hive });
 
 const rootElement = document.getElementById("root")!;
 

@@ -17,7 +17,7 @@ import * as AutomergeRepo from "@automerge/automerge-repo";
 import bootstrap from "@inkandswitch/patchwork-bootloader";
 
 initKeyhiveWasm()
-setPanicHook()
+// setPanicHook()
 
 const storage = new IndexedDBStorageAdapter("hive");
 const network = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
