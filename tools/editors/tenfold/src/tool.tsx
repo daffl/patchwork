@@ -33,8 +33,8 @@ function createCode(code: string) {
   return fn;
 }
 
-function makeName(idx: number) {
-  return (idx + "").padStart(2, "0") + ".js";
+function makeName(idx: number, suffix = "js") {
+  return (idx + "").padStart(2, "0") + "." + suffix;
 }
 
 type TextFile = { content: string };
@@ -183,7 +183,7 @@ export default function TenfoldExperience(props: {
         patchFolderHandles[patchIndex] = patchFolderHandle()!;
         const codeUrl = () =>
           patchFolder()?.docs.find(
-            (doc) => doc.name == makeName(tenfold.states[patchIndex].p)
+            (doc) => doc.name == makeName(tenfold.states[patchIndex].p, "as")
           )?.url;
         const [codeDoc, codeDocHandle] = useDocument<TextFile>(
           codeUrl,
@@ -278,7 +278,7 @@ export default function TenfoldExperience(props: {
     const idx = editing();
     const hdl = patchFolderHandles[idx];
     const len = patchCounts[idx];
-    const name = (len + "").padStart(2, "0") + ".js";
+    const name = (len + "").padStart(2, "0") + ".as";
 
     const newDoc = await props.element.repo.create2({
       "@patchwork": { type: "file" },
