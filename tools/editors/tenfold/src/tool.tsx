@@ -5,7 +5,6 @@ import {
   makeDocumentProjection,
   useDocument,
 } from "@automerge/automerge-repo-solid-primitives";
-import { CodeMirror } from "@grjte/codemirror-base/component";
 import createTenfold, { type CreateTenfoldOptions } from "./tenfold/tenfold.ts";
 import { createMutable, createStore, produce } from "solid-js/store";
 import {
@@ -15,49 +14,13 @@ import {
   on,
   onCleanup,
   onMount,
-  Show,
   Suspense,
 } from "solid-js";
 import font from "./font.txt?raw";
-import { javascript } from "@codemirror/lang-javascript";
-import { noirTheme } from "./codemirror/theme.ts";
-import {
-  defaultKeymap,
-  indentWithTab,
-  history,
-  historyKeymap,
-} from "@codemirror/commands";
-import { drawSelection, EditorView, keymap } from "@codemirror/view";
-import { type WorkerShape } from "@valtown/codemirror-ts/worker";
-import * as Comlink from "comlink";
-import {
-  tsFacet,
-  tsAutocomplete,
-  tsGoto,
-  tsHover,
-  tsLinterWorker,
-  tsSync,
-  tsTwoslash,
-} from "@valtown/codemirror-ts";
-import {
-  autocompletion,
-  completionKeymap,
-  completionStatus,
-} from "@codemirror/autocomplete";
-import { vim } from "@replit/codemirror-vim";
-import { bracketMatching, indentOnInput } from "@codemirror/language";
-import { Compartment, EditorState } from "@codemirror/state";
-import { search, searchKeymap } from "@codemirror/search";
 import { addLoopBudgetInstrumentation } from "./instrumenter.ts";
 import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 import { makePersisted } from "@solid-primitives/storage";
-
-const innerWorker = new Worker(
-  new URL("./codemirror/worker.ts", import.meta.url),
-  { type: "module" }
-);
-const worker = Comlink.wrap<WorkerShape>(innerWorker);
-await worker.initialize();
+import { TenfoldTextEditor } from "./codemirror/editor.tsx";
 
 function createCode(code: string) {
   const instrumented = addLoopBudgetInstrumentation(code);
@@ -101,7 +64,12 @@ export default function TenfoldExperience(props: {
     props.element
   );
 
-  const folders = mapArray(
+  const [patchesFolder] = useDocument<FolderDoc>(
+    () => tenfolder()?.docs.find((doc) => doc.name == "patches")?.url,
+    props.element
+  );
+
+  const patchesFolders = mapArray(
     () =>
       lettersFolder()?.docs.toSorted((a, b) =>
         // compare in canadian
@@ -110,28 +78,45 @@ export default function TenfoldExperience(props: {
     (l) => l.name
   );
 
-  const word = mapArray(folders, (name) => name[1]);
+  const lettersFolders = mapArray(
+    () =>
+      lettersFolder()?.docs.toSorted((a, b) =>
+        // compare in canadian
+        a.name.localeCompare(b.name, "en-CA")
+      ),
+    (l) => l.name
+  );
 
-  const counts = createMutable<number[]>([]);
+  const word = mapArray(lettersFolders, (name) => name[1]);
+
+  const letterCounts = createMutable<number[]>([]);
   const letterFolderHandles = createMutable<DocHandle<FolderDoc>[]>([]);
-  const codeHandles = createMutable<DocHandle<TextFile>[]>([]);
+  const letterCodeHandles = createMutable<DocHandle<TextFile>[]>([]);
+
+  const [letterFns, updateLetterFns] = createStore<
+    CreateTenfoldOptions["letters"]
+  >(Array.from(Array(9)));
+
+  function setLetter(idx: number, code: ReturnType<typeof createCode>) {
+    updateLetterFns(produce((letters) => (letters[idx] = code)));
+  }
 
   createEffect(() => {
-    for (const [i, folderName] of Object.entries(folders())) {
+    for (const [i, folderName] of Object.entries(lettersFolders())) {
       const letterIndex = +i;
       createEffect(() => {
-        delete codeHandles[letterIndex];
+        delete letterCodeHandles[letterIndex];
         const letterUrl = lettersFolder()?.docs.find(
           (doc) => doc.name == folderName
         )?.url;
-        const [letterFolder, letterFolderHandle] = useDocument<FolderDoc>(
+        const [letterFolder, patchFolderHandle] = useDocument<FolderDoc>(
           letterUrl,
           props.element
         );
-        counts[letterIndex] =
+        letterCounts[letterIndex] =
           letterFolder()?.docs.filter((doc) => doc.name.endsWith(".js"))
             .length ?? -1;
-        letterFolderHandles[letterIndex] = letterFolderHandle()!;
+        letterFolderHandles[letterIndex] = patchFolderHandle()!;
         const codeUrl = () =>
           letterFolder()?.docs.find(
             (doc) => doc.name == makeName(tenfold.states[letterIndex].i)
@@ -140,7 +125,7 @@ export default function TenfoldExperience(props: {
           codeUrl,
           props.element
         );
-        codeHandles[letterIndex] = codeDocHandle()!;
+        letterCodeHandles[letterIndex] = codeDocHandle()!;
         createEffect((prev: string | undefined) => {
           const content = codeDoc()?.content;
           if (content == undefined) {
@@ -153,7 +138,7 @@ export default function TenfoldExperience(props: {
               setLetter(+letterIndex, createCode(content));
             } catch (cause) {
               console.error(
-                `error in ${folders()[+letterIndex].slice(1)?.toUpperCase()}${(tenfold.states[+letterIndex].i + "").padStart(2, "0")}`,
+                `error in ${lettersFolders()[+letterIndex].slice(1)?.toUpperCase()}${(tenfold.states[+letterIndex].i + "").padStart(2, "0")}`,
                 cause
               );
               updateLetterFns(
@@ -175,23 +160,54 @@ export default function TenfoldExperience(props: {
     }
   });
 
+  const patchCounts = createMutable<number[]>([]);
+  const patchFolderHandles = createMutable<DocHandle<FolderDoc>[]>([]);
+  const patchCodeHandles = createMutable<DocHandle<TextFile>[]>([]);
+  const patchCodes = createMutable<string[]>([]);
+
+  createEffect(() => {
+    for (const [i, folderName] of Object.entries(patchesFolders())) {
+      const patchIndex = +i;
+      createEffect(() => {
+        delete patchCodeHandles[patchIndex];
+        const patchUrl = patchesFolder()?.docs.find(
+          (doc) => doc.name == folderName
+        )?.url;
+        const [patchFolder, patchFolderHandle] = useDocument<FolderDoc>(
+          patchUrl,
+          props.element
+        );
+        patchCounts[patchIndex] =
+          patchFolder()?.docs.filter((doc) => doc.name.endsWith(".as"))
+            .length ?? -1;
+        patchFolderHandles[patchIndex] = patchFolderHandle()!;
+        const codeUrl = () =>
+          patchFolder()?.docs.find(
+            (doc) => doc.name == makeName(tenfold.states[patchIndex].p)
+          )?.url;
+        const [codeDoc, codeDocHandle] = useDocument<TextFile>(
+          codeUrl,
+          props.element
+        );
+        patchCodeHandles[patchIndex] = codeDocHandle()!;
+        patchCodes[patchIndex] = codeDoc()?.content || "";
+      });
+    }
+  });
+
   const [editing, setEditing] = makePersisted(createSignal<number>(0), {
     name: `${props.handle.url}#editing`,
   });
   const [canvas, setCanvas] = createSignal<HTMLCanvasElement>();
 
-  const [letterFns, updateLetterFns] = createStore<
-    CreateTenfoldOptions["letters"]
-  >(Array.from(Array(9)));
-
-  function setLetter(idx: number, code: ReturnType<typeof createCode>) {
-    updateLetterFns(produce((letters) => (letters[idx] = code)));
-  }
-
   const tenfoldOptions = {
     letters: letterFns,
+    patches: patchCodes,
     get letterCounts() {
-      return counts;
+      return letterCounts;
+    },
+    get patchCounts() {
+      return patchCounts;
     },
     get currentlyEditingIndex() {
       return editing();
@@ -226,15 +242,16 @@ export default function TenfoldExperience(props: {
     });
   });
 
-  const editingHandle = () => codeHandles[editing()];
+  const letterEditingHandle = () => letterCodeHandles[editing()];
+  const patchEditingHandle = () => patchCodeHandles[editing()];
 
-  const typescriptPath = () =>
-    `/letters/${folders()[editing()]}/${tenfold.states[editing()].i}.js`;
+  const letterTypescriptPath = () =>
+    `/letters/${lettersFolders()[editing()]}/${tenfold.states[editing()].i}.js`;
 
-  async function fork() {
+  async function forkLetter() {
     const idx = editing();
     const hdl = letterFolderHandles[idx];
-    const len = counts[idx];
+    const len = letterCounts[idx];
     const name = (len + "").padStart(2, "0") + ".js";
 
     const newDoc = await props.element.repo.create2({
@@ -242,7 +259,7 @@ export default function TenfoldExperience(props: {
       mimeType: "application/javascript",
       extension: "js",
       metadata: { permissions: 420 },
-      content: codeHandles[idx].doc().content ?? "",
+      content: letterCodeHandles[idx].doc().content ?? "",
       name,
     });
 
@@ -257,20 +274,31 @@ export default function TenfoldExperience(props: {
     props.handle.change((doc) => (doc.states[idx].i = len));
   }
 
-  const [withVim, setWithVim] = createSignal(false);
+  async function forkPatch() {
+    const idx = editing();
+    const hdl = patchFolderHandles[idx];
+    const len = patchCounts[idx];
+    const name = (len + "").padStart(2, "0") + ".js";
 
-  const historyCompartment = new Compartment();
+    const newDoc = await props.element.repo.create2({
+      "@patchwork": { type: "file" },
+      mimeType: "text/plain",
+      extension: "as",
+      metadata: { permissions: 420 },
+      content: patchCodeHandles[idx].doc().content ?? "",
+      name,
+    });
 
-  const tsFacetCompartment = new Compartment();
+    hdl.change((folder) => {
+      folder.docs.push({
+        type: "file",
+        url: newDoc.url,
+        name,
+      });
+    });
 
-  createEffect(() => {
-    tsFacetCompartment.reconfigure(
-      tsFacet.of({
-        worker,
-        path: typescriptPath(),
-      })
-    );
-  });
+    props.handle.change((doc) => (doc.states[idx].i = len));
+  }
 
   createEffect(() => {
     if (isNaN(tenfold.states[editing()].i)) {
@@ -280,102 +308,28 @@ export default function TenfoldExperience(props: {
     }
   });
 
+  createEffect(
+    () =>
+      isNaN(tenfold.states[editing()].p) &&
+      props.handle.change((t) => (t.states[editing()].p = 0))
+  );
+
   return (
     <Suspense>
       <article class="tenfold" ref={setCanvas}>
         <canvas />
         <aside>
           <div>
-            <button onClick={() => fork()}>F</button>
-            <Show when={editingHandle()}>
-              <CodeMirror
-                handle={editingHandle()}
-                path={["content"]}
-                withView={(view: EditorView) => {
-                  createEffect(
-                    on(typescriptPath, () => {
-                      view.dispatch({
-                        effects: historyCompartment.reconfigure([]),
-                      });
-                      setTimeout(() => {
-                        view.dispatch({
-                          effects: historyCompartment.reconfigure(history()),
-                        });
-                      }, 1000);
-                    })
-                  );
-                }}
-                extensions={[
-                  drawSelection(),
-                  withVim() ? vim({ status: true }) : [],
-                  EditorState.allowMultipleSelections.of(true),
-                  EditorView.clickAddsSelectionRange.of(
-                    (event) => event.altKey
-                  ),
-                  keymap.of([
-                    indentWithTab,
-                    {
-                      preventDefault: true,
-                      mac: "m-s",
-                      key: "c-s",
-                      run() {
-                        return true;
-                      },
-                    },
-                    {
-                      preventDefault: true,
-                      key: "m-c-v",
-                      run() {
-                        setWithVim((prev) => !prev);
-                        return true;
-                      },
-                    },
-                    ...defaultKeymap,
-                    ...historyKeymap,
-                    ...completionKeymap,
-                    ...searchKeymap,
-                  ]),
-                  bracketMatching({}),
-                  historyCompartment.of([history()]),
-                  javascript(),
-                  noirTheme,
-                  tsFacetCompartment.of(
-                    tsFacet.of({ worker, path: typescriptPath() })
-                  ),
-                  autocompletion({
-                    override: [tsAutocomplete()],
-                    closeOnBlur: false,
-                  }),
-                  tsSync(),
-                  tsGoto(),
-                  tsHover(),
-                  tsTwoslash(),
-                  tsLinterWorker(),
-                  indentOnInput(),
-                  search({ caseSensitive: false, regexp: true }),
-                  EditorView.lineWrapping,
-                  EditorState.transactionFilter.of((tr) => {
-                    const start = completionStatus(tr.startState);
-                    const after = completionStatus(tr.state);
-
-                    if (
-                      !tr.reconfigured &&
-                      tr.changes.empty &&
-                      !tr.effects.length &&
-                      start == "active" &&
-                      !after &&
-                      !tr.scrollIntoView &&
-                      tr.startState.selection == tr.newSelection &&
-                      tr.selection == tr.startState.selection
-                    ) {
-                      return [];
-                    }
-
-                    return tr;
-                  }),
-                ]}
-              />
-            </Show>
+            <button onClick={() => forkPatch()}>F</button>
+            <TenfoldTextEditor handle={patchEditingHandle()} lang="msynth" />
+          </div>
+          <div>
+            <button onClick={() => forkLetter()}>F</button>
+            <TenfoldTextEditor
+              handle={letterEditingHandle()}
+              typescriptPath={letterTypescriptPath()}
+              lang="javascript"
+            />
           </div>
         </aside>
       </article>

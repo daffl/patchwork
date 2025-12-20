@@ -2,7 +2,9 @@
 
 export interface CreateTenfoldOptions {
   font: string;
+  // todo why are these counts here instead of letters.length?
   letterCounts: number[];
+  patchCounts: number[];
   letters: ((
     ctx: any,
     params: {
@@ -14,6 +16,7 @@ export interface CreateTenfoldOptions {
       s: any;
     }
   ) => void)[];
+  patches: string[];
   states: import("../index.tsx").TenfoldState[];
   currentlyEditingIndex: number | undefined | null;
   container: HTMLElement;
@@ -45,8 +48,7 @@ export default function createTenfold(opts: CreateTenfoldOptions) {
   let t = 0;
   const timers: Averager[] = [];
 
-  
-  let PRINT = false // This will be enabled when we click the "Test Print" button
+  let PRINT = false; // This will be enabled when we click the "Test Print" button
   // TODO: also need to bump the line thickness to 4x (because we're printing at roughly 4x scale)
 
   // HELPFUL HELPERS
@@ -611,7 +613,7 @@ export default function createTenfold(opts: CreateTenfoldOptions) {
           api.line(x + 32 * scaleFix, y + 0);
           api.line(x + 26 * scaleFix, y + charHeight / 2);
           ctx.stroke();
-  
+
           // edit & fork
           ctx.beginPath();
           api.circle(cssW - 6 * scaleFix, y, 6 * scaleFix);

@@ -39,9 +39,12 @@ async function loadStyles() {
 export interface TenfoldState {
   /** letter index */
   i: number;
+  /** patch index */
+  p: number;
   /** waffle x */
   q: number;
   /** waffle y */
+
   r: number;
   /** kaoss x */
   x: number;
@@ -72,6 +75,7 @@ export const plugins = [
           for (let i = 0; i < 9; i++) {
             let s = (states[i] = {} as TenfoldState);
             s.i = 0;
+            s.p = 0;
             s.q = i / 4 - 1;
             s.r = (Math.random() - 0.5) / 5;
             s.x = 0;
