@@ -31,10 +31,9 @@ import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { Compartment, EditorState } from "@codemirror/state";
 import { search, searchKeymap } from "@codemirror/search";
 
-const innerWorker = new Worker(
-  new URL("./codemirror/worker.ts", import.meta.url),
-  { type: "module" }
-);
+const innerWorker = new Worker(new URL("./worker.ts", import.meta.url), {
+  type: "module",
+});
 const worker = Comlink.wrap<WorkerShape>(innerWorker);
 await worker.initialize();
 
