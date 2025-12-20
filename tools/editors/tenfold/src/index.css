@@ -24,7 +24,7 @@
     padding-left: 0;
     height: 100%;
     > div {
-      height: 100%;
+      height: 50%;
       width: 80ex;
       font-size: 18px;
     }
