@@ -50,6 +50,10 @@ export interface PatchworkViewElement extends HTMLElement {
   toolId?: string;
 }
 
+// Keep track of docs being retried to prevent multiple patchwork-view instances
+// from retrying the same document
+const retryingDocs = new Set<string>();
+
 export function registerPatchworkViewElement(
   params: RegisterPatchworkViewElementParams
 ) {
@@ -58,7 +62,7 @@ export function registerPatchworkViewElement(
   const repo = params.repo;
 
   if (customElements.get(name)) {
-    console.error(`can't redefine a custom element. defining "${name}"`);
+    console.error(`[patchwork-view] can't redefine custom element "${name}". It already exists`);
     return;
   }
 
@@ -79,6 +83,8 @@ export function registerPatchworkViewElement(
       #tool: LoadedTool | null = null;
       #state: State = State.none;
       #keyhiveRetrySetup = false;
+      #handlingKeyhiveSync = false;
+      #pendingKeyhiveSync = false;
 
       get docUrl() {
         return this.#docUrl;
@@ -172,61 +178,49 @@ export function registerPatchworkViewElement(
 
         // Check keyhive access to determine read/write permissions
         // Access can be revoked, so we may have an outdated local copy
-        let accessLevel: "none" | "pull" | "write" = "none";
+        let accessLevel: "None" | "Pull" | "Read" | "Write" | "Admin"  = "None";
+
         if (this.hive) {
           let keyhiveDocId;
           try {
             keyhiveDocId = docIdFromAutomergeUrl(this.docUrl);
           } catch {
             // Not a keyhive-protected document
-            accessLevel = "write";
+            accessLevel = "Write";
           }
 
           if (keyhiveDocId) {
-            const myId = this.hive.active.individual.id;
-            const userAccess = myId
-              ? await this.hive.accessForDoc(myId, keyhiveDocId)
-              : undefined;
-            const publicAccess = await this.hive.getPublicAccess(this.docUrl);
-
-            const userAccessStr = userAccess?.toString();
-            const publicAccessStr = publicAccess?.toString();
-
-            if (userAccessStr === "Write" || publicAccessStr === "Write") {
-              accessLevel = "write";
-            } else if (userAccessStr === "Pull" || publicAccessStr === "Pull") {
-              accessLevel = "pull";
-            }
+            const bestAccess = await this.hive.bestAccessForDoc(this.hive.active.individual.id, this.docUrl);
+            accessLevel = bestAccess ? bestAccess.toString() : "None";
           }
         } else {
           // No keyhive protection
-          accessLevel = "write";
+          accessLevel = "Write";
         }
 
         // TODO: Pass accessLevel to tool (e.g., so it can treat the doc as read-only)
         console.debug(`[patchwork-view] Access level for ${this.docUrl}: ${accessLevel}`);
 
+        // Set up keyhive sync listener
+        if (this.hive && !this.#keyhiveRetrySetup) {
+          this.#keyhiveRetrySetup = true;
+          const onKeyhiveSync = () => this.#handleKeyhiveSync();
+          (this.hive.networkAdapter as any).on("ingest-remote", onKeyhiveSync);
+          this.#teardowns.add(() => {
+            (this.hive!.networkAdapter as any).off("ingest-remote", onKeyhiveSync);
+          });
+        }
+
+        if (accessLevel === "None") {
+          this.#state = State.unable;
+          return;
+        }
+
         try {
           this.#handle = await repo.find<HasPatchworkMetadata>(this.docUrl!);
         } catch (e) {
           if (e instanceof Error && e.message.includes("unavailable")) {
-            console.log(`[patchwork-view] Document unavailable, will retry on keyhive sync: ${this.docUrl}`);
             this.#state = State.unable;
-
-            // Set up retry on keyhive sync
-            if (this.hive && !this.#keyhiveRetrySetup) {
-              this.#keyhiveRetrySetup = true;
-              const onKeyhiveSync = async () => {
-                if (this.#state === State.unable && this.docUrl) {
-                  console.log(`[patchwork-view] Retrying unavailable document: ${this.docUrl}`);
-                  const docId = this.docUrl.split(":")[1];
-                  delete (repo.handles as any)[docId];
-                  this.#state = State.none;
-                  this.#init();
-                }
-              };
-              (this.hive.networkAdapter as any).on("ingest-remote", onKeyhiveSync);
-            }
             return;
           }
           throw e;
@@ -303,10 +297,102 @@ export function registerPatchworkViewElement(
         }
 
         this.#teardowns.clear();
+        this.#keyhiveRetrySetup = false;
         this.#handle = null;
         this.#tool = null;
         this.textContent = "";
         this.#state = State.none;
+      }
+
+      // TODO: We call repo.delete because the doc handle can get stuck
+      // in unavailable state. This is an automerge-repo bug.
+      async #clearDocCache() {
+        if (!this.docUrl) return;
+
+        // Prevent multiple instances from deleting simultaneously
+        const alreadyClearing = retryingDocs.has(this.docUrl);
+        if (!alreadyClearing) {
+          retryingDocs.add(this.docUrl);
+          try {
+            const documentId = this.docUrl.replace("automerge:", "");
+            const handle = (repo.handles as any)[documentId];
+            if (handle && handle.state !== "deleted") {
+              repo.delete(this.docUrl);
+            }
+          } catch {
+            // Ignore delete errors
+          }
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 300));
+
+        if (!alreadyClearing) {
+          retryingDocs.delete(this.docUrl);
+        }
+      }
+
+      // Handle keyhive sync events
+      async #handleKeyhiveSync() {
+        if (!this.docUrl || !this.hive) return;
+
+        // If already handling, mark as pending so we check again after current completes
+        if (this.#handlingKeyhiveSync) {
+          this.#pendingKeyhiveSync = true;
+          return;
+        }
+        this.#handlingKeyhiveSync = true;
+        this.#pendingKeyhiveSync = false;
+
+        try {
+          // Check current access level
+          let hasAccess = false;
+          let accessCheckSucceeded = false;
+          try {
+            const keyhiveDocId = docIdFromAutomergeUrl(this.docUrl);
+            if (keyhiveDocId) {
+              const bestAccess = await this.hive.bestAccessForDoc(
+                this.hive.active.individual.id,
+                this.docUrl
+              );
+              // TODO: Check for more fine-grained access once we support more
+              // fine-grained delegation (instead of just "Private" vs. "Public Write").
+              // The doc should not be rendered if access is Pull and should be
+              // read-only if it's Read.
+              hasAccess = !!bestAccess;
+              accessCheckSucceeded = true;
+            } else {
+              // Not keyhive-protected
+              return;
+            }
+          } catch {
+            // Not keyhive-protected or error
+            return;
+          }
+
+          const isDisplayed = this.#state === State.rendered || this.#state === State.fallback;
+          const isUnable = this.#state === State.unable;
+
+          console.debug(`[patchwork-view] Keyhive sync for ${this.docUrl}: hasAccess=${hasAccess}, state=${this.#state}`);
+
+          if (hasAccess && isUnable) {
+            // Access was granted. Re-initialize.
+            console.debug(`[patchwork-view] Access was granted for ${this.docUrl}. Re-initializing`);
+            await this.#clearDocCache();
+            this.#state = State.none;
+            await this.#init();
+          } else if (!hasAccess && isDisplayed && accessCheckSucceeded) {
+            // Access was revoked.
+            console.debug(`[patchwork-view] Access was revoked for ${this.docUrl}. Tearing down`);
+            await this.#clearDocCache();
+            await this.#teardown();
+            await this.#init();
+          }
+        } finally {
+          this.#handlingKeyhiveSync = false;
+          if (this.#pendingKeyhiveSync) {
+            this.#handleKeyhiveSync();
+          }
+        }
       }
 
       #queueRender() {

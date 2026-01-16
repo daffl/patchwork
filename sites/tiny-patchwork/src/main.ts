@@ -54,7 +54,7 @@ let sharedWorker: SharedWorker | undefined;
 try {
   sharedWorker = createSharedWorker()
 } catch (error) {
-  console.error(error)
+  console.error("[main.ts] SharedWorker creation failed:", error)
   console.error("Falling back to tab-only repo strategy")
 }
 
