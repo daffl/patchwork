@@ -662,6 +662,15 @@ importers:
       '@keyhive/keyhive':
         specifier: 'catalog:'
         version: 0.0.0-alpha.54
+      '@maciek/codemirror-presence':
+        specifier: workspace:^
+        version: link:../../tools/codemirror/codemirror-presence
+      '@orion/commands':
+        specifier: workspace:^
+        version: link:../../tools/tiny-patchwork/commands
+      '@orion/markwhen':
+        specifier: workspace:^
+        version: link:../../tools/editors/orionmark
       '@patchwork/account-picker':
         specifier: workspace:^
         version: link:../../tools/account-picker
