@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "esbuild": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "@inkandswitch/patchwork-bootloader": "workspace:^"
   }
 }
