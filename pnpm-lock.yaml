@@ -21,6 +21,12 @@ catalogs:
     '@automerge/vanillajs':
       specifier: 2.5.2-alpha.0
       version: 2.5.2-alpha.0
+    '@codemirror/state':
+      specifier: ^6.5.2
+      version: 6.5.2
+    '@codemirror/view':
+      specifier: ^6.38.4
+      version: 6.38.8
     '@keyhive/keyhive':
       specifier: 0.0.0-alpha.54
       version: 0.0.0-alpha.54
@@ -30,6 +36,12 @@ catalogs:
     '@types/react-dom':
       specifier: ^18.3.7
       version: 18.3.7
+    esbuild:
+      specifier: ^0.25.12
+      version: 0.25.12
+    typescript:
+      specifier: ~5.9.3
+      version: 5.9.3
 
 overrides:
   '@automerge/automerge': 3.2.1
@@ -827,10 +839,10 @@ importers:
         specifier: ^2.4.0
         version: 2.4.0(@automerge/automerge@3.2.1)(solid-js@1.9.9)
       '@codemirror/state':
-        specifier: ^6.5.2
+        specifier: 'catalog:'
         version: 6.5.2
       '@codemirror/view':
-        specifier: ^6.38.4
+        specifier: 'catalog:'
         version: 6.38.8
       '@inkandswitch/annotations':
         specifier: workspace:^
@@ -897,8 +909,8 @@ importers:
         specifier: ^1.9.9
         version: 1.9.9(@babel/core@7.28.4)(solid-js@1.9.9)
       esbuild:
-        specifier: ^0.23.1
-        version: 0.23.1
+        specifier: 'catalog:'
+        version: 0.25.12
       eslint:
         specifier: ^9.36.0
         version: 9.38.0(jiti@2.6.1)
@@ -906,7 +918,7 @@ importers:
         specifier: ^16.4.0
         version: 16.4.0
       typescript:
-        specifier: ~5.9.3
+        specifier: 'catalog:'
         version: 5.9.3
       typescript-eslint:
         specifier: ^8.45.0
@@ -1030,6 +1042,25 @@ importers:
       typescript-eslint:
         specifier: ^8.45.0
         version: 8.46.2(eslint@9.38.0(jiti@2.6.1))(typescript@5.9.3)
+
+  tools/codemirror/codemirror-presence:
+    dependencies:
+      '@automerge/automerge-repo':
+        specifier: 2.5.2-alpha.0
+        version: 2.5.2-alpha.0
+      '@codemirror/state':
+        specifier: 'catalog:'
+        version: 6.5.2
+      '@codemirror/view':
+        specifier: 'catalog:'
+        version: 6.38.8
+    devDependencies:
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.25.12
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   tools/contact:
     dependencies:

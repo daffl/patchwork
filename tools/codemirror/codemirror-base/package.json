@@ -26,8 +26,8 @@
   "dependencies": {
     "@automerge/automerge-codemirror": "^0.2.0",
     "@automerge/automerge-repo-solid-primitives": "^2.4.0",
-    "@codemirror/state": "^6.5.2",
-    "@codemirror/view": "^6.38.4",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
     "@inkandswitch/patchwork-bootloader": "workspace:^",
     "@inkandswitch/patchwork-filesystem": "workspace:^",
     "@inkandswitch/patchwork-plugins": "workspace:^",
@@ -51,10 +51,10 @@
     "@node-types/node": "npm:@types/node@^24.9.1",
     "@types/babel__core": "^7.20.5",
     "babel-preset-solid": "^1.9.9",
-    "esbuild": "^0.23.1",
+    "esbuild": "catalog:",
     "eslint": "^9.36.0",
     "globals": "^16.4.0",
-    "typescript": "~5.9.3",
+    "typescript": "catalog:",
     "typescript-eslint": "^8.45.0"
   }
 }
