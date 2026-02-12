@@ -29,7 +29,7 @@ function activate(toolElement: PatchworkViewElement): () => void {
   // 3. Apply the pull-apart CSS transforms (two-phase)
   const cleanupPullApart = applyPullApart(views, originals);
 
-  // 4. Create the overlay container
+  // 5. Create the overlay container
   const overlay = document.createElement("div");
   overlay.id = "breadboard-overlay";
   overlay.style.cssText =
@@ -41,9 +41,15 @@ function activate(toolElement: PatchworkViewElement): () => void {
     cancelAnimationFrame(labelRafId);
     labelRafId = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        // Clean up previous draw timer
+        const prevTimer = (overlay as any).__breadboardDrawTimer;
+        if (prevTimer) clearTimeout(prevTimer);
         overlay.innerHTML = "";
-        renderLabels(overlay, configMap, (slotInfo) =>
-          createEditControls(slotInfo, onSlotChange)
+        renderLabels(
+          overlay,
+          configMap,
+          (slotInfo) => createEditControls(slotInfo, onSlotChange),
+          onSlotChange
         );
       });
     });
