@@ -4,7 +4,7 @@ import type {
   OnSlotChange,
   PlacedCard,
 } from "./types.js";
-import { createViewCard } from "./cards.js";
+import { createViewCard, clearDocUrlRegistry } from "./cards.js";
 import { createSvgOverlay, drawConnections } from "./connections.js";
 import {
   viewKey,
@@ -28,6 +28,9 @@ export function renderCards(
   configMap: EnrichedConfigMap | null,
   onSlotChange: OnSlotChange | null
 ): void {
+  // Clear hover highlight registry from previous render
+  clearDocUrlRegistry();
+
   // SVG for connection lines
   const svg = createSvgOverlay();
   overlay.appendChild(svg);

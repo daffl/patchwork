@@ -18,6 +18,7 @@ const CARD_BASE = `
   box-shadow: 0 2px 12px rgba(0,0,0,0.3);
   cursor: grab;
   user-select: none;
+  transition: border-color 0.15s;
 `;
 
 const INPUT_STYLE = `
@@ -28,6 +29,47 @@ const INPUT_STYLE = `
 `;
 
 // ============================================================================
+// Doc-URL hover highlighting
+// ============================================================================
+
+/**
+ * Registry of all doc-url elements by URL value.
+ * When hovering one, all others with the same URL get highlighted.
+ */
+const docUrlRegistry = new Map<string, Set<HTMLElement>>();
+
+function registerDocUrlElement(url: string, card: HTMLElement): void {
+  if (!url) return;
+  let set = docUrlRegistry.get(url);
+  if (!set) {
+    set = new Set();
+    docUrlRegistry.set(url, set);
+  }
+  set.add(card);
+}
+
+function highlightMatchingDocUrls(url: string): void {
+  const set = docUrlRegistry.get(url);
+  if (!set) return;
+  for (const card of set) {
+    card.style.borderColor = "rgba(122, 154, 106, 0.7)";
+  }
+}
+
+function unhighlightMatchingDocUrls(url: string): void {
+  const set = docUrlRegistry.get(url);
+  if (!set) return;
+  for (const card of set) {
+    card.style.borderColor = "rgba(120, 140, 255, 0.25)";
+  }
+}
+
+/** Clear the doc-url registry (call between renders) */
+export function clearDocUrlRegistry(): void {
+  docUrlRegistry.clear();
+}
+
+// ============================================================================
 // Editable field
 // ============================================================================
 
@@ -35,7 +77,9 @@ function createEditableField(
   label: string,
   value: string,
   color: string,
-  onCommit: (newValue: string) => void
+  onCommit: (newValue: string) => void,
+  onHoverIn?: () => void,
+  onHoverOut?: () => void
 ): HTMLElement {
   const row = document.createElement("div");
   row.style.cssText = "margin-bottom: 3px;";
@@ -59,6 +103,13 @@ function createEditableField(
     if (input.value !== value) onCommit(input.value);
   });
 
+  if (onHoverIn && onHoverOut) {
+    input.addEventListener("mouseenter", onHoverIn);
+    input.addEventListener("mouseleave", onHoverOut);
+    input.addEventListener("focus", onHoverIn);
+    input.addEventListener("blur", () => { onHoverOut(); });
+  }
+
   row.appendChild(input);
   return row;
 }
@@ -67,12 +118,6 @@ function createEditableField(
 // Card creation: one uniform card per view
 // ============================================================================
 
-/**
- * Create a card for any patchwork-view.
- * If slotInfo is provided (from cooperative enrichment), the config
- * field name is shown as a label and the tool-id edit writes back
- * to the config doc.
- */
 export function createViewCard(
   view: DiscoveredView,
   slotInfo: SlotInfo | null,
@@ -81,6 +126,11 @@ export function createViewCard(
 ): HTMLElement {
   const card = document.createElement("div");
   card.style.cssText = CARD_BASE;
+
+  // Register card for doc-url highlighting
+  if (view.docUrl) {
+    registerDocUrlElement(view.docUrl, card);
+  }
 
   // Config field label (cooperative enrichment)
   if (slotInfo) {
@@ -94,22 +144,37 @@ export function createViewCard(
   // Editable tool-id
   card.appendChild(
     createEditableField("tool-id", view.toolId ?? "", "#8ba4ff", (val) => {
-      view.element.setAttribute("tool-id", val);
-      // For single slots, also write to config doc
+      // Empty string → remove attribute so patchwork-view falls back to default tool
+      // (patchwork-view uses `toolId ?? fallbackId` which only catches null, not "")
+      if (val) {
+        view.element.setAttribute("tool-id", val);
+      } else {
+        view.element.removeAttribute("tool-id");
+      }
       if (slotInfo?.kind === "single" && onConfigChange) {
         onConfigChange(slotInfo.fieldName, val);
       }
     })
   );
 
-  // Editable doc-url
+  // Editable doc-url with hover highlighting
+  const docUrl = view.docUrl ?? "";
   card.appendChild(
-    createEditableField("doc-url", view.docUrl ?? "", "#7a9a6a", (val) => {
-      view.element.setAttribute("doc-url", val);
-    })
+    createEditableField(
+      "doc-url", docUrl, "#7a9a6a",
+      (val) => {
+        if (val) {
+          view.element.setAttribute("doc-url", val);
+        } else {
+          view.element.removeAttribute("doc-url");
+        }
+      },
+      () => { if (docUrl) highlightMatchingDocUrls(docUrl); },
+      () => { if (docUrl) unhighlightMatchingDocUrls(docUrl); }
+    )
   );
 
-  // Array editor (for views in array config slots)
+  // Array editor (collapsed dropdown for array config slots)
   if (arrayEditor) {
     card.appendChild(arrayEditor);
   }
