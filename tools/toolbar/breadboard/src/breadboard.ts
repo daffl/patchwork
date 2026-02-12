@@ -1,14 +1,11 @@
 import type { DocHandle } from "@automerge/automerge-repo";
-import type {
-  PatchworkViewElement,
-  StyleOriginals,
-  EnrichedConfigMap,
-} from "./types.js";
+import type { PatchworkViewElement, StyleOriginals, EnrichedConfigMap } from "./types.js";
 import { discoverViews, observeViewChanges } from "./discovery.js";
 import { applyPullApart, restoreAll } from "./pull-apart.js";
-import { renderLabels } from "./labels.js";
+import { renderCards, cleanupOverlayTimer } from "./render.js";
 import { tryReadAccountDoc, getAccountDocUrl } from "./enrichment.js";
-import { createEditControls, createSlotChangeHandler } from "./editing.js";
+import { createSlotChangeHandler } from "./editing.js";
+import { clearPositionCache } from "./layout.js";
 
 // ============================================================================
 // Activate / Deactivate
@@ -29,50 +26,46 @@ function activate(toolElement: PatchworkViewElement): () => void {
   // 3. Apply the pull-apart CSS transforms (two-phase)
   const cleanupPullApart = applyPullApart(views, originals);
 
-  // 5. Create the overlay container
+  // 4. Create the overlay container
   const overlay = document.createElement("div");
   overlay.id = "breadboard-overlay";
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:9999;pointer-events:none;";
   document.body.appendChild(overlay);
 
-  // 5. Label rendering (re-usable, called after transforms settle and on changes)
-  function scheduleLabels() {
+  // 5. Render cards (re-usable, called after transforms settle and on changes)
+  function scheduleRender() {
     cancelAnimationFrame(labelRafId);
     labelRafId = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        // Clean up previous draw timer
-        const prevTimer = (overlay as any).__breadboardDrawTimer;
-        if (prevTimer) clearTimeout(prevTimer);
+        cleanupOverlayTimer(overlay);
         overlay.innerHTML = "";
-        renderLabels(
-          overlay,
-          configMap,
-          (slotInfo) => createEditControls(slotInfo, onSlotChange),
-          onSlotChange
-        );
+        // Re-discover views for fresh data (tool-id/doc-url may have changed)
+        const freshViews = discoverViews();
+        renderCards(overlay, freshViews, configMap, onSlotChange);
       });
     });
   }
 
-  // 6. Cooperative enrichment (async, optional — labels render immediately,
-  //    then re-render with config field names + edit controls once account doc is read)
-  scheduleLabels();
+  // 6. Cooperative enrichment (async, optional)
+  scheduleRender();
   tryReadAccountDoc(views, toolElement).then((map) => {
     configMap = map;
-    scheduleLabels();
+    scheduleRender();
   });
 
   // 7. Watch for attribute changes on patchwork-view elements
-  const observer = observeViewChanges(scheduleLabels);
+  const observer = observeViewChanges(scheduleRender);
 
-  // 8. Return cleanup function
+  // 8. Cleanup
   return () => {
     cancelAnimationFrame(labelRafId);
     cleanupPullApart();
+    cleanupOverlayTimer(overlay);
     observer.disconnect();
     overlay.remove();
     restoreAll(originals);
+    clearPositionCache();
   };
 }
 
@@ -84,21 +77,13 @@ function renderBreadboard(
   handle: DocHandle<unknown>,
   element: PatchworkViewElement
 ): () => void {
-  // Render a small toggle button
   const btn = document.createElement("button");
-  btn.textContent = "\u2394"; // Unicode "software function" symbol
+  btn.textContent = "\u2394";
   btn.title = "Toggle Breadboard (Cmd+Shift+B)";
   btn.style.cssText = `
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 16px;
-    padding: 2px 6px;
-    color: inherit;
-    opacity: 0.6;
-    transition: opacity 0.15s, border-color 0.15s;
-    line-height: 1;
+    background: none; border: 1px solid transparent; border-radius: 4px;
+    cursor: pointer; font-size: 16px; padding: 2px 6px; color: inherit;
+    opacity: 0.6; transition: opacity 0.15s, border-color 0.15s; line-height: 1;
   `;
   btn.addEventListener("mouseenter", () => {
     btn.style.opacity = "1";
@@ -131,7 +116,6 @@ function renderBreadboard(
 
   btn.addEventListener("click", toggle);
 
-  // Global keyboard shortcut
   function onKeyDown(e: KeyboardEvent) {
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "b") {
       e.preventDefault();
@@ -143,7 +127,6 @@ function renderBreadboard(
   }
   document.addEventListener("keydown", onKeyDown);
 
-  // Cleanup when the tool is torn down
   return () => {
     document.removeEventListener("keydown", onKeyDown);
     cleanup?.();

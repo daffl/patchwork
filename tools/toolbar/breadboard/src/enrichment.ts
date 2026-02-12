@@ -2,37 +2,24 @@ import type {
   DiscoveredView,
   EnrichedConfigMap,
   PatchworkViewElement,
-  Region,
   SlotInfo,
 } from "./types.js";
 
 /**
- * Slot definitions: config field name -> metadata about the slot.
+ * Slot definitions: config field name -> metadata.
  * This is the cooperative piece — we know the shape of the account doc.
  */
-const SLOT_DEFINITIONS: {
-  fieldName: string;
-  kind: "single" | "array";
-  region: Region;
-}[] = [
-  { fieldName: "frameToolId", kind: "single", region: "bottom" },
-  { fieldName: "accountSidebarToolId", kind: "single", region: "left" },
-  { fieldName: "contextSidebarToolId", kind: "single", region: "right" },
-  { fieldName: "contextToolIds", kind: "array", region: "right" },
-  { fieldName: "documentToolbarToolIds", kind: "array", region: "top" },
+const SLOT_DEFINITIONS: { fieldName: string; kind: "single" | "array" }[] = [
+  { fieldName: "frameToolId", kind: "single" },
+  { fieldName: "accountSidebarToolId", kind: "single" },
+  { fieldName: "contextSidebarToolId", kind: "single" },
+  { fieldName: "contextToolIds", kind: "array" },
+  { fieldName: "documentToolbarToolIds", kind: "array" },
 ];
 
 /**
- * Attempt to read the account document and build an enriched config map.
- *
- * Returns a map from tool ID to SlotInfo, which includes:
- * - The config field name
- * - Whether it's a single or array slot
- * - Which region to position the label in
- * - The current value(s)
- *
- * This is optional/cooperative: if anything fails, we return null
- * and the breadboard still works purely from DOM queries.
+ * Read the account document and build a map from tool ID to SlotInfo.
+ * Optional/cooperative: returns null on failure.
  */
 export async function tryReadAccountDoc(
   views: DiscoveredView[],
@@ -42,7 +29,6 @@ export async function tryReadAccountDoc(
     const repo = toolElement.repo;
     if (!repo) return null;
 
-    // Find the root patchwork-view (depth 0) to get the account doc URL
     const rootView = views.find((v) => v.depth === 0);
     const accountUrl = rootView?.docUrl;
     if (!accountUrl) return null;
@@ -55,12 +41,10 @@ export async function tryReadAccountDoc(
 
     for (const def of SLOT_DEFINITIONS) {
       const value = doc[def.fieldName];
-
       if (def.kind === "single" && typeof value === "string") {
         map.set(value, {
           fieldName: def.fieldName,
           kind: def.kind,
-          region: def.region,
           currentValue: value,
         });
       } else if (def.kind === "array" && Array.isArray(value)) {
@@ -69,7 +53,6 @@ export async function tryReadAccountDoc(
             map.set(id, {
               fieldName: def.fieldName,
               kind: def.kind,
-              region: def.region,
               currentValue: value as string[],
             });
           }
@@ -79,15 +62,11 @@ export async function tryReadAccountDoc(
 
     return map.size > 0 ? map : null;
   } catch {
-    // Cooperative layer is optional — silent failure
     return null;
   }
 }
 
-/**
- * Get the account doc URL by finding the root patchwork-view.
- * Returns null if not found.
- */
+/** Get the account doc URL from the root patchwork-view */
 export function getAccountDocUrl(views: DiscoveredView[]): string | null {
   const rootView = views.find((v) => v.depth === 0);
   return rootView?.docUrl ?? null;

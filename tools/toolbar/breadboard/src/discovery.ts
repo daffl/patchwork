@@ -18,7 +18,6 @@ export function discoverViews(): DiscoveredView[] {
     element: el as PatchworkViewElement,
     toolId: el.getAttribute("tool-id"),
     docUrl: el.getAttribute("doc-url"),
-    rect: el.getBoundingClientRect(),
     parent: el.parentElement,
     depth: countAncestors(el, "patchwork-view"),
   }));

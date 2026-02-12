@@ -1,4 +1,4 @@
-import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
+import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
 
 /** Minimal interface for a patchwork-view element discovered in the DOM */
 export interface PatchworkViewElement extends HTMLElement {
@@ -12,14 +12,10 @@ export interface DiscoveredView {
   element: PatchworkViewElement;
   toolId: string | null;
   docUrl: string | null;
-  rect: DOMRect;
   parent: HTMLElement | null;
   /** How many ancestor patchwork-view elements exist above this one */
   depth: number;
 }
-
-/** Where a label card should be positioned relative to the frame */
-export type Region = "left" | "right" | "top" | "bottom";
 
 /** Information about a config slot in the account document */
 export interface SlotInfo {
@@ -27,8 +23,6 @@ export interface SlotInfo {
   fieldName: string;
   /** Whether this slot holds a single tool ID or an array of them */
   kind: "single" | "array";
-  /** Which viewport region to place the label card in */
-  region: Region;
   /** The current value(s) assigned to this slot */
   currentValue: string | string[];
 }
@@ -44,3 +38,12 @@ export type OnSlotChange = (
   fieldName: string,
   newValue: string | string[]
 ) => void;
+
+/** A positioned card in the breadboard overlay */
+export interface PlacedCard {
+  card: HTMLElement;
+  view: DiscoveredView;
+  x: number;
+  y: number;
+  key: string;
+}
