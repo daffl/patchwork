@@ -8,7 +8,6 @@ export function storeAndSet(
 ): void {
   const existing = originals.get(el) ?? {};
   for (const [prop, value] of Object.entries(styles)) {
-    // Only store the original if we haven't already saved it
     if (!(prop in existing)) {
       existing[prop] = el.style.getPropertyValue(prop);
     }
@@ -32,53 +31,69 @@ export function restoreAll(originals: StyleOriginals): void {
 }
 
 /**
- * Apply the pull-apart effect: scale down the frame layout,
- * add gaps, outline each patchwork-view section, and dim content.
+ * Find the frame's layout container element.
+ * The root patchwork-view (depth 0) contains the frame tool,
+ * whose first child is the layout container.
+ */
+function findFrameContainer(views: DiscoveredView[]): HTMLElement | null {
+  const rootViews = views.filter((v) => v.depth === 0);
+  const rootView = rootViews[0]?.element;
+  return (rootView?.firstElementChild as HTMLElement) ?? null;
+}
+
+/**
+ * Apply the pull-apart effect in two phases:
+ *
+ * Phase 1 (immediate): Scale down the frame container to create
+ * viewport margins where labels will be placed.
+ *
+ * Phase 2 (after scale transition): Add gap and padding to
+ * spread the sections apart within the scaled-down view.
+ *
+ * The UI remains fully interactive — no dimming or pointer-events changes.
+ *
+ * Returns a cleanup function for any timers.
  */
 export function applyPullApart(
   views: DiscoveredView[],
   originals: StyleOriginals
-): void {
-  // Find the root patchwork-view (depth 0) — this is the frame itself
-  const rootViews = views.filter((v) => v.depth === 0);
-  const rootView = rootViews[0]?.element;
-
-  // The frame's layout container is the first child of the root patchwork-view
-  const frameContainer = rootView?.firstElementChild as HTMLElement | null;
+): () => void {
+  const frameContainer = findFrameContainer(views);
+  let phaseTimer: ReturnType<typeof setTimeout> | null = null;
 
   if (frameContainer) {
+    // Phase 1: zoom out
     storeAndSet(originals, frameContainer, {
-      transform: "scale(0.72)",
-      "transform-origin": "center center",
       transition:
-        "transform 0.4s ease, gap 0.4s ease, padding 0.4s ease, opacity 0.4s ease",
-      gap: "32px",
-      padding: "40px",
+        "transform 0.4s ease, gap 0.3s ease 0.2s, padding 0.3s ease 0.2s",
+      transform: "scale(0.75)",
+      "transform-origin": "center center",
     });
+
+    // Phase 2: spread apart (staggered via CSS transition-delay above,
+    // but we also need to set the values after a tick so the browser
+    // sees the transition)
+    phaseTimer = setTimeout(() => {
+      storeAndSet(originals, frameContainer, {
+        gap: "24px",
+        padding: "32px",
+      });
+    }, 50);
   }
 
-  // Outline and dim each nested patchwork-view (depth > 0)
+  // Outline each nested patchwork-view section (depth > 0)
   for (const v of views) {
     if (v.depth > 0) {
       storeAndSet(originals, v.element, {
-        outline: "2px dashed rgba(120, 140, 255, 0.4)",
+        outline: "2px dashed rgba(120, 140, 255, 0.35)",
         "outline-offset": "4px",
         "border-radius": "6px",
+        transition: "outline 0.3s ease",
       });
     }
   }
 
-  // Dim the inner content of the root frame
-  if (frameContainer) {
-    const children = frameContainer.children;
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i] as HTMLElement;
-      storeAndSet(originals, child, {
-        opacity: "0.5",
-        filter: "saturate(0.4)",
-        "pointer-events": "none",
-        transition: "opacity 0.4s ease, filter 0.4s ease",
-      });
-    }
-  }
+  return () => {
+    if (phaseTimer !== null) clearTimeout(phaseTimer);
+  };
 }

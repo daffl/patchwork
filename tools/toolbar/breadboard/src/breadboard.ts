@@ -1,9 +1,14 @@
 import type { DocHandle } from "@automerge/automerge-repo";
-import type { PatchworkViewElement, StyleOriginals } from "./types.js";
+import type {
+  PatchworkViewElement,
+  StyleOriginals,
+  EnrichedConfigMap,
+} from "./types.js";
 import { discoverViews, observeViewChanges } from "./discovery.js";
 import { applyPullApart, restoreAll } from "./pull-apart.js";
 import { renderLabels } from "./labels.js";
-import { tryReadAccountDoc } from "./enrichment.js";
+import { tryReadAccountDoc, getAccountDocUrl } from "./enrichment.js";
+import { createEditControls, createSlotChangeHandler } from "./editing.js";
 
 // ============================================================================
 // Activate / Deactivate
@@ -12,46 +17,53 @@ import { tryReadAccountDoc } from "./enrichment.js";
 function activate(toolElement: PatchworkViewElement): () => void {
   const originals: StyleOriginals = new Map();
   let labelRafId: number;
-  let configMap: Map<string, string> | null = null;
+  let configMap: EnrichedConfigMap | null = null;
 
   // 1. Discover all patchwork-view elements
   const views = discoverViews();
 
-  // 2. Apply the pull-apart CSS transforms
-  applyPullApart(views, originals);
+  // 2. Get account doc URL for write-back
+  const accountDocUrl = getAccountDocUrl(views);
+  const onSlotChange = createSlotChangeHandler(toolElement, accountDocUrl);
 
-  // 3. Create the overlay container
+  // 3. Apply the pull-apart CSS transforms (two-phase)
+  const cleanupPullApart = applyPullApart(views, originals);
+
+  // 4. Create the overlay container
   const overlay = document.createElement("div");
   overlay.id = "breadboard-overlay";
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:9999;pointer-events:none;";
   document.body.appendChild(overlay);
 
-  // 4. Label rendering (re-usable, called after transforms settle and on changes)
+  // 5. Label rendering (re-usable, called after transforms settle and on changes)
   function scheduleLabels() {
     cancelAnimationFrame(labelRafId);
     labelRafId = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         overlay.innerHTML = "";
-        renderLabels(overlay, configMap);
+        renderLabels(overlay, configMap, (slotInfo) =>
+          createEditControls(slotInfo, onSlotChange)
+        );
       });
     });
   }
 
-  // 5. Cooperative enrichment (async, optional — labels render immediately,
-  //    then re-render with config field names once the account doc is read)
+  // 6. Cooperative enrichment (async, optional — labels render immediately,
+  //    then re-render with config field names + edit controls once account doc is read)
   scheduleLabels();
   tryReadAccountDoc(views, toolElement).then((map) => {
     configMap = map;
     scheduleLabels();
   });
 
-  // 6. Watch for attribute changes on patchwork-view elements
+  // 7. Watch for attribute changes on patchwork-view elements
   const observer = observeViewChanges(scheduleLabels);
 
-  // 7. Return cleanup function
+  // 8. Return cleanup function
   return () => {
     cancelAnimationFrame(labelRafId);
+    cleanupPullApart();
     observer.disconnect();
     overlay.remove();
     restoreAll(originals);
@@ -115,7 +127,6 @@ function renderBreadboard(
 
   // Global keyboard shortcut
   function onKeyDown(e: KeyboardEvent) {
-    console.log("onKeyDown", e.key);
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "b") {
       e.preventDefault();
       toggle();
