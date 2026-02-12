@@ -6,62 +6,47 @@ import { renderCards, cleanupOverlayTimer } from "./render.js";
 import { tryReadAccountDoc, getAccountDocUrl } from "./enrichment.js";
 import { createSlotChangeHandler } from "./editing.js";
 import { clearPositionCache } from "./layout.js";
-
-// ============================================================================
-// Activate / Deactivate
-// ============================================================================
+import { startSyncMonitor } from "./sync-activity.js";
 
 function activate(toolElement: PatchworkViewElement): () => void {
   const originals: StyleOriginals = new Map();
-  let labelRafId: number;
+  let rafId: number;
   let configMap: EnrichedConfigMap | null = null;
+  let cleanupSync: (() => void) | null = null;
 
-  // 1. Discover all patchwork-view elements
   const views = discoverViews();
-
-  // 2. Get account doc URL for write-back
   const accountDocUrl = getAccountDocUrl(views);
   const onSlotChange = createSlotChangeHandler(toolElement, accountDocUrl);
-
-  // 3. Apply the pull-apart CSS transforms (two-phase)
   const cleanupPullApart = applyPullApart(views, originals);
 
-  // 4. Create the overlay container
   const overlay = document.createElement("div");
   overlay.id = "breadboard-overlay";
-  overlay.style.cssText =
-    "position:fixed;inset:0;z-index:9999;pointer-events:none;";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:9999;pointer-events:none;";
   document.body.appendChild(overlay);
 
-  // 5. Render cards (re-usable, called after transforms settle and on changes)
   function scheduleRender() {
-    cancelAnimationFrame(labelRafId);
-    labelRafId = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        cleanupOverlayTimer(overlay);
-        overlay.innerHTML = "";
-        // Re-discover views for fresh data (tool-id/doc-url may have changed)
-        const freshViews = discoverViews();
-        renderCards(overlay, freshViews, configMap, onSlotChange);
-      });
-    });
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => requestAnimationFrame(() => {
+      cleanupOverlayTimer(overlay);
+      cleanupSync?.(); cleanupSync = null;
+      overlay.innerHTML = "";
+
+      const fresh = discoverViews();
+      const { svg, cardLookup } = renderCards(overlay, fresh, configMap, onSlotChange);
+      cleanupSync = startSyncMonitor(svg, overlay, fresh, cardLookup, toolElement.repo);
+    }));
   }
 
-  // 6. Cooperative enrichment (async, optional)
   scheduleRender();
-  tryReadAccountDoc(views, toolElement).then((map) => {
-    configMap = map;
-    scheduleRender();
-  });
+  tryReadAccountDoc(views, toolElement).then((map) => { configMap = map; scheduleRender(); });
 
-  // 7. Watch for attribute changes on patchwork-view elements
   const observer = observeViewChanges(scheduleRender);
 
-  // 8. Cleanup
   return () => {
-    cancelAnimationFrame(labelRafId);
+    cancelAnimationFrame(rafId);
     cleanupPullApart();
     cleanupOverlayTimer(overlay);
+    cleanupSync?.();
     observer.disconnect();
     overlay.remove();
     restoreAll(originals);
@@ -69,14 +54,7 @@ function activate(toolElement: PatchworkViewElement): () => void {
   };
 }
 
-// ============================================================================
-// Tool render function
-// ============================================================================
-
-function renderBreadboard(
-  handle: DocHandle<unknown>,
-  element: PatchworkViewElement
-): () => void {
+function renderBreadboard(_handle: DocHandle<unknown>, element: PatchworkViewElement): () => void {
   const btn = document.createElement("button");
   btn.textContent = "\u2394";
   btn.title = "Toggle Breadboard (Cmd+Shift+B)";
@@ -85,58 +63,36 @@ function renderBreadboard(
     cursor: pointer; font-size: 16px; padding: 2px 6px; color: inherit;
     opacity: 0.6; transition: opacity 0.15s, border-color 0.15s; line-height: 1;
   `;
-  btn.addEventListener("mouseenter", () => {
-    btn.style.opacity = "1";
-    btn.style.borderColor = "rgba(120, 140, 255, 0.4)";
-  });
-  btn.addEventListener("mouseleave", () => {
-    if (!active) {
-      btn.style.opacity = "0.6";
-      btn.style.borderColor = "transparent";
-    }
-  });
-  element.appendChild(btn);
 
   let active = false;
   let cleanup: (() => void) | null = null;
 
-  function toggle() {
+  const setHighlight = (on: boolean) => {
+    btn.style.opacity = on ? "1" : "0.6";
+    btn.style.borderColor = on ? "rgba(120, 140, 255, 0.6)" : "transparent";
+  };
+
+  btn.addEventListener("mouseenter", () => setHighlight(true));
+  btn.addEventListener("mouseleave", () => { if (!active) setHighlight(false); });
+
+  const toggle = () => {
     active = !active;
-    if (active) {
-      btn.style.opacity = "1";
-      btn.style.borderColor = "rgba(120, 140, 255, 0.6)";
-      cleanup = activate(element);
-    } else {
-      btn.style.opacity = "0.6";
-      btn.style.borderColor = "transparent";
-      cleanup?.();
-      cleanup = null;
-    }
-  }
+    setHighlight(active);
+    if (active) { cleanup = activate(element); }
+    else { cleanup?.(); cleanup = null; }
+  };
 
   btn.addEventListener("click", toggle);
+  element.appendChild(btn);
 
-  function onKeyDown(e: KeyboardEvent) {
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "b") {
-      e.preventDefault();
-      toggle();
-    }
-    if (e.key === "Escape" && active) {
-      toggle();
-    }
-  }
-  document.addEventListener("keydown", onKeyDown);
-
-  return () => {
-    document.removeEventListener("keydown", onKeyDown);
-    cleanup?.();
-    btn.remove();
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "b") { e.preventDefault(); toggle(); }
+    if (e.key === "Escape" && active) toggle();
   };
-}
+  document.addEventListener("keydown", onKey);
 
-// ============================================================================
-// Plugin registration
-// ============================================================================
+  return () => { document.removeEventListener("keydown", onKey); cleanup?.(); btn.remove(); };
+}
 
 export const plugins = [
   {
@@ -147,8 +103,6 @@ export const plugins = [
     supportedDatatypes: "*" as const,
     unlisted: true,
     forTitleBar: true,
-    async load() {
-      return renderBreadboard;
-    },
+    async load() { return renderBreadboard; },
   },
 ];
