@@ -86,8 +86,14 @@ self.addEventListener("message", async (event) => {
 let reqcount = 0;
 self.addEventListener("fetch", async (fetchEvent: FetchEvent) => {
   const request = fetchEvent.request;
+  const url = new URL(request.url);
+
+  // Don't intercept requests to localhost
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+    return;
+  }
+
   if (request.method !== "GET") return fetchEvent.respondWith(fetch(request));
-  const url = new URL(fetchEvent.request.url);
 
   let handoffURL: URL | undefined;
 
