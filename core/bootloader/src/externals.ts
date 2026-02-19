@@ -7,12 +7,18 @@ const externals = [
   "@automerge/automerge-repo",
   "@automerge/automerge-repo/slim",
   "@automerge/automerge-repo-keyhive",
+  "@automerge/automerge-repo-react-hooks",
   "@keyhive/keyhive",
   "@keyhive/keyhive/slim",
   "@inkandswitch/patchwork-bootloader",
   "@inkandswitch/patchwork-elements",
   "@inkandswitch/patchwork-filesystem",
   "@inkandswitch/patchwork-plugins",
+
+  "react",
+  "react-dom",
+  "react/jsx-runtime",
+  "react-dom/client",
 
   // sad
   "@codemirror/state",
