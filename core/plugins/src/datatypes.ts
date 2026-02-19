@@ -53,19 +53,8 @@ export const createDocOfDatatype2 = async <D>(
   const handle = await repo.create2<D & HasPatchworkMetadata>(initialDoc);
 
   // Add sync server with pull access
-  if (hive?.syncServer) {
-    try {
-      const { ContactCard, Access } = await import("@automerge/automerge-repo-keyhive");
-      const serverContactCard = ContactCard.fromJson(hive.syncServer.contactCard.toJson());
-      if (serverContactCard) {
-        const pullAccess = Access.tryFromString("pull");
-        if (pullAccess) {
-          await hive.addMemberToDoc(handle.url, serverContactCard, pullAccess);
-        }
-      }
-    } catch (err) {
-      console.error("[createDocOfDatatype2] Failed to add sync server to doc:", err);
-    }
+  if (hive) {
+    await hive.addSyncServerPullToDoc(handle.url);
   }
 
   return handle;
