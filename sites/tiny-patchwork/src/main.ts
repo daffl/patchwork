@@ -62,7 +62,8 @@ try {
 }
 
 const keyhiveStorage = new IndexedDBStorageAdapter("tiny-patchwork-keyhive");
-let keyhiveNetwork: AutomergeRepo.NetworkAdapter = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
+let keyhiveNetwork: AutomergeRepo.NetworkAdapter = new WebSocketClientAdapter("ws://localhost:3030");
+// let keyhiveNetwork: AutomergeRepo.NetworkAdapter = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
 let onlyShareWithHardcodedServerPeerId = true;
 if (sharedWorker) {
   keyhiveNetwork = new MessageChannelNetworkAdapter(sharedWorker.port);

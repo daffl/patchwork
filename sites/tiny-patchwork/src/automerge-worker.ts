@@ -94,7 +94,8 @@ const repoHivePromise = (async () => {
   // setPanicHook();
 
   const keyhiveStorage = new IndexedDBStorageAdapter("tiny-patchwork-keyhive");
-  const keyhiveNetwork = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
+  const keyhiveNetwork = new WebSocketClientAdapter("ws://localhost:3030");
+  // const keyhiveNetwork = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
 
   const hive = await initializeAutomergeRepoKeyhive({
     storage: keyhiveStorage,
