@@ -157,7 +157,8 @@ self.addEventListener("fetch", async (fetchEvent: FetchEvent) => {
             });
             if (handoffResponse.cache !== false) {
               log(`caching ${handoffURL}`);
-              await cache.put(request, response.clone());
+              // TODO: Restore
+              // await cache.put(request, response.clone());
             } else {
               log(`caching disabled on ${handoffURL}`);
             }
@@ -173,7 +174,8 @@ self.addEventListener("fetch", async (fetchEvent: FetchEvent) => {
           const response = await fetch(request);
           if (response) {
             if (response.ok && response.url.match(/^https?\:/)) {
-              await cache.put(request, response.clone());
+              // TODO: Restore
+              // await cache.put(request, response.clone());
             }
             return response;
           }
