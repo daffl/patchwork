@@ -39,6 +39,9 @@ import { initializeAutomergeRepoKeyhive, initKeyhiveWasm, setPanicHook } from "@
 initKeyhiveWasm();
 // setPanicHook();
 
+// !@ TODO: Remove
+console.log("THIS IS A DEMO VERSION");
+
 function createSharedWorker() {
   return new SharedWorker(
     new URL("./automerge-worker.ts", import.meta.url),
