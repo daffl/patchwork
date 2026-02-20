@@ -4,16 +4,17 @@ import debug from "debug";
 import { automergeUrlToServiceWorkerUrl } from "./handoff.js";
 const log = debug("patchwork:filesystem");
 
-export async function importModuleFromFolderDocUrl(folderDocUrl: AutomergeUrl) {
-  log(`Importing module from folder doc url ${folderDocUrl}`);
+export async function importModuleFromFolderDocUrl(
+  folderDocUrl: AutomergeUrl,
+  cacheBust?: string
+) {
   const entryPointUrl = await packageEntryPointUrl(folderDocUrl);
   if (!entryPointUrl) {
     throw new Error("No entry point found in package.json");
   }
 
-  log(`Importing module from entry point url ${entryPointUrl}`);
-
-  return import(/* @vite-ignore */ entryPointUrl);
+  const importUrl = cacheBust ? `${entryPointUrl}?${cacheBust}` : entryPointUrl;
+  return import(/* @vite-ignore */ importUrl);
 }
 
 async function packageJsonContentsFromFolderDocUrl(
@@ -28,9 +29,7 @@ async function packageJsonContentsFromFolderDocUrl(
   ).href;
 
   const response = await fetch(packageJSONPath);
-  if (!response.ok) {
-    return undefined;
-  }
+  if (!response.ok) return undefined;
 
   return response.json();
 }

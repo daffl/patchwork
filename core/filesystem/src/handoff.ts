@@ -85,7 +85,6 @@ export function createFilesystemHandoffHandler(repo: Repo) {
   const handle: HandoffHandler = async (href, _request) => {
     try {
       const [maybeAutomergeUrl, ...path] = href.split("/");
-      log(`recieved handoff request for ${href}`);
       if (isValidAutomergeUrl(maybeAutomergeUrl)) {
         const folder = await repo.find<FolderDoc>(maybeAutomergeUrl);
         if (!path[path.length - 1]) {
@@ -128,7 +127,8 @@ export function createFilesystemHandoffHandler(repo: Repo) {
           path.map(decodeURIComponent)
         )) as DocHandle<UnixFileEntry>;
 
-        const content = file?.doc().content;
+        const fileDoc = file?.doc();
+        const content = fileDoc?.content;
 
         if (!content) {
           throw new Error(
@@ -136,13 +136,14 @@ export function createFilesystemHandoffHandler(repo: Repo) {
           );
         }
 
+        const mimeType = fileDoc.mimeType ?? "text/plain";
         return {
           body:
             content instanceof Uint8Array
               ? (content as Uint8Array<ArrayBuffer>)
               : content.toString(),
           headers: {
-            "content-type": file.doc().mimeType ?? "text/plain",
+            "content-type": mimeType,
           } as Record<string, string>,
         };
       }

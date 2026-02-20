@@ -22,6 +22,7 @@ import {
 import {
   DocHandle,
   IndexedDBStorageAdapter,
+  isValidAutomergeUrl,
   isValidDocumentId,
   MessageChannelNetworkAdapter,
   parseAutomergeUrl,
@@ -33,6 +34,45 @@ import {
 } from "@automerge/vanillajs";
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
+import { initializeAutomergeRepoKeyhive, initKeyhiveWasm, setPanicHook } from "@automerge/automerge-repo-keyhive";
+
+initKeyhiveWasm();
+// setPanicHook();
+
+function createSharedWorker() {
+  return new SharedWorker(
+    new URL("./automerge-worker.ts", import.meta.url),
+    {
+      type: "module",
+      name: "automerge-repo-shared-worker",
+    }
+  )
+}
+
+let sharedWorker: SharedWorker | undefined;
+
+try {
+  sharedWorker = createSharedWorker()
+} catch (error) {
+  console.error("[main.ts] SharedWorker creation failed:", error)
+  console.error("Falling back to tab-only repo strategy")
+}
+
+const keyhiveStorage = new IndexedDBStorageAdapter("tiny-patchwork-keyhive");
+let keyhiveNetwork: AutomergeRepo.NetworkAdapter = new WebSocketClientAdapter("wss://keyhive.sync.automerge.org");
+let onlyShareWithHardcodedServerPeerId = true;
+if (sharedWorker) {
+  keyhiveNetwork = new MessageChannelNetworkAdapter(sharedWorker.port);
+  onlyShareWithHardcodedServerPeerId = false;
+}
+const hive = await initializeAutomergeRepoKeyhive({
+  storage: keyhiveStorage,
+  peerIdSuffix: "tiny-patchwork" + Math.random().toString(36).slice(2),
+  networkAdapter: keyhiveNetwork,
+  automaticArchiveIngestion: true,
+  cacheHashes: true,
+  onlyShareWithHardcodedServerPeerId,
+});
 
 // todo maybe we should have a window.patchwork namespace for this?
 declare global {
@@ -41,6 +81,7 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     AutomergeRepo: typeof import("@automerge/automerge-repo");
     repo: Repo;
+    hive: typeof hive;
     getRepoChannel: () => MessagePort;
   }
 }
@@ -52,14 +93,21 @@ workerLogChannel.onmessage = (event) => {
   (console as any)[method](...args);
 };
 
-const repo = new Repo({ storage: new IndexedDBStorageAdapter() });
+const repo = new Repo({
+  storage: new IndexedDBStorageAdapter(),
+  network: [hive.networkAdapter],
+  peerId: hive.peerId,
+  idFactory: hive.idFactory,
+});
 
-function createSharedWorker() {
-  return new SharedWorker(new URL("./automerge-worker.ts", import.meta.url), {
-    type: "module",
-    name: "automerge-repo-shared-worker",
+// Diagnostic: log when any document handle receives changes
+repo.on("document", ({ handle }: { handle: any }) => {
+  handle.on("change", ({ patches }: { patches: any[] }) => {
+    console.log(
+      `[main-repo] doc change: url=${handle.url} patches=${patches?.length ?? 0}`
+    );
   });
-}
+});
 
 function getRepoChannel() {
   try {
@@ -78,27 +126,31 @@ function getRepoChannel() {
 
 window.getRepoChannel = getRepoChannel;
 
-try {
-  const sharedWorker = createSharedWorker();
-  repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(sharedWorker.port)
-  );
-} catch (error) {
-  console.error(error);
-  console.error("Falling back to tab-only repo strategy");
-  repo.networkSubsystem.addNetworkAdapter(
-    new WebSocketClientAdapter("wss://sync3.automerge.org")
-  );
-}
-
 document.body.style.background = "#fffffe";
 
 await repo.networkSubsystem.adapters[0].whenReady();
-// if this helps then we are sad and confused but at least it helped
-await new Promise((resolve) => setTimeout(resolve, 1000));
+// Trigger keyhive sync immediately so local state (e.g., doc creations from
+// a previous session) is exchanged with the SharedWorker before we check access.
+(hive.networkAdapter as any).syncKeyhive?.();
+await new Promise((resolve) => setTimeout(resolve, 4000));
 window.repo = repo;
+window.hive = hive;
 window.Automerge = Automerge;
 window.AutomergeRepo = AutomergeRepo;
+
+// Create account doc BEFORE setup() — setup() may trigger location.reload()
+// on first service worker registration, which would interrupt async keyhive
+// event saves. By creating the doc first and explicitly saving the keyhive
+// archive, we ensure the keyhive state is persisted before any reload.
+const accountDocHandle = await getOrCreateLayoutDocHandle(repo, hive);
+
+// Save the full keyhive in-memory state as an archive to IndexedDB.
+// create2() updates the Keyhive WASM state synchronously but saves events
+// via fire-and-forget async writes. This explicit save captures the complete
+// state, so it survives a reload even if individual event saves are interrupted.
+await hive.keyhiveStorage.saveKeyhiveWithHash(hive.keyhive);
+
+window.accountDocHandle = accountDocHandle;
 
 const handlers = {
   "automerge:": createFilesystemHandoffHandler(repo),
@@ -108,11 +160,32 @@ setup(async (href, request) =>
   handlers[new URL(href).protocol as keyof typeof handlers]?.(href, request)
 );
 
-const accountDocHandle = await getOrCreateLayoutDocHandle(repo);
+const moduleSettingsUrl = accountDocHandle.doc().moduleSettingsUrl;
+const moduleWatcher = new ModuleWatcher(
+  repo,
+  [
+    moduleSettingsUrl,
+    // tiny patchwork default tools
+    "automerge:2LZBb891v37vggWYQPJRbYdyBGGE" as AutomergeUrl,
+  ],
+  (name, mod) => {
+    if (Array.isArray(mod.plugins)) {
+      // TODO: maybe get rid of this check?
+      if (isValidAutomergeUrl(name)) {
+        registerPlugins(mod.plugins, name);
+      }
+    }
+  }
+);
 
-window.accountDocHandle = accountDocHandle;
+// When keyhive events arrive from the SharedWorker, the server connection
+// is working. Reset the ModuleWatcher retry budget so it can recover from
+// failures that occurred while the connection was down.
+(hive.networkAdapter as any).on("ingest-remote", () => {
+  moduleWatcher.resetRetries();
+});
 
-registerPatchworkViewElement({ repo });
+registerPatchworkViewElement({ moduleWatcher, repo, hive });
 
 const rootElement = document.getElementById("root")!;
 rootElement.style.visibility = "hidden";
@@ -126,21 +199,6 @@ if (initialParams.has("frame")) {
   rootElement.setAttribute("doc-url", accountDocHandle.url);
   rootElement.setAttribute("tool-id", accountDocHandle.doc().frameToolId);
 }
-
-const defaultToolsUrl =
-  "automerge:2LZBb891v37vggWYQPJRbYdyBGGE" as AutomergeUrl;
-
-function onModuleLoaded(name: string, mod: any) {
-  if (Array.isArray(mod.plugins)) {
-    registerPlugins(mod.plugins, name);
-  }
-}
-
-const moduleWatcher = new ModuleWatcher(
-  repo,
-  [defaultToolsUrl, accountDocHandle.doc().moduleSettingsUrl],
-  onModuleLoaded
-);
 
 rootElement.addEventListener("patchwork:no-tool", (event) => {
   moduleWatcher.loadSuggestedImportUrl(event.detail.url);
@@ -197,6 +255,7 @@ rootElement.addEventListener("patchwork:mounted", (event) => {
 });
 setTimeout(() => {
   if (firstMount) {
+    console.warn("[main.ts] 5s visibility timeout — making root visible without mount event");
     rootElement.style.visibility = "visible";
     document.body.style.background = "";
   }

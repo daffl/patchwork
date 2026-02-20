@@ -5,6 +5,7 @@ import type {
   PluginDescription,
 } from "./registry/types.js";
 import type { HasPatchworkMetadata } from "@inkandswitch/patchwork-filesystem";
+import type { AutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
 
 // Datatype implementation interface
 export type DatatypeImplementation<D = unknown> = {
@@ -36,18 +37,36 @@ export type LoadedDatatype<D = unknown> = LoadedPlugin<
 export const createDocOfDatatype2 = async <D>(
   datatype: LoadedDatatype<D>,
   repo: Repo,
-  change?: (doc: D) => void
+  change?: (doc: D) => void,
+  hive?: AutomergeRepoKeyhive
 ): Promise<DocHandle<D & HasPatchworkMetadata>> => {
-  const handle = await repo.create2<D & HasPatchworkMetadata>();
-  handle.change((doc) => {
-    datatype.module.init(doc, repo);
-    (doc as any)["@patchwork"] = {
-      type: datatype.id,
-      suggestedImportUrl: datatype.importUrl,
-    };
-    if (change) {
-      change(doc);
+  const initialDoc = {} as D & HasPatchworkMetadata;
+  datatype.module.init(initialDoc, repo);
+  (initialDoc as any)["@patchwork"] = {
+    type: datatype.id,
+    suggestedImportUrl: datatype.importUrl,
+  };
+  if (change) {
+    change(initialDoc);
+  }
+
+  const handle = await repo.create2<D & HasPatchworkMetadata>(initialDoc);
+
+  // Add sync server with pull access
+  if (hive?.syncServer) {
+    try {
+      const { ContactCard, Access } = await import("@automerge/automerge-repo-keyhive");
+      const serverContactCard = ContactCard.fromJson(hive.syncServer.contactCard.toJson());
+      if (serverContactCard) {
+        const pullAccess = Access.tryFromString("pull");
+        if (pullAccess) {
+          await hive.addMemberToDoc(handle.url, serverContactCard, pullAccess);
+        }
+      }
+    } catch (err) {
+      console.error("[createDocOfDatatype2] Failed to add sync server to doc:", err);
     }
-  });
+  }
+
   return handle;
 };

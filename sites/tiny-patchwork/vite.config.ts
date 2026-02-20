@@ -13,6 +13,10 @@ export default defineConfig({
           DEV: "data:text/javascript,export%20const%20DEV%20=%20true;",
         },
       },
+      extraBuiltins: {
+        "@automerge/automerge-repo-keyhive":
+          "/packages/@automerge/automerge-repo-keyhive/index.js",
+      },
     }),
   ],
   worker: {
@@ -25,6 +29,9 @@ export default defineConfig({
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "require-corp",
     },
+  },
+  optimizeDeps: {
+    exclude: ["@automerge/automerge-repo-keyhive"],
   },
   build: {
     target: "firefox137",

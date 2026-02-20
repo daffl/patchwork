@@ -28,7 +28,7 @@ async function createNew(
     throw new Error("plugin not loaded after loading");
   }
 
-  const docHandle = await createDocOfDatatype2(datatype, repo);
+  const docHandle = await createDocOfDatatype2(datatype, repo, undefined, hive);
   const doc = docHandle.doc();
   const name = datatype.module.getTitle(doc);
 

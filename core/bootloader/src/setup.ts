@@ -96,10 +96,16 @@ export default async function setupServiceWorker(
         );
       }
 
-      const handoffResponse = await handler(
-        requestMessage.request.url,
-        requestMessage.request
-      );
+      let handoffResponse;
+      try {
+        handoffResponse = await handler(
+          requestMessage.request.url,
+          requestMessage.request
+        );
+      } catch (error) {
+        console.error(`[setup] SW handoff handler threw for ${requestMessage.request.url}:`, error);
+        throw error;
+      }
 
       if (!handoffResponse) {
         return source?.postMessage({ id: requestMessage.id, type: "response" });
