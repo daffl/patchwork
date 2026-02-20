@@ -124,31 +124,41 @@ export async function getOrCreateLayoutDocHandle(
     | undefined;
 
   if (existing) {
-    const accountDocHandle = await repo.find<
-      TinyPatchworkLayoutDoc & HasPatchworkMetadata
-    >(existing);
+    try {
+      const accountDocHandle = await repo.find<
+        TinyPatchworkLayoutDoc & HasPatchworkMetadata
+      >(existing);
 
-    const accountDoc = accountDocHandle.doc();
-    const valid = isValidLayoutDoc(accountDoc);
+      const accountDoc = accountDocHandle.doc();
+      const valid = isValidLayoutDoc(accountDoc);
 
-    if (valid) {
-      return accountDocHandle;
+      if (valid) {
+        return accountDocHandle;
+      }
+
+      // Invalid account doc, create a new one but preserve existing folder and settings
+      console.warn(
+        "[layout-doc] Old/invalid account document detected, creating new account doc with preserved data"
+      );
+      const account = createLayoutDoc(repo, {
+        contactUrl: accountDoc?.contactUrl,
+        rootFolderUrl: accountDoc?.rootFolderUrl,
+        moduleSettingsUrl: accountDoc?.moduleSettingsUrl,
+      });
+      console.log("[layout-doc] Created account doc:", account.url);
+      localStorage.setItem(accountDocKey, account.url);
+      return account;
+    } catch (e) {
+      console.warn(
+        "[layout-doc] Failed to load existing account doc, creating a new one:",
+        existing,
+        e
+      );
     }
-
-    // Invalid account doc, create a new one but preserve existing folder and settings
-    console.warn(
-      "[layout-doc] Old/invalid account document detected, creating new account doc with preserved data"
-    );
-    const account = createLayoutDoc(repo, {
-      contactUrl: accountDoc?.contactUrl,
-      rootFolderUrl: accountDoc?.rootFolderUrl,
-      moduleSettingsUrl: accountDoc?.moduleSettingsUrl,
-    });
-    localStorage.setItem(accountDocKey, account.url);
-    return account;
   }
 
   const account = createLayoutDoc(repo);
+  console.log("[layout-doc] Created account doc:", account.url);
   localStorage.setItem(accountDocKey, account.url);
   return account;
 }
