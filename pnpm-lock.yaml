@@ -7,20 +7,20 @@ settings:
 catalogs:
   default:
     '@automerge/automerge-repo-keyhive':
-      specifier: 0.1.0-alpha.17c
-      version: 0.1.0-alpha.17c
+      specifier: 0.1.0-alpha.17f
+      version: 0.1.0-alpha.17f
     '@automerge/automerge-repo-react-hooks':
-      specifier: 2.5.2-alpha.0
-      version: 2.5.2-alpha.0
+      specifier: 2.5.3
+      version: 2.5.3
     '@automerge/automerge-repo-solid-primitives':
       specifier: 2.4.0
       version: 2.4.0
     '@automerge/react':
-      specifier: 2.5.2-alpha.0
-      version: 2.5.2-alpha.0
+      specifier: 2.5.3
+      version: 2.5.3
     '@automerge/vanillajs':
-      specifier: 2.5.2-alpha.0
-      version: 2.5.2-alpha.0
+      specifier: 2.5.3
+      version: 2.5.3
     '@keyhive/keyhive':
       specifier: 0.0.0-alpha.54g
       version: 0.0.0-alpha.54g
@@ -39,7 +39,7 @@ catalogs:
 
 overrides:
   '@automerge/automerge': 3.2.1
-  '@automerge/automerge-repo': 2.5.2-alpha.0
+  '@automerge/automerge-repo': 2.5.3
 
 importers:
 
@@ -83,11 +83,11 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/vanillajs':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0
+        version: 2.5.3
       '@types/debug':
         specifier: ^4.1.12
         version: 4.1.12
@@ -106,7 +106,7 @@ importers:
     devDependencies:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
-        version: 0.1.0-alpha.17c
+        version: 0.1.0-alpha.17f
       esbuild:
         specifier: ^0.23.1
         version: 0.23.1
@@ -117,8 +117,8 @@ importers:
   core/elements:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../filesystem
@@ -128,7 +128,7 @@ importers:
     devDependencies:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
-        version: 0.1.0-alpha.17c
+        version: 0.1.0-alpha.17f
       '@types/node':
         specifier: ^20.19.9
         version: 20.19.30
@@ -139,8 +139,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@types/debug':
         specifier: ^4.1.12
         version: 4.1.12
@@ -164,8 +164,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../filesystem
@@ -187,7 +187,7 @@ importers:
     devDependencies:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
-        version: 0.1.0-alpha.17c
+        version: 0.1.0-alpha.17f
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../bootloader
@@ -198,8 +198,8 @@ importers:
   packages/annotations/annotation-types/comments:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/annotations':
         specifier: workspace:*
         version: link:../../core
@@ -223,8 +223,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/annotations':
         specifier: workspace:*
         version: link:../../core
@@ -245,8 +245,8 @@ importers:
   packages/annotations/annotation-types/selection:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/annotations':
         specifier: workspace:*
         version: link:../../core
@@ -271,8 +271,8 @@ importers:
         version: link:../core
     devDependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-refs':
         specifier: workspace:*
         version: link:../../refs
@@ -302,8 +302,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       typescript:
         specifier: ^5.9.2
         version: 5.9.3
@@ -315,10 +315,10 @@ importers:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0
+        version: 2.5.3
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../core/plugins
@@ -335,8 +335,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
     devDependencies:
       '@eslint/js':
         specifier: ^9.37.0
@@ -424,8 +424,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@types/debug':
         specifier: ^4.1.12
         version: 4.1.12
@@ -442,14 +442,14 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0
+        version: 2.5.3
       '@codemirror/commands':
         specifier: ^6.9.0
         version: 6.10.1
@@ -513,7 +513,7 @@ importers:
     devDependencies:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
-        version: 0.1.0-alpha.17c
+        version: 0.1.0-alpha.17f
       '@eslint/js':
         specifier: ^9.37.0
         version: 9.39.2
@@ -563,14 +563,14 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0
+        version: 2.5.3
       '@codemirror/commands':
         specifier: ^6.9.0
         version: 6.10.1
@@ -640,7 +640,7 @@ importers:
     devDependencies:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
-        version: 0.1.0-alpha.17c
+        version: 0.1.0-alpha.17f
       '@eslint/js':
         specifier: ^9.37.0
         version: 9.39.2
@@ -690,8 +690,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-solid-primitives':
         specifier: ^2.4.0
         version: 2.5.2(@automerge/automerge@3.2.1)(solid-js@1.9.11)
@@ -791,8 +791,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@babel/core':
         specifier: ^7.28.4
         version: 7.28.4
@@ -843,8 +843,8 @@ importers:
         version: link:../../../core/bootloader
     devDependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@babel/core':
         specifier: ^7.28.4
         version: 7.28.4
@@ -952,11 +952,11 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../core/filesystem
@@ -1028,14 +1028,14 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@codemirror/autocomplete':
         specifier: ^6.19.0
         version: 6.20.0
@@ -1125,14 +1125,14 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-solid-primitives':
         specifier: ^2.4.0
         version: 2.5.1(@automerge/automerge@3.2.1)(solid-js@1.9.11)
       '@automerge/vanillajs':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0
+        version: 2.5.3
       '@codemirror/autocomplete':
         specifier: ^6.19.0
         version: 6.20.0
@@ -1256,10 +1256,10 @@ importers:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1295,8 +1295,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.39.2
@@ -1341,10 +1341,10 @@ importers:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1380,8 +1380,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.39.2
@@ -1431,11 +1431,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -1540,11 +1540,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../../core/elements
@@ -1619,11 +1619,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -1716,11 +1716,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -1838,11 +1838,11 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
-        version: 0.1.0-alpha.17c
+        version: 0.1.0-alpha.17f
       '@babel/core':
         specifier: 7.28.4
         version: 7.28.4
@@ -1893,7 +1893,7 @@ importers:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1914,8 +1914,8 @@ importers:
         version: 18.3.1(react@18.3.1)
     devDependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.39.2
@@ -1959,11 +1959,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../../core/elements
@@ -2045,8 +2045,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../../core/filesystem
@@ -2081,14 +2081,14 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0
+        version: 2.5.3
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -2181,8 +2181,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../../core/filesystem
@@ -2224,11 +2224,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../../core/elements
@@ -2300,8 +2300,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../../core/filesystem
@@ -2337,8 +2337,8 @@ importers:
   tools/toolbar/sidebar-toggles:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../../core/plugins
@@ -2359,8 +2359,8 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../../core/plugins
@@ -2393,11 +2393,11 @@ importers:
         specifier: 3.2.1
         version: 3.2.1
       '@automerge/automerge-repo':
-        specifier: 2.5.2-alpha.0
-        version: 2.5.2-alpha.0
+        specifier: 2.5.3
+        version: 2.5.3
       '@automerge/automerge-repo-react-hooks':
         specifier: 'catalog:'
-        version: 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -2478,20 +2478,20 @@ packages:
   '@automerge/automerge-codemirror@0.2.0':
     resolution: {integrity: sha512-GBNh4ESZHFNHZKLznf/2G2KdmBD+unEdk64+l621LsjIsJs6HBmQmO8RCY1v7vIq31kFyoVHNcBMGQOnLgy4GA==}
 
-  '@automerge/automerge-repo-keyhive@0.1.0-alpha.17c':
-    resolution: {integrity: sha512-mkj6eyOPHsHAuumO0gG/ztFTiVP2eXKNImP1uxh4afxX0s5J4FmELwdjWRBo2f4Em50EuYyA0UyQiNI2Nf8vNw==}
+  '@automerge/automerge-repo-keyhive@0.1.0-alpha.17f':
+    resolution: {integrity: sha512-LikY9RaS99xNRC7VfqRkehgbBUnBLStlSRoI8OqxWBj/1bU0S7JtPYNkvtN2P7vF2p54+gnCm+C3QLupElzmSw==}
 
-  '@automerge/automerge-repo-network-broadcastchannel@2.5.2-alpha.0':
-    resolution: {integrity: sha512-/i0N5GHFz6wKPmP93qxzgVZOe3xX5H1DRAzBcZLm94DD5884lW7U+tD678jQ1EbKSaFvT4MTW1urJPkN/PDcmw==}
+  '@automerge/automerge-repo-network-broadcastchannel@2.5.3':
+    resolution: {integrity: sha512-V/JpOsOkPPqe+hJs7Zs8oSKO3dp2/4Qd6D+x3D1rda7OhyOmlJ1HnMLghycnhHDQG8lCP9ex3AH6MYe1ZqgCKw==}
 
-  '@automerge/automerge-repo-network-messagechannel@2.5.2-alpha.0':
-    resolution: {integrity: sha512-YOffBtxyHsw75hsfe2gztQ3qiqGs/Y7OHCJqktNIksVedZwhrKwd+nvfpSG8y9v2Q0soLRXMaToxEGDCistIUA==}
+  '@automerge/automerge-repo-network-messagechannel@2.5.3':
+    resolution: {integrity: sha512-Fow5znCjn3sECbMBzEoZZ4Ks5AxySR6qzEc+e6jTvBEE18l9MIwZn6sE+g/UVYVvqoqbRO0Imi2kGJoNH3lPnA==}
 
-  '@automerge/automerge-repo-network-websocket@2.5.2-alpha.0':
-    resolution: {integrity: sha512-r6oDOW7CztDEZ4qaxqXXMPMjyXQFr1BXQ8rRmgT+I7QhZncTALvX2mZWzjwMHpuLY6wChg4MHYnA2lAFe7ALUg==}
+  '@automerge/automerge-repo-network-websocket@2.5.3':
+    resolution: {integrity: sha512-p6K1YLo34cyGxJ6oMWqeBbWX9rGvEPGyPdX2eq8S/iWNDjYf8lbjKSOhOD8DX87uAMZN/y1XOY/RckwS8lPJbQ==}
 
-  '@automerge/automerge-repo-react-hooks@2.5.2-alpha.0':
-    resolution: {integrity: sha512-msjr9GF33X2iHEtcYidC4E9sEzraWI9VvAhIlOgxiYCSWMz35wvh+C0xARj6Zn+lPFzqsMOok55aJhGGRXgp9A==}
+  '@automerge/automerge-repo-react-hooks@2.5.3':
+    resolution: {integrity: sha512-573jhVX1LMiBf8zV0NaYT2PgsEuqHNz0RnKSzIp49+g+swgb+KtRhpdiF38tbQoDnkFsKpYGR6P+qoAVW8veaw==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -2514,22 +2514,22 @@ packages:
       '@automerge/automerge': 3.2.1
       solid-js: ^1.9.4
 
-  '@automerge/automerge-repo-storage-indexeddb@2.5.2-alpha.0':
-    resolution: {integrity: sha512-LS0tGlQJqVB99dJ8zNpjqtktxFC5R+3zFOYcfmjEnDKb9DursEiJ1OXQzlFTGWjb8gwMQ/xwLufeyDKDjBIX3g==}
+  '@automerge/automerge-repo-storage-indexeddb@2.5.3':
+    resolution: {integrity: sha512-i4tSzY7sC8ZqurHm4Sd9H1lFL2Don9v9yaSoq0FXi4T+4Wg8eus/mtMlUCmS5XwYQL8GX+epbplrlBaBe+fYiw==}
 
-  '@automerge/automerge-repo@2.5.2-alpha.0':
-    resolution: {integrity: sha512-Q30SZRTlCaXj///S7Kx5+hSepJ1afcvjfrC9d0o0qXLwuVJ3+UL6UQgSFS12c8b5y9bInCh6+Po5pFYx09j/Dw==}
+  '@automerge/automerge-repo@2.5.3':
+    resolution: {integrity: sha512-5ppzsUlzCs6PY+GeFlquaYLnVnYPz/hWzedep37zjb15tqZju1ukPPkBzT7KGEhEAnA99l4vfhfqSVC+1GktJg==}
 
   '@automerge/automerge@3.2.1':
     resolution: {integrity: sha512-xsEZlZe8lWyVCbD7Z7roH4X6ZKlRxMmmumb0M5CuxJWptUEfYsf+1z9lFEJh4aDBbWTLAgxsXd+TBi6jKTj0+g==}
 
-  '@automerge/react@2.5.2-alpha.0':
-    resolution: {integrity: sha512-sUHa/g50n2lDxGq7DcM0BG8Y0ujk2opWUyrinRcp1EsmV6Jx6l1+xdz8qq1Qfi+suDacQK9x7HJr43rFjVAxhA==}
+  '@automerge/react@2.5.3':
+    resolution: {integrity: sha512-ZWHRW0HeAF8jihifL99vxEmVk8Ylq22K0P36mK3w7hsspkqa4ocM7AY1f5hJgnHyL4QKEfeZxEygKtUz0wQaoA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
-  '@automerge/vanillajs@2.5.2-alpha.0':
-    resolution: {integrity: sha512-CXmH4s46DQfg/+OzddCB2uML2HfqMHroKcLkOIjn0GXdYyWqu5CgZa3HJI5E0/7lq+0AxxKnVxZ2md4U/7d08A==}
+  '@automerge/vanillajs@2.5.3':
+    resolution: {integrity: sha512-YCQbN2X0XL+YdmsSsP+eOzXPDK0Q0Fb7j0VtuO6bLrkMp38T2R4UYl4J1Lg7k/Qr8kx/a/GEMlnm6Eq4yyb1pA==}
 
   '@babel/code-frame@7.28.6':
     resolution: {integrity: sha512-JYgintcMjRiCvS8mMECzaEn+m3PfoQiyqukOMCCVQtoJGYJw8j/8LBJEiqkHLkfwCcs74E3pbAUFNg7d9VNJ+Q==}
@@ -7612,10 +7612,10 @@ snapshots:
       '@codemirror/view': 6.39.11
       codemirror: 6.0.2
 
-  '@automerge/automerge-repo-keyhive@0.1.0-alpha.17c':
+  '@automerge/automerge-repo-keyhive@0.1.0-alpha.17f':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-websocket': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
+      '@automerge/automerge-repo-network-websocket': 2.5.3
       '@keyhive/keyhive': 0.0.0-alpha.54i
       cbor-x: 1.6.0
       eventemitter3: 5.0.4
@@ -7624,23 +7624,23 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@automerge/automerge-repo-network-broadcastchannel@2.5.2-alpha.0':
+  '@automerge/automerge-repo-network-broadcastchannel@2.5.3':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
     transitivePeerDependencies:
       - supports-color
 
-  '@automerge/automerge-repo-network-messagechannel@2.5.2-alpha.0':
+  '@automerge/automerge-repo-network-messagechannel@2.5.3':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
       debug: 4.4.3
       eventemitter3: 5.0.4
     transitivePeerDependencies:
       - supports-color
 
-  '@automerge/automerge-repo-network-websocket@2.5.2-alpha.0':
+  '@automerge/automerge-repo-network-websocket@2.5.3':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
       cbor-x: 1.6.0
       debug: 4.4.3
       eventemitter3: 5.0.4
@@ -7651,10 +7651,10 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@automerge/automerge-repo-react-hooks@2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@automerge/automerge-repo-react-hooks@2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@automerge/automerge': 3.2.1
-      '@automerge/automerge-repo': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
       eventemitter3: 5.0.4
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
@@ -7677,13 +7677,13 @@ snapshots:
       '@automerge/automerge': 3.2.1
       solid-js: 1.9.11
 
-  '@automerge/automerge-repo-storage-indexeddb@2.5.2-alpha.0':
+  '@automerge/automerge-repo-storage-indexeddb@2.5.3':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
     transitivePeerDependencies:
       - supports-color
 
-  '@automerge/automerge-repo@2.5.2-alpha.0':
+  '@automerge/automerge-repo@2.5.3':
     dependencies:
       '@automerge/automerge': 3.2.1
       bs58check: 3.0.1
@@ -7698,14 +7698,14 @@ snapshots:
 
   '@automerge/automerge@3.2.1': {}
 
-  '@automerge/react@2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@automerge/react@2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-broadcastchannel': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-messagechannel': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-websocket': 2.5.2-alpha.0
-      '@automerge/automerge-repo-react-hooks': 2.5.2-alpha.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@automerge/automerge-repo-storage-indexeddb': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
+      '@automerge/automerge-repo-network-broadcastchannel': 2.5.3
+      '@automerge/automerge-repo-network-messagechannel': 2.5.3
+      '@automerge/automerge-repo-network-websocket': 2.5.3
+      '@automerge/automerge-repo-react-hooks': 2.5.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@automerge/automerge-repo-storage-indexeddb': 2.5.3
       react: 18.3.1
     transitivePeerDependencies:
       - bufferutil
@@ -7713,13 +7713,13 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@automerge/vanillajs@2.5.2-alpha.0':
+  '@automerge/vanillajs@2.5.3':
     dependencies:
-      '@automerge/automerge-repo': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-broadcastchannel': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-messagechannel': 2.5.2-alpha.0
-      '@automerge/automerge-repo-network-websocket': 2.5.2-alpha.0
-      '@automerge/automerge-repo-storage-indexeddb': 2.5.2-alpha.0
+      '@automerge/automerge-repo': 2.5.3
+      '@automerge/automerge-repo-network-broadcastchannel': 2.5.3
+      '@automerge/automerge-repo-network-messagechannel': 2.5.3
+      '@automerge/automerge-repo-network-websocket': 2.5.3
+      '@automerge/automerge-repo-storage-indexeddb': 2.5.3
     transitivePeerDependencies:
       - bufferutil
       - supports-color
