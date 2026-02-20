@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT",
   "devDependencies": {
-    "@automerge/automerge-repo-keyhive": "catalog:",
+    "@automerge/automerge-repo-keyhive": "link:../../../automerge-repo-keyhive",
     "esbuild": "^0.23.1",
     "rollup": "^4.53.3"
   },
@@ -44,7 +44,6 @@
   "peerDependencies": {
     "@automerge/automerge": "catalog:",
     "@automerge/automerge-repo": "catalog:",
-    "@automerge/automerge-repo-keyhive": "catalog:",
     "@automerge/vanillajs": "catalog:"
   },
   "scripts": {
