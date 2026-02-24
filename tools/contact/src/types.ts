@@ -21,6 +21,7 @@ export interface RegisteredContactDoc {
   type: "registered";
   name: string;
   avatarUrl?: AutomergeUrl;
+  processedAvatarUrl?: AutomergeUrl;
   color?: string; // HSL color string for user presence indicators
 }
 

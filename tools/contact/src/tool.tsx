@@ -27,7 +27,7 @@ export const plugins = [
   },
   {
     type: "patchwork:tool",
-    id: "contact",
+    id: "contact-aw",
     name: "Contact Viewer",
     supportedDatatypes: ["contact"],
     async load(): Promise<ToolImplementation> {

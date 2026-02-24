@@ -12,7 +12,7 @@ export const ContactViewer = ({ docUrl }: { docUrl: AutomergeUrl }) => {
   const [contact] = useDocument<ContactDoc>(docUrl);
 
   const avatarHandle = useDocHandle(
-    contact?.type === "registered" ? contact.avatarUrl : undefined
+    contact?.type === "registered" ? contact.processedAvatarUrl : undefined
   );
   const avatarImgUrl =
     avatarHandle && automergeUrlToServiceWorkerUrl(avatarHandle.url);

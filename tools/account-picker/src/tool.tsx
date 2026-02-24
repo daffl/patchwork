@@ -18,7 +18,7 @@ async function loadStyles() {
 export const plugins = [
   {
     type: "patchwork:tool",
-    id: "account-picker",
+    id: "account-picker-aw",
     name: "Account Picker",
     supportedDatatypes: ["account"],
     async load(): Promise<ToolImplementation> {

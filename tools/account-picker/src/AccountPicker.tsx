@@ -3,7 +3,7 @@ import {
   useDocument,
   makeDocumentProjection,
 } from "@automerge/automerge-repo-solid-primitives";
-import type { DocHandle, Repo } from "@automerge/automerge-repo";
+import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
 import type { PatchworkViewElement } from "@inkandswitch/patchwork-elements";
 import { HasPatchworkMetadata } from "@inkandswitch/patchwork-filesystem/dist/metadata";
 import {
@@ -28,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "./ui/index";
+import { TaskQueueInterface } from "./task-lib";
 
 declare module "solid-js" {
   namespace JSX {
@@ -155,6 +156,12 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
         contact.avatarUrl = imageHandle.url;
       }
     });
+
+    const taskQueue = await TaskQueueInterface.for(
+      repo,
+      "automerge:3AXXV4FHVom6sWu1rD8kBRWq9Bmd" as AutomergeUrl
+    );
+    taskQueue.addTask(processAvatarTaskCode, currentAccount.contactUrl);
   };
 
   const onSignUp = async () => {
@@ -283,7 +290,9 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
 
                 <div class="input-row">
                   <Input
-                    class={accountTokenToLoginStatus() === "valid" ? "valid" : ""}
+                    class={
+                      accountTokenToLoginStatus() === "valid" ? "valid" : ""
+                    }
                     id="accountUrl"
                     value={accountTokenToLogin()}
                     onInput={(e) =>
@@ -310,9 +319,7 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
                   </Show>
                 </div>
 
-                <p class="hint">
-                  To login, paste your account token.
-                </p>
+                <p class="hint">To login, paste your account token.</p>
                 <p class="hint">
                   You can find your token by accessing the account dialog on any
                   device where you are currently logged in.
@@ -387,8 +394,8 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
               into the login screen on the other device.
             </p>
             <p class="hint">
-              Warning: this app has limited security, don't use it for
-              private docs.
+              Warning: this app has limited security, don't use it for private
+              docs.
             </p>
           </form>
 
@@ -454,7 +461,10 @@ async function compressAvatar(
   file: File
 ): Promise<{ content: Uint8Array; mimeType: string } | undefined> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, AVATAR_MAX_SIZE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(
+    1,
+    AVATAR_MAX_SIZE / Math.max(bitmap.width, bitmap.height)
+  );
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
 
@@ -522,3 +532,48 @@ function CopyIcon(props: { class?: string }) {
     </svg>
   );
 }
+
+const processAvatarTaskCode = `
+export default async function (contactDocUrl) {
+  const contactHandle = await this.repo.find(contactDocUrl)
+
+  const { n } = contactHandle.doc();
+  contactHandle.change(doc => {
+    doc.n = (n ?? 0) + 1;
+  });
+
+  const { avatarUrl } = contactHandle.doc();
+  const avatarHandle = await this.repo.find(avatarUrl);
+  const { content, extension, mimeType, name } =
+    avatarHandle.doc();
+
+  const processedContent = await resizeImage(content);
+
+  const processedAvatarHandle = await this.repo.create2()
+  processedAvatarHandle.change(doc => {
+    doc.content = processedContent;
+    doc.extension = extension;
+    doc.mimeType = mimeType;
+    doc.name = name;
+  });
+
+  contactHandle.change(doc => {
+    doc.processedAvatarUrl = processedAvatarHandle.url;
+  });
+}
+
+async function resizeImage(bytes) {
+  const inputBlob = new Blob([bytes]);
+  const bitmap = await createImageBitmap(inputBlob);
+  const canvas = new OffscreenCanvas(128, 128);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0, 128, 128);
+  const outputBlob = await canvas.convertToBlob({
+    type: 'image/webp',
+    quality: 0.8
+  });
+  const newBytes = new Uint8Array(await outputBlob.arrayBuffer());
+  bitmap.close();
+  return newBytes;
+}
+`;
