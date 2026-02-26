@@ -161,7 +161,15 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
       repo,
       "automerge:3AXXV4FHVom6sWu1rD8kBRWq9Bmd" as AutomergeUrl
     );
-    taskQueue.addTask(processAvatarTaskCode, currentAccount.contactUrl);
+    const importUrl = new URL(
+      "./task-to-optimize-avatar-image.js",
+      import.meta.url
+    );
+    taskQueue.addTask({
+      // code: processAvatarTaskCode,
+      importUrl,
+      input: currentAccount.contactUrl,
+    });
   };
 
   const onSignUp = async () => {
@@ -533,6 +541,7 @@ function CopyIcon(props: { class?: string }) {
   );
 }
 
+// Note: I don't need this anymore, but for now I'll keep it here b/c it's a nice example of how to use the task queue w/o compiled code.
 const processAvatarTaskCode = `
 export default async function (contactDocUrl) {
   const contactHandle = await this.repo.find(contactDocUrl)

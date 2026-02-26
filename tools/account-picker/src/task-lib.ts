@@ -22,6 +22,10 @@ type TaskQueueDoc = {
   done: AutomergeUrl[]; // ids of task documents
 };
 
+export interface ThisTask {
+  repo: Repo;
+}
+
 export class TaskQueueInterface {
   static async for(repo: Repo, url: AutomergeUrl) {
     const handle = await repo.find<TaskQueueDoc>(url);
@@ -30,9 +34,14 @@ export class TaskQueueInterface {
 
   private constructor(private readonly repo: Repo, private readonly handle: DocHandle<TaskQueueDoc>) { }
 
-  async addTask(code: string, input: any) {
-    const importUrl = `data:application/javascript;base64,${btoa(code)}`;
-    const taskDoc = this.repo.create<TaskDoc<any, any>>({ input, importUrl, runs: [] });
+  addTask(task: { importUrl: URL, input: any }): void;
+  addTask(task: { code: string, input: any }): void;
+  addTask(task: { importUrl?: URL; code?: string; input: any }) {
+    const importUrl =
+      task.code ?
+        `data:application/javascript;base64,${btoa(task.code)}` :
+        '' + task.importUrl;
+    const taskDoc = this.repo.create<TaskDoc<any, any>>({ input: task.input, importUrl, runs: [] });
     this.handle.change((doc) => doc.pending.push(taskDoc.url));
   }
 }

@@ -11,6 +11,9 @@
       "import": "./dist/tool.js",
       "source": "./src/tool.tsx"
     },
+    "./task-to-optimize-avatar-image": {
+      "source": "./src/task-to-optimize-avatar-image.ts"
+    },
     "./style.css": "./dist/tool.css"
   },
   "scripts": {
