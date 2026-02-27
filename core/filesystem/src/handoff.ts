@@ -236,7 +236,11 @@ export function createFilesystemHandoffHandler(repo: Repo) {
         };
       }
     } catch (error) {
-      console.error({ error });
+      console.error(
+        `[handoff] error for ${href}:`,
+        error instanceof Error ? error.message : error,
+        error instanceof Error ? error.stack : ""
+      );
       const [maybeAutomergeUrl] = href.split("/");
       const key = maybeAutomergeUrl.slice(
         "automerge:".length,

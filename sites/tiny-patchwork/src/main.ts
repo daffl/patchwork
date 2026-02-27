@@ -136,7 +136,7 @@ if (initialParams.has("frame")) {
 }
 
 const defaultToolsUrl =
-  "automerge:2LZBb891v37vggWYQPJRbYdyBGGE" as AutomergeUrl;
+  "automerge:3LfYVZBzyhVYQGju2JsT9cjqM8BT" as AutomergeUrl;
 
 function onModuleLoaded(name: string, mod: any) {
   if (Array.isArray(mod.plugins)) {
