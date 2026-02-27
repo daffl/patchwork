@@ -77,28 +77,53 @@ self.addEventListener("connect", (e: MessageEvent) => {
 });
 
 const repoPromise = (async () => {
-  console.log("[automerge worker: STARTING] creating repo");
+  console.log("[automerge worker: STARTING] creating repo with Subduction");
+
   const { Repo } = await import("@automerge/automerge-repo");
-  const { IndexedDBStorageAdapter, WebSocketClientAdapter } =
-    await import("@automerge/vanillajs");
-  const network = new WebSocketClientAdapter("wss://sync3.automerge.org");
+  const { IndexedDBStorageAdapter } = await import("@automerge/vanillajs");
+  const { SubductionStorageBridge, initSubductionModule } =
+    await import("@automerge/automerge-repo-subduction-bridge");
+  const subductionModule = await import("@automerge/automerge-subduction");
+  const { Subduction, SubductionWebSocket, WebCryptoSigner } = subductionModule;
+
+  // Bundler-target Wasm auto-initializes on import via __wbindgen_start(),
+  // so no explicit init call is needed — just register the module.
+  initSubductionModule(subductionModule);
+  console.log("[automerge worker: INIT] Subduction Wasm initialized");
+
+  const signer = await WebCryptoSigner.setup();
+  console.log("[automerge worker: INIT] WebCryptoSigner ready");
+
+  const storageAdapter = new IndexedDBStorageAdapter();
+  const storage = new SubductionStorageBridge(storageAdapter);
+
+  const subduction = await Subduction.hydrate(signer, storage);
+  console.log("[automerge worker: INIT] Subduction hydrated from storage");
+
+  const SUBDUCTION_SERVER_URL = "wss://hel.subduction.keyhive.org";
+  try {
+    const conn = await SubductionWebSocket.tryDiscover(
+      new URL(SUBDUCTION_SERVER_URL),
+      signer
+    );
+    await subduction.attach(conn);
+    console.log(
+      `[automerge worker: CONNECTED] Subduction server at ${SUBDUCTION_SERVER_URL}`
+    );
+  } catch (e) {
+    console.warn(
+      "[automerge worker: OFFLINE] No Subduction server, running local-only:",
+      e
+    );
+  }
+
   const repo = new Repo({
-    storage: new IndexedDBStorageAdapter(),
-    network: [network],
+    subduction,
     peerId: ("shared-worker-" +
       (Math.random() * 10000).toString(36).slice(2)) as PeerId,
-    async sharePolicy(peerId) {
-      return peerId.startsWith("storage-server-");
-    },
-    enableRemoteHeadsGossiping: true,
   });
-  repo.subscribeToRemotes([
-    "3760df37-a4c6-4f66-9ecd-732039a9385d" as import("@automerge/automerge-repo").StorageId,
-  ]);
-  network.whenReady().then(() => {
-    console.log("[automerge worker: CONNECTED] websocket ready");
-  });
-  console.log("[automerge worker: READY] repo created");
+
+  console.log("[automerge worker: READY] Repo created with Subduction");
   return repo;
 })();
 

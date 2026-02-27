@@ -6,11 +6,11 @@
     "moduleResolution": "bundler",
     "outDir": "dist",
     "declaration": true,
-    "lib": ["ESNext"],
+    "lib": ["ESNext", "DOM"],
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true
   },
   "include": ["src"],
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["dist", "node_modules", "src/test"]
 }

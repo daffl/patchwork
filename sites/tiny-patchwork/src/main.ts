@@ -1,5 +1,7 @@
 import "./global.css";
 
+// Wasm is initialized by init-wasm.ts before this module loads (see index.html)
+
 import {
   registerPatchworkViewElement,
   openDocument,
@@ -27,12 +29,15 @@ import {
   parseAutomergeUrl,
   Repo,
   stringifyAutomergeUrl,
-  WebSocketClientAdapter,
   type AutomergeUrl,
   type UrlHeads,
 } from "@automerge/vanillajs";
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
+import { SubductionStorageBridge } from "@automerge/automerge-repo-subduction-bridge";
+
+const { Subduction, WebCryptoSigner } =
+  await import("@automerge/automerge-subduction");
 
 // todo maybe we should have a window.patchwork namespace for this?
 declare global {
@@ -52,17 +57,15 @@ workerLogChannel.onmessage = (event) => {
   (console as any)[method](...args);
 };
 
-const repo = new Repo({
-  storage: new IndexedDBStorageAdapter(),
-  async sharePolicy(peerId) {
-    return peerId.includes("shared-worker");
-  },
-  enableRemoteHeadsGossiping: true,
-});
+// Tab's Subduction uses a separate IndexedDB database to avoid contention
+// with the SharedWorker's Subduction (which uses the default "automerge" database).
+const signer = await WebCryptoSigner.setup();
+const storageAdapter = new IndexedDBStorageAdapter("automerge-tab");
+const storage = new SubductionStorageBridge(storageAdapter);
+const subduction = await Subduction.hydrate(signer, storage);
 
-repo.subscribeToRemotes([
-  "3760df37-a4c6-4f66-9ecd-732039a9385d" as import("@automerge/automerge-repo").StorageId,
-]);
+// Tab does NOT connect to Subduction server — the SharedWorker handles that
+const repo = new Repo({ subduction });
 
 function createSharedWorker() {
   return new SharedWorker(new URL("./automerge-worker.ts", import.meta.url), {
@@ -88,24 +91,19 @@ function getRepoChannel() {
 
 window.getRepoChannel = getRepoChannel;
 
+document.body.style.background = "#fffffe";
+
 try {
   const sharedWorker = createSharedWorker();
   repo.networkSubsystem.addNetworkAdapter(
     new MessageChannelNetworkAdapter(sharedWorker.port)
   );
+  console.log("Connected to SharedWorker (cross-tab sync)");
 } catch (error) {
   console.error(error);
-  console.error("Falling back to tab-only repo strategy");
-  repo.networkSubsystem.addNetworkAdapter(
-    new WebSocketClientAdapter("wss://sync3.automerge.org")
-  );
+  console.error("SharedWorker not available — running single-tab mode");
 }
 
-document.body.style.background = "#fffffe";
-
-await repo.networkSubsystem.adapters[0].whenReady();
-// if this helps then we are sad and confused but at least it helped
-await new Promise((resolve) => setTimeout(resolve, 1000));
 window.repo = repo;
 window.Automerge = Automerge;
 window.AutomergeRepo = AutomergeRepo;

@@ -7,6 +7,8 @@ node_modules
 core/*/dist
 packages/*/dist/
 sites/*/dist/
+tools/*/dist/
+tools/*/*/dist/
 dummy-non-existing-folder/
 **/.pnpm-store/
 .claude/

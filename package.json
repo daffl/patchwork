@@ -21,7 +21,11 @@
   "pnpm": {
     "overrides": {
       "@automerge/automerge": "catalog:",
-      "@automerge/automerge-repo": "catalog:"
+      "@automerge/automerge-repo": "catalog:",
+      "@automerge/automerge-repo-react-hooks": "catalog:",
+      "@automerge/automerge-repo-solid-primitives": "catalog:",
+      "@automerge/react": "catalog:",
+      "@automerge/vanillajs": "catalog:"
     }
   },
   "keywords": [],
