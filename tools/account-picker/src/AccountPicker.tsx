@@ -28,7 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "./ui/index";
-import { TaskQueueInterface } from "./task-lib";
+import { TaskLib } from "@awarth/tasklib";
 
 declare module "solid-js" {
   namespace JSX {
@@ -43,6 +43,7 @@ declare module "solid-js" {
 }
 
 const ACCOUNT_URL_STORAGE_KEY = "tinyPatchworkAccountUrl";
+const TASK_QUEUE_URL = "automerge:3AXXV4FHVom6sWu1rD8kBRWq9Bmd" as AutomergeUrl;
 
 enum AccountPickerTab {
   LogIn = "logIn",
@@ -157,17 +158,10 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
       }
     });
 
-    const taskQueue = await TaskQueueInterface.for(
-      repo,
-      "automerge:3AXXV4FHVom6sWu1rD8kBRWq9Bmd" as AutomergeUrl
-    );
-    const importUrl = new URL(
-      "./task-to-optimize-avatar-image.js",
-      import.meta.url
-    );
-    taskQueue.addTask({
-      // code: processAvatarTaskCode,
-      importUrl,
+    const taskLib = await TaskLib.new(repo);
+    const taskQueue = await taskLib.queue(TASK_QUEUE_URL);
+    await taskQueue.addTask({
+      importUrl: new URL("./task-to-optimize-avatar-image.js", import.meta.url),
       input: currentAccount.contactUrl,
     });
   };

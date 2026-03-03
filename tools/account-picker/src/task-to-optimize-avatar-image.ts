@@ -1,4 +1,4 @@
-import type { ThisTask } from "./task-lib";
+import type { ThisTask } from "@awarth/tasklib";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import type { RegisteredContactDoc } from "./types";
 
