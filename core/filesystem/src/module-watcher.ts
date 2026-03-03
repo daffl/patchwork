@@ -30,6 +30,13 @@ export class ModuleWatcher {
 
   onLoad: (name: string, mod: any) => void;
 
+  private loaded = new Set<string>();
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private pendingRetries = new Set<string>();
+  private retryCount = 0;
+  private static MAX_RETRIES = 5;
+  private static RETRY_BASE_MS = 3000;
+
   constructor(
     repo: Repo,
     urls: AutomergeUrl | AutomergeUrl[],
@@ -100,8 +107,47 @@ export class ModuleWatcher {
   }
 
   private async announce(importName: string) {
-    const mod = await this.importModuleSafe(importName);
-    mod && this.onLoad(importName, mod);
+    let mod: any;
+    try {
+      mod = await this.importModuleSafe(importName);
+    } catch (error) {
+      console.log(
+        `[ModuleWatcher] import failed for ${importName}, will retry:`,
+        error instanceof Error ? error.message : error
+      );
+    }
+    if (mod) {
+      this.loaded.add(importName);
+      this.pendingRetries.delete(importName);
+      this.onLoad(importName, mod);
+    } else if (!this.loaded.has(importName)) {
+      this.pendingRetries.add(importName);
+      this.scheduleRetry();
+    }
+  }
+
+  private scheduleRetry() {
+    if (this.retryTimer) return;
+    if (this.retryCount >= ModuleWatcher.MAX_RETRIES) {
+      console.warn(
+        `[ModuleWatcher] giving up on ${this.pendingRetries.size} modules after ${this.retryCount} retries`
+      );
+      return;
+    }
+    const delay = ModuleWatcher.RETRY_BASE_MS * Math.pow(2, this.retryCount);
+    this.retryTimer = setTimeout(async () => {
+      this.retryTimer = undefined;
+      this.retryCount++;
+      const pending = [...this.pendingRetries];
+      if (!pending.length) return;
+      console.log(
+        `[ModuleWatcher] retry ${this.retryCount}/${ModuleWatcher.MAX_RETRIES}: ${pending.length} modules`
+      );
+      await this.loadModules(pending);
+      if (this.pendingRetries.size > 0) {
+        this.scheduleRetry();
+      }
+    }, delay);
   }
 
   // TODO: This is a bit janky and relies on a bunch of heuristics.

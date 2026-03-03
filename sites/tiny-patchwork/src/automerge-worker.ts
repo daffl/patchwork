@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
-import { PeerId } from "@automerge/automerge-repo";
+// Fullfat: auto-initializes automerge + Subduction Wasm on import
+import { type PeerId } from "@automerge/automerge-repo";
 
 declare const self: SharedWorkerGlobalScope;
 export {};
@@ -73,23 +74,21 @@ self.onunhandledrejection = (event) => {
 
 self.addEventListener("connect", (e: MessageEvent) => {
   console.log("[automerge worker: CONNECTED] new client connected");
-  configureRepoNetworkPort(e.ports[0]);
+  const port = e.ports[0];
+  configureRepoNetworkPort(port);
 });
 
 const repoPromise = (async () => {
   console.log("[automerge worker: STARTING] creating repo with Subduction");
 
+  // Fullfat import auto-initializes automerge + Subduction Wasm
   const { Repo } = await import("@automerge/automerge-repo");
   const { IndexedDBStorageAdapter } = await import("@automerge/vanillajs");
-  const { SubductionStorageBridge, initSubductionModule } =
+  const { SubductionStorageBridge } =
     await import("@automerge/automerge-repo-subduction-bridge");
-  const subductionModule = await import("@automerge/automerge-subduction");
-  const { Subduction, SubductionWebSocket, WebCryptoSigner } = subductionModule;
-
-  // Bundler-target Wasm auto-initializes on import via __wbindgen_start(),
-  // so no explicit init call is needed — just register the module.
-  initSubductionModule(subductionModule);
-  console.log("[automerge worker: INIT] Subduction Wasm initialized");
+  const { Subduction, SubductionWebSocket, WebCryptoSigner } =
+    await import("@automerge/automerge-subduction");
+  console.log("[automerge worker: INIT] Wasm initialized");
 
   const signer = await WebCryptoSigner.setup();
   console.log("[automerge worker: INIT] WebCryptoSigner ready");
@@ -127,10 +126,14 @@ const repoPromise = (async () => {
   return repo;
 })();
 
+const readyChannel = new BroadcastChannel("automerge-worker-ready");
+
 async function configureRepoNetworkPort(port: MessagePort) {
   const repo = await repoPromise;
   const { MessageChannelNetworkAdapter } = await import("@automerge/vanillajs");
   repo.networkSubsystem.addNetworkAdapter(
     new MessageChannelNetworkAdapter(port, { useWeakRef: true })
   );
+  // Signal that this connection's repo is ready (tab may be waiting)
+  readyChannel.postMessage({ type: "ready" });
 }

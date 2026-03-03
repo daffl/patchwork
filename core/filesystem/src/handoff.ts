@@ -64,7 +64,7 @@ export async function uncache(match: string) {
 export async function waitForDocProperty<T, K extends keyof T>(
   handle: DocHandle<T>,
   property: K,
-  timeoutMs = 10000
+  timeoutMs = 30000
 ): Promise<T> {
   const doc = handle.doc();
   if (doc && doc[property] !== undefined) {
@@ -179,16 +179,29 @@ export function createFilesystemHandoffHandler(repo: Repo) {
           path.pop();
         }
 
+        // Wait for the folder doc to sync before inspecting heads or content
+        await waitForFolderDocs(folder);
+
         const { heads } = parseAutomergeUrl(maybeAutomergeUrl);
 
-        if (heads && heads.join("|") !== folder.heads()?.join("|")) {
+        if (
+          heads &&
+          heads.length > 0 &&
+          heads.join("|") !== folder.heads()?.join("|")
+        ) {
           log(
             `serving ${maybeAutomergeUrl}. latest heads are ${folder.heads()}`
           );
         }
 
-        if (!heads) {
+        // Redirect to a versioned URL when no heads (or empty heads) are specified
+        if (!heads || heads.length === 0) {
           const latestHeads = folder.heads();
+          if (!latestHeads || latestHeads.length === 0) {
+            throw new Error(
+              `folder at ${folder.url} has no heads after sync (resolving ${href})`
+            );
+          }
           log(`redirecting ${maybeAutomergeUrl} to ${latestHeads}`);
           const url = stringifyAutomergeUrl({
             documentId: folder.documentId,
@@ -248,17 +261,28 @@ export function createFilesystemHandoffHandler(repo: Repo) {
       );
       const cleared = await uncache(key);
       console.info(`uncached ${key}`, cleared ? "refresh?" : "");
-      // clearTimeout(refreshTimeout);
-      // if (cleared) {
-      // refreshTimeout = setTimeout(() => {
-      //   cleared && location.reload();
-      // }, 4000);
-      //}
+
+      // Return a valid JS module that throws at runtime for .js requests.
+      // A non-200 or non-JS response for a module import causes Firefox to
+      // permanently mark the URL as failed (NS_ERROR_CORRUPTED_CONTENT),
+      // preventing retries. A 200 with valid JS avoids this.
+      if (href.endsWith(".js")) {
+        const msg = error instanceof Error ? error.message : String(error);
+        return {
+          body: `throw new Error(${JSON.stringify(`[handoff] ${msg}`)});`,
+          headers: { "content-type": "text/javascript" } as Record<
+            string,
+            string
+          >,
+          cache: false,
+        };
+      }
+
       return {
         body: `${error}`,
         status: 567,
         cache: false,
-      } as const;
+      };
     }
   };
 

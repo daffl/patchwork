@@ -1,7 +1,5 @@
 import "./global.css";
 
-// Wasm is initialized by init-wasm.ts before this module loads (see index.html)
-
 import {
   registerPatchworkViewElement,
   openDocument,
@@ -21,6 +19,7 @@ import {
   getOrCreateLayoutDocHandle,
   TinyPatchworkLayoutDoc,
 } from "./layout-doc";
+// Fullfat: auto-initializes automerge + Subduction Wasm on import
 import {
   DocHandle,
   IndexedDBStorageAdapter,
@@ -35,9 +34,7 @@ import {
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
 import { SubductionStorageBridge } from "@automerge/automerge-repo-subduction-bridge";
-
-const { Subduction, WebCryptoSigner } =
-  await import("@automerge/automerge-subduction");
+import { Subduction, WebCryptoSigner } from "@automerge/automerge-subduction";
 
 // todo maybe we should have a window.patchwork namespace for this?
 declare global {
@@ -136,13 +133,32 @@ if (initialParams.has("frame")) {
 }
 
 const defaultToolsUrl =
-  "automerge:3LfYVZBzyhVYQGju2JsT9cjqM8BT" as AutomergeUrl;
+  "automerge:2KtY9qNMk2kTp1y7A4wCaMKnpowX" as AutomergeUrl;
 
 function onModuleLoaded(name: string, mod: any) {
   if (Array.isArray(mod.plugins)) {
     registerPlugins(mod.plugins, name);
   }
 }
+
+// Wait for SharedWorker's Subduction server connection before loading modules.
+// The "ready" signal fires after repo creation + server attach, so folder docs
+// are reachable by the time ModuleWatcher starts.
+await new Promise<void>((resolve) => {
+  const ch = new BroadcastChannel("automerge-worker-ready");
+  const timeout = setTimeout(() => {
+    console.warn("SharedWorker ready signal timed out — proceeding anyway");
+    ch.close();
+    resolve();
+  }, 30_000);
+  ch.onmessage = (e) => {
+    if (e.data?.type === "ready") {
+      clearTimeout(timeout);
+      ch.close();
+      resolve();
+    }
+  };
+});
 
 const moduleWatcher = new ModuleWatcher(
   repo,

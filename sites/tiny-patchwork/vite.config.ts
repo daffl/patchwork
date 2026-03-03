@@ -5,9 +5,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Custom importmap plugin. Wasm init ordering is handled by index.html's
- * `import("./src/init-wasm.ts").then(...)` pattern, so automerge-repo
- * can safely be externalized here for tools that depend on it.
+ * Custom importmap plugin. The fullfat automerge-repo entrypoint
+ * auto-initializes Wasm, so shared deps can be safely externalized
+ * here for tools that depend on them.
  */
 function customImportmap(): Plugin {
   const externals = [
