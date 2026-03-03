@@ -84,19 +84,20 @@ const repoPromise = (async () => {
   // Fullfat import auto-initializes automerge + Subduction Wasm
   const { Repo } = await import("@automerge/automerge-repo");
   const { IndexedDBStorageAdapter } = await import("@automerge/vanillajs");
-  const { SubductionStorageBridge } =
+  const { setupSubduction } =
     await import("@automerge/automerge-repo-subduction-bridge");
-  const { Subduction, SubductionWebSocket, WebCryptoSigner } =
-    await import("@automerge/automerge-subduction");
+  const subductionModule = await import("@automerge/automerge-subduction");
+  const { SubductionWebSocket, WebCryptoSigner } = subductionModule;
   console.log("[automerge worker: INIT] Wasm initialized");
 
   const signer = await WebCryptoSigner.setup();
   console.log("[automerge worker: INIT] WebCryptoSigner ready");
 
-  const storageAdapter = new IndexedDBStorageAdapter();
-  const storage = new SubductionStorageBridge(storageAdapter);
-
-  const subduction = await Subduction.hydrate(signer, storage);
+  const { subduction } = await setupSubduction({
+    subductionModule,
+    signer,
+    storageAdapter: new IndexedDBStorageAdapter(),
+  });
   console.log("[automerge worker: INIT] Subduction hydrated from storage");
 
   const SUBDUCTION_SERVER_URL = "wss://hel.subduction.keyhive.org";

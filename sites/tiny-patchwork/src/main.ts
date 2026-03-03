@@ -33,8 +33,9 @@ import {
 } from "@automerge/vanillajs";
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
-import { SubductionStorageBridge } from "@automerge/automerge-repo-subduction-bridge";
-import { Subduction, WebCryptoSigner } from "@automerge/automerge-subduction";
+import * as subductionModule from "@automerge/automerge-subduction";
+import { WebCryptoSigner } from "@automerge/automerge-subduction";
+import { setupSubduction } from "@automerge/automerge-repo-subduction-bridge";
 
 // todo maybe we should have a window.patchwork namespace for this?
 declare global {
@@ -56,10 +57,11 @@ workerLogChannel.onmessage = (event) => {
 
 // Tab's Subduction uses a separate IndexedDB database to avoid contention
 // with the SharedWorker's Subduction (which uses the default "automerge" database).
-const signer = await WebCryptoSigner.setup();
-const storageAdapter = new IndexedDBStorageAdapter("automerge-tab");
-const storage = new SubductionStorageBridge(storageAdapter);
-const subduction = await Subduction.hydrate(signer, storage);
+const { subduction } = await setupSubduction({
+  subductionModule,
+  signer: await WebCryptoSigner.setup(),
+  storageAdapter: new IndexedDBStorageAdapter("automerge-tab"),
+});
 
 // Tab does NOT connect to Subduction server — the SharedWorker handles that
 const repo = new Repo({ subduction });
