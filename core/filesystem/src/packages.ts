@@ -5,13 +5,14 @@ import { automergeUrlToServiceWorkerUrl } from "./handoff.js";
 const log = debug("patchwork:filesystem");
 
 export async function importModuleFromFolderDocUrl(folderDocUrl: AutomergeUrl) {
-  log(`Importing module from folder doc url ${folderDocUrl}`);
+  console.log(`[packages] importModuleFromFolderDocUrl: ${folderDocUrl}`);
   const entryPointUrl = await packageEntryPointUrl(folderDocUrl);
   if (!entryPointUrl) {
+    console.error(`[packages] No entry point found for ${folderDocUrl}`);
     throw new Error("No entry point found in package.json");
   }
 
-  log(`Importing module from entry point url ${entryPointUrl}`);
+  console.log(`[packages] importing entry point: ${entryPointUrl}`);
 
   return import(/* @vite-ignore */ entryPointUrl);
 }
@@ -27,12 +28,22 @@ async function packageJsonContentsFromFolderDocUrl(
     )
   ).href;
 
+  console.log(`[packages] fetching package.json: ${packageJSONPath}`);
   const response = await fetch(packageJSONPath);
   if (!response.ok) {
+    console.error(
+      `[packages] package.json fetch failed: ${response.status} ${response.statusText} for ${packageJSONPath}`
+    );
     return undefined;
   }
 
-  return response.json();
+  const json = await response.json();
+  console.log(
+    `[packages] package.json loaded for ${folderDocUrl}:`,
+    json.name || "(no name)",
+    json.main || json.exports || "(no entry)"
+  );
+  return json;
 }
 
 function packageEntryPointFromPackageJson(

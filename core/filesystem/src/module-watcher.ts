@@ -51,15 +51,80 @@ export class ModuleWatcher {
   onChange = () => this.load().catch(console.error);
 
   private async init() {
-    this.handles = (
-      await Promise.allSettled(
-        this.urls.map(async (url) => this.repo.find<ModuleSettingsDoc>(url))
-      )
-    )
+    console.log(
+      "[ModuleWatcher] init: finding module-settings docs for URLs:",
+      this.urls
+    );
+    const results = await Promise.allSettled(
+      this.urls.map(async (url) => {
+        console.log(`[ModuleWatcher] finding doc: ${url}`);
+        const handle = await this.repo.find<ModuleSettingsDoc>(url);
+        console.log(
+          `[ModuleWatcher] found doc: ${url}, doc keys:`,
+          handle.doc() ? Object.keys(handle.doc()!) : "(null doc)"
+        );
+
+        // If the doc is empty (not yet synced), wait for it to populate
+        const doc = handle.doc();
+        if (
+          !doc ||
+          !doc.modules ||
+          (Array.isArray(doc.modules) && doc.modules.length === 0)
+        ) {
+          console.log(
+            `[ModuleWatcher] doc ${url} has no modules yet, waiting for sync (up to 30s)...`
+          );
+          try {
+            await new Promise<void>((resolve, reject) => {
+              const timeout = setTimeout(() => {
+                cleanup();
+                console.warn(
+                  `[ModuleWatcher] timeout waiting for ${url} to sync modules`
+                );
+                resolve(); // don't reject — proceed with whatever we have
+              }, 30_000);
+              const cleanup = () => {
+                clearTimeout(timeout);
+                handle.removeListener("change", onSync);
+              };
+              const onSync = () => {
+                const d = handle.doc();
+                if (
+                  d?.modules &&
+                  (!Array.isArray(d.modules) || d.modules.length > 0)
+                ) {
+                  console.log(
+                    `[ModuleWatcher] doc ${url} synced with ${Array.isArray(d.modules) ? d.modules.length : "?"} modules`
+                  );
+                  cleanup();
+                  resolve();
+                }
+              };
+              handle.addListener("change", onSync);
+              // Check once more in case it changed between find() and listener setup
+              onSync();
+            });
+          } catch {
+            // proceed with empty
+          }
+        }
+
+        return handle;
+      })
+    );
+
+    this.handles = results
       .filter((result) => {
+        if (result.status === "rejected") {
+          console.warn("[ModuleWatcher] failed to find doc:", result.reason);
+        }
         return result.status == "fulfilled";
       })
       .map((result) => result.value);
+
+    console.log(
+      `[ModuleWatcher] resolved ${this.handles.length}/${this.urls.length} module-settings docs`
+    );
 
     for (const handle of this.handles) {
       handle.addListener("change", this.onChange);
@@ -182,8 +247,15 @@ export class ModuleWatcher {
     const promises = this.handles.map((handle) => {
       const doc = handle.doc();
       const { modules = [] } = doc;
+      console.log(
+        `[ModuleWatcher] load: doc ${handle.url} has ${modules.length} modules:`,
+        modules
+      );
       return this.loadModules(modules);
     });
     await Promise.all(promises);
+    console.log(
+      `[ModuleWatcher] load complete. loaded: ${this.loaded.size}, pending: ${this.pendingRetries.size}`
+    );
   }
 }

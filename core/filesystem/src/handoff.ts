@@ -68,12 +68,21 @@ export async function waitForDocProperty<T, K extends keyof T>(
 ): Promise<T> {
   const doc = handle.doc();
   if (doc && doc[property] !== undefined) {
+    console.log(
+      `[waitForDocProperty] ${handle.url} already has "${String(property)}"`
+    );
     return doc;
   }
 
+  console.log(
+    `[waitForDocProperty] waiting for ${handle.url} to have "${String(property)}" (timeout: ${timeoutMs}ms)`
+  );
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       cleanup();
+      console.error(
+        `[waitForDocProperty] TIMEOUT: ${handle.url} never got "${String(property)}" after ${timeoutMs}ms`
+      );
       reject(
         new Error(
           `Timeout waiting for ${handle.url} to have ${String(property)}`
@@ -172,15 +181,24 @@ export function createFilesystemHandoffHandler(repo: Repo) {
   const handle: HandoffHandler = async (href, _request) => {
     try {
       const [maybeAutomergeUrl, ...path] = href.split("/");
-      log(`recieved handoff request for ${href}`);
+      console.log(`[handoff] request: ${href}`);
       if (isAutomergeUrlLike(maybeAutomergeUrl)) {
+        console.log(
+          `[handoff] finding folder doc: ${maybeAutomergeUrl}, path: ${path.join("/")}`
+        );
         const folder = await repo.find<FolderDoc>(maybeAutomergeUrl);
         if (!path[path.length - 1]) {
           path.pop();
         }
 
         // Wait for the folder doc to sync before inspecting heads or content
+        console.log(
+          `[handoff] waiting for folder docs to sync: ${maybeAutomergeUrl}`
+        );
         await waitForFolderDocs(folder);
+        console.log(
+          `[handoff] folder synced: ${maybeAutomergeUrl}, docs count: ${folder.doc()?.docs?.length ?? "N/A"}, title: ${folder.doc()?.title ?? "N/A"}`
+        );
 
         const { heads } = parseAutomergeUrl(maybeAutomergeUrl);
 

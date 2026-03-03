@@ -135,7 +135,7 @@ if (initialParams.has("frame")) {
 }
 
 const defaultToolsUrl =
-  "automerge:2KtY9qNMk2kTp1y7A4wCaMKnpowX" as AutomergeUrl;
+  "automerge:2AxHrYyd6Cs8oGQaK4cHF9nntNb5" as AutomergeUrl;
 
 function onModuleLoaded(name: string, mod: any) {
   if (Array.isArray(mod.plugins)) {
@@ -146,15 +146,19 @@ function onModuleLoaded(name: string, mod: any) {
 // Wait for SharedWorker's Subduction server connection before loading modules.
 // The "ready" signal fires after repo creation + server attach, so folder docs
 // are reachable by the time ModuleWatcher starts.
+console.log("[main] waiting for SharedWorker ready signal...");
 await new Promise<void>((resolve) => {
   const ch = new BroadcastChannel("automerge-worker-ready");
   const timeout = setTimeout(() => {
-    console.warn("SharedWorker ready signal timed out — proceeding anyway");
+    console.warn(
+      "[main] SharedWorker ready signal timed out (30s) — proceeding anyway"
+    );
     ch.close();
     resolve();
   }, 30_000);
   ch.onmessage = (e) => {
     if (e.data?.type === "ready") {
+      console.log("[main] SharedWorker ready signal received");
       clearTimeout(timeout);
       ch.close();
       resolve();
@@ -162,11 +166,27 @@ await new Promise<void>((resolve) => {
   };
 });
 
+console.log(
+  "[main] creating ModuleWatcher with defaultToolsUrl:",
+  defaultToolsUrl
+);
+console.log(
+  "[main] accountDoc moduleSettingsUrl:",
+  accountDocHandle.doc().moduleSettingsUrl
+);
 const moduleWatcher = new ModuleWatcher(
   repo,
   [defaultToolsUrl, accountDocHandle.doc().moduleSettingsUrl],
   onModuleLoaded
 );
+console.log("[main] ModuleWatcher created, awaiting doneLoading...");
+moduleWatcher.doneLoading
+  .then(() => {
+    console.log("[main] ModuleWatcher doneLoading resolved");
+  })
+  .catch((e) => {
+    console.error("[main] ModuleWatcher doneLoading rejected:", e);
+  });
 
 rootElement.addEventListener("patchwork:no-tool", (event) => {
   moduleWatcher.loadSuggestedImportUrl(event.detail.url);

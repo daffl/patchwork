@@ -124,6 +124,60 @@ const repoPromise = (async () => {
   });
 
   console.log("[automerge worker: READY] Repo created with Subduction");
+
+  // Diagnostic: try to find the module-settings doc directly from the worker
+  const MODULE_SETTINGS_URL = "automerge:2AxHrYyd6Cs8oGQaK4cHF9nntNb5" as any;
+  console.log(
+    `[automerge worker: DIAG] attempting to find ${MODULE_SETTINGS_URL}`
+  );
+  try {
+    const handle = await repo.find(MODULE_SETTINGS_URL);
+    const doc = handle.doc();
+    console.log(
+      `[automerge worker: DIAG] found doc, keys:`,
+      doc ? Object.keys(doc) : "(null)"
+    );
+    if (doc && (doc as any).modules) {
+      console.log(
+        `[automerge worker: DIAG] modules count:`,
+        (doc as any).modules.length
+      );
+    } else {
+      console.log(
+        `[automerge worker: DIAG] no modules yet, listening for changes...`
+      );
+      const timeout = setTimeout(() => {
+        const d = handle.doc();
+        console.log(
+          `[automerge worker: DIAG] after 10s, doc keys:`,
+          d ? Object.keys(d) : "(null)"
+        );
+        if (d && (d as any).modules) {
+          console.log(
+            `[automerge worker: DIAG] modules arrived:`,
+            (d as any).modules.length
+          );
+        } else {
+          console.warn(
+            `[automerge worker: DIAG] modules still missing after 10s`
+          );
+        }
+      }, 10_000);
+      handle.on("change", () => {
+        const d = handle.doc();
+        if (d && (d as any).modules && (d as any).modules.length > 0) {
+          clearTimeout(timeout);
+          console.log(
+            `[automerge worker: DIAG] modules synced! count:`,
+            (d as any).modules.length
+          );
+        }
+      });
+    }
+  } catch (e) {
+    console.error(`[automerge worker: DIAG] failed to find doc:`, e);
+  }
+
   return repo;
 })();
 

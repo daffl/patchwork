@@ -77,6 +77,9 @@ export default async function setupServiceWorker(
     if (event.data.type == "request") {
       const requestMessage: HandoffRequestMessage = event.data;
       const source = event.source;
+      console.log(
+        `[setup] handoff request from SW: id=${requestMessage.id} url=${requestMessage.request.url}`
+      );
 
       if (!source) {
         throw new TypeError("can't operate without a source");
@@ -86,6 +89,9 @@ export default async function setupServiceWorker(
         response: HandoffResponse,
         transfer?: Transferable[]
       ) {
+        console.log(
+          `[setup] sending handoff response: id=${requestMessage.id} status=${response.status ?? 200}`
+        );
         source!.postMessage(
           {
             id: requestMessage.id,
