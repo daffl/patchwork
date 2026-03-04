@@ -9,24 +9,6 @@ catalogs:
     '@automerge/automerge-repo-keyhive':
       specifier: 0.1.0-alpha.14
       version: 0.1.0-alpha.14
-    '@automerge/automerge-repo-react-hooks':
-      specifier: 2.6.0-subduction.1
-      version: 2.6.0-subduction.1
-    '@automerge/automerge-repo-solid-primitives':
-      specifier: 2.6.0-subduction.1
-      version: 2.6.0-subduction.1
-    '@automerge/automerge-repo-subduction-bridge':
-      specifier: 2.6.0-subduction.1
-      version: 2.6.0-subduction.1
-    '@automerge/automerge-subduction':
-      specifier: 0.2.2-alpha.1
-      version: 0.2.2-alpha.1
-    '@automerge/react':
-      specifier: 2.6.0-subduction.1
-      version: 2.6.0-subduction.1
-    '@automerge/vanillajs':
-      specifier: 2.6.0-subduction.1
-      version: 2.6.0-subduction.1
     '@keyhive/keyhive':
       specifier: 0.0.0-alpha.54
       version: 0.0.0-alpha.54
@@ -46,6 +28,16 @@ catalogs:
 overrides:
   '@automerge/automerge': 3.2.4
   '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+  '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.1
+  '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.1
+  '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.1
+  '@automerge/automerge-repo-react-hooks': 2.6.0-subduction.1
+  '@automerge/automerge-repo-solid-primitives': 2.6.0-subduction.1
+  '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.1
+  '@automerge/automerge-repo-subduction-bridge': 2.6.0-subduction.1
+  '@automerge/automerge-subduction': 0.2.2-alpha.1
+  '@automerge/react': 2.6.0-subduction.1
+  '@automerge/vanillajs': 2.6.0-subduction.1
 
 importers:
 
@@ -95,7 +87,7 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo
         version: link:../../../automerge-repo/packages/automerge-repo
       '@automerge/vanillajs':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@types/debug':
         specifier: ^4.1.12
@@ -332,19 +324,19 @@ importers:
         specifier: ^2.5.3
         version: 2.5.3
       '@automerge/automerge-repo-subduction-bridge':
-        specifier: ^2.6.0-subduction.0
-        version: 2.6.0-subduction.0
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1
       '@automerge/automerge-subduction':
-        specifier: ^0.2.2-alpha.0
-        version: 0.2.2-alpha.0
+        specifier: 0.2.2-alpha.1
+        version: 0.2.2-alpha.1
 
   packages/react:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
@@ -397,7 +389,7 @@ importers:
   packages/solid:
     dependencies:
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
@@ -472,10 +464,10 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo
         version: link:../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@codemirror/commands':
         specifier: ^6.9.0
@@ -593,16 +585,16 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo
         version: link:../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/automerge-repo-subduction-bridge':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@automerge/automerge-subduction':
-        specifier: 'catalog:'
+        specifier: 0.2.2-alpha.1
         version: 0.2.2-alpha.1
       '@automerge/vanillajs':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@codemirror/commands':
         specifier: ^6.9.0
@@ -726,8 +718,8 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo
         version: link:../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-solid-primitives':
-        specifier: ^2.4.0
-        version: 2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../core/bootloader
@@ -772,8 +764,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo-solid-primitives':
-        specifier: ^2.4.0
-        version: 2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@codemirror/state':
         specifier: ^6.5.2
         version: 6.5.2
@@ -988,7 +980,7 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo
         version: link:../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
@@ -1064,10 +1056,10 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@codemirror/autocomplete':
         specifier: ^6.19.0
@@ -1161,10 +1153,10 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-solid-primitives':
-        specifier: ^2.4.0
-        version: 2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@automerge/vanillajs':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@codemirror/autocomplete':
         specifier: ^6.19.0
@@ -1288,10 +1280,10 @@ importers:
   tools/editors/tldraw:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
@@ -1373,10 +1365,10 @@ importers:
   tools/editors/tldraw4:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
@@ -1467,7 +1459,7 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
@@ -1576,7 +1568,7 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
@@ -1655,7 +1647,7 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
@@ -1752,7 +1744,7 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
@@ -1846,8 +1838,8 @@ importers:
   tools/sidebars/sideboard:
     dependencies:
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.5.2
-        version: 2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1925,7 +1917,7 @@ importers:
   tools/tiny-patchwork/commands:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
@@ -1995,7 +1987,7 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
@@ -2065,8 +2057,8 @@ importers:
   tools/tiny-patchwork/module-settings-manager:
     dependencies:
       '@automerge/automerge-repo-solid-primitives':
-        specifier: ^2.4.0
-        version: 2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -2117,10 +2109,10 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1
       '@inkandswitch/annotations':
         specifier: workspace:^
@@ -2260,7 +2252,7 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-react-hooks':
-        specifier: 'catalog:'
+        specifier: 2.6.0-subduction.1
         version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
@@ -2429,8 +2421,8 @@ importers:
         specifier: link:../../../../automerge-repo/packages/automerge-repo
         version: link:../../../../automerge-repo/packages/automerge-repo
       '@automerge/automerge-repo-solid-primitives':
-        specifier: ^2.5.2
-        version: 2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)
+        specifier: 2.6.0-subduction.1
+        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -2478,9 +2470,6 @@ packages:
   '@automerge/automerge-repo-network-messagechannel@2.6.0-subduction.1':
     resolution: {integrity: sha512-D1csAKHVLOwSfnBI4dhcbw5ZWZtUaqdIxlxogjEuBA3KBXxVzyuHoMIFryOmJBw3WMLCBvfhEbr+DwdXmTi68g==}
 
-  '@automerge/automerge-repo-network-websocket@2.5.2-alpha.0':
-    resolution: {integrity: sha512-r6oDOW7CztDEZ4qaxqXXMPMjyXQFr1BXQ8rRmgT+I7QhZncTALvX2mZWzjwMHpuLY6wChg4MHYnA2lAFe7ALUg==}
-
   '@automerge/automerge-repo-network-websocket@2.6.0-subduction.1':
     resolution: {integrity: sha512-BP5YtS02P/AckjZgTuEay47mwtmC9pMnLMrRci95EItDSguJWuTpHa9hvALgs/w122Ml6C66dU7lBUwH8RozXg==}
 
@@ -2489,12 +2478,6 @@ packages:
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
-
-  '@automerge/automerge-repo-solid-primitives@2.5.2':
-    resolution: {integrity: sha512-1ij+QWW3yeds03F0hh8ZirBLSe5euRuIzSP7m8S9Z58bTWjCITEXhNNZGAm3dfw7HOjDEg3XYP4Jkg9vRiB2bA==}
-    peerDependencies:
-      '@automerge/automerge': 3.2.4
-      solid-js: ^1.9.4
 
   '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.1':
     resolution: {integrity: sha512-T1Ng1Wnlp8Et6RJTCOqE/LOCh8UON+v/iMJDUlFHuiVatEEwnWWtM3MMhJoPwd7TzCc2PwDZ8EUOtjTFnh+d9A==}
@@ -2508,14 +2491,8 @@ packages:
   '@automerge/automerge-repo-storage-nodefs@2.5.3':
     resolution: {integrity: sha512-5+dlpoopjw88FXvD/5cpXqsVbmvDhWIWxcm8m7k5nvZ3R32e7HZwrvvh9orRSAPkLgVyZRU3+OZ0y5v2ByGNxg==}
 
-  '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.0':
-    resolution: {integrity: sha512-Ig97s+47cUQyJ+QjabM7aQNBN+pl/dypqupnclvpnWKp1L5gqe9qItM6vK73Zg5KkTKewN9A8iUzvUzwy+QZMg==}
-
   '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.1':
     resolution: {integrity: sha512-2M2ASWVge8Z3fzy3+Of85S/ygpWwkxH02FutKDTO/rTZggtGAmXftB76skI/FuBtsH2SYYLOncxhcSHbgTxLSg==}
-
-  '@automerge/automerge-subduction@0.2.2-alpha.0':
-    resolution: {integrity: sha512-P4NlrWuIz7WPcdHnsHhRgg9O3wWzrrflBnpFgGYDfxTBCghWMHXtwM4mS+y3neNmSSXYtzasx1F+8E0b+mDRkw==}
 
   '@automerge/automerge-subduction@0.2.2-alpha.1':
     resolution: {integrity: sha512-XrLqoqFsF6t1zHnlNwxWT1a5DSyC+8qwVePoUdQZTYgdRLbDWtWdyf+N8ZSRTRcb11+sUOj9gZG0oqO9BnYzBA==}
@@ -7873,7 +7850,7 @@ snapshots:
   '@automerge/automerge-repo-keyhive@0.1.0-alpha.14':
     dependencies:
       '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      '@automerge/automerge-repo-network-websocket': 2.5.2-alpha.0
+      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.1
       '@keyhive/keyhive': 0.0.0-alpha.54
       cbor-x: 1.6.0
       eventemitter3: 5.0.1
@@ -7893,19 +7870,6 @@ snapshots:
       eventemitter3: 5.0.1
     transitivePeerDependencies:
       - supports-color
-
-  '@automerge/automerge-repo-network-websocket@2.5.2-alpha.0':
-    dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      cbor-x: 1.6.0
-      debug: 4.4.3
-      eventemitter3: 5.0.1
-      isomorphic-ws: 5.0.0(ws@8.18.3)
-      ws: 8.18.3
-    transitivePeerDependencies:
-      - bufferutil
-      - supports-color
-      - utf-8-validate
 
   '@automerge/automerge-repo-network-websocket@2.6.0-subduction.1':
     dependencies:
@@ -7929,15 +7893,10 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       react-usestateref: 1.0.9(react@18.3.1)
 
-  '@automerge/automerge-repo-solid-primitives@2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)':
+  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)':
     dependencies:
       '@automerge/automerge': 3.2.4
       solid-js: 1.9.10
-
-  '@automerge/automerge-repo-solid-primitives@2.5.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)':
-    dependencies:
-      '@automerge/automerge': 3.2.4
-      solid-js: 1.9.9
 
   '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)':
     dependencies:
@@ -7953,14 +7912,6 @@ snapshots:
       '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
       rimraf: 5.0.10
 
-  '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.0':
-    dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      '@automerge/automerge-subduction': 0.2.2-alpha.0
-      debug: 4.4.3
-    transitivePeerDependencies:
-      - supports-color
-
   '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.1':
     dependencies:
       '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
@@ -7968,8 +7919,6 @@ snapshots:
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
-
-  '@automerge/automerge-subduction@0.2.2-alpha.0': {}
 
   '@automerge/automerge-subduction@0.2.2-alpha.1': {}
 

@@ -64,13 +64,10 @@ export class ModuleWatcher {
           handle.doc() ? Object.keys(handle.doc()!) : "(null doc)"
         );
 
-        // If the doc is empty (not yet synced), wait for it to populate
+        // If the doc hasn't synced yet (modules property missing), wait for it.
+        // An empty array [] is valid state (no user overrides) — don't wait on that.
         const doc = handle.doc();
-        if (
-          !doc ||
-          !doc.modules ||
-          (Array.isArray(doc.modules) && doc.modules.length === 0)
-        ) {
+        if (!doc || !doc.modules) {
           console.log(
             `[ModuleWatcher] doc ${url} has no modules yet, waiting for sync (up to 30s)...`
           );

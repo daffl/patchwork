@@ -24,7 +24,6 @@ import {
   DocHandle,
   IndexedDBStorageAdapter,
   isValidDocumentId,
-  MessageChannelNetworkAdapter,
   parseAutomergeUrl,
   Repo,
   stringifyAutomergeUrl,
@@ -34,8 +33,11 @@ import {
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
 import * as subductionModule from "@automerge/automerge-subduction";
-import { WebCryptoSigner } from "@automerge/automerge-subduction";
-import { setupSubduction } from "@automerge/automerge-repo-subduction-bridge";
+import { WebCryptoSigner, Subduction } from "@automerge/automerge-subduction";
+import {
+  initSubductionModule,
+  SubductionStorageBridge,
+} from "@automerge/automerge-repo-subduction-bridge";
 
 // todo maybe we should have a window.patchwork namespace for this?
 declare global {
@@ -44,69 +46,42 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     AutomergeRepo: typeof import("@automerge/automerge-repo");
     repo: Repo;
-    getRepoChannel: () => MessagePort;
   }
 }
 
-const workerLogChannel = new BroadcastChannel("automerge-worker-logs");
-workerLogChannel.onmessage = (event) => {
-  const { level, args } = event.data;
-  const method = level in console ? level : "log";
-  (console as any)[method](...args);
-};
+// Set the Subduction module reference in both Repo.js and the bridge's storage.js.
+// The fullfat import only sets it in Repo.js/helpers — the bridge needs it too
+// for SubductionStorageBridge to work during hydration.
+initSubductionModule(subductionModule);
 
-// Tab's Subduction uses a separate IndexedDB database to avoid contention
-// with the SharedWorker's Subduction (which uses the default "automerge" database).
-const { subduction } = await setupSubduction({
-  subductionModule,
-  signer: await WebCryptoSigner.setup(),
-  storageAdapter: new IndexedDBStorageAdapter("automerge-tab"),
-});
+const signer = await WebCryptoSigner.setup();
+console.log("WebCryptoSigner setup complete, public key:", signer.publicKey);
+const storageAdapter = new IndexedDBStorageAdapter("tiny-patchwork");
+console.log("IndexedDBStorageAdapter created:", storageAdapter);
+const storage = new SubductionStorageBridge(storageAdapter);
+console.log("SubductionStorageBridge created:", storage);
+const subduction = await Subduction.hydrate(signer, storage);
+console.log("Subduction hydrated:", subduction);
 
-// Tab does NOT connect to Subduction server — the SharedWorker handles that
+// Connect directly to Subduction server (skipping SharedWorker).
+// connectDiscover combines discovery + handshake + registration in one call,
+// without triggering fullSync() (avoids hanging on stale sedimentree IDs).
+const peerId = await subduction.connectDiscover(
+  new URL("wss://hel.subduction.keyhive.org"),
+  signer
+);
+console.log("Subduction connected to hel, peer:", peerId);
 const repo = new Repo({ subduction });
-
-function createSharedWorker() {
-  return new SharedWorker(new URL("./automerge-worker.ts", import.meta.url), {
-    type: "module",
-    name: "automerge-repo-shared-worker",
-  });
-}
-
-function getRepoChannel() {
-  try {
-    const worker = createSharedWorker();
-    return worker.port;
-  } catch (error) {
-    console.error(error);
-    console.error("Falling back to tab-only repo strategy");
-    const { port1, port2 } = new MessageChannel();
-    repo.networkSubsystem.addNetworkAdapter(
-      new MessageChannelNetworkAdapter(port1)
-    );
-    return port2;
-  }
-}
-
-window.getRepoChannel = getRepoChannel;
+console.log("Automerge Repo created with Subduction:", repo);
 
 document.body.style.background = "#fffffe";
-
-try {
-  const sharedWorker = createSharedWorker();
-  repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(sharedWorker.port)
-  );
-  console.log("Connected to SharedWorker (cross-tab sync)");
-} catch (error) {
-  console.error(error);
-  console.error("SharedWorker not available — running single-tab mode");
-}
 
 window.repo = repo;
 window.Automerge = Automerge;
 window.AutomergeRepo = AutomergeRepo;
 
+// Service worker handles module loading via fetch interception.
+// The handoff handler serves Automerge doc content for automerge: URLs.
 const handlers = {
   "automerge:": createFilesystemHandoffHandler(repo),
 } as const;
@@ -135,36 +110,13 @@ if (initialParams.has("frame")) {
 }
 
 const defaultToolsUrl =
-  "automerge:2AxHrYyd6Cs8oGQaK4cHF9nntNb5" as AutomergeUrl;
+  "automerge:2avjv6U8Uh8EzfpvRihiiqLEY5uz" as AutomergeUrl;
 
 function onModuleLoaded(name: string, mod: any) {
   if (Array.isArray(mod.plugins)) {
     registerPlugins(mod.plugins, name);
   }
 }
-
-// Wait for SharedWorker's Subduction server connection before loading modules.
-// The "ready" signal fires after repo creation + server attach, so folder docs
-// are reachable by the time ModuleWatcher starts.
-console.log("[main] waiting for SharedWorker ready signal...");
-await new Promise<void>((resolve) => {
-  const ch = new BroadcastChannel("automerge-worker-ready");
-  const timeout = setTimeout(() => {
-    console.warn(
-      "[main] SharedWorker ready signal timed out (30s) — proceeding anyway"
-    );
-    ch.close();
-    resolve();
-  }, 30_000);
-  ch.onmessage = (e) => {
-    if (e.data?.type === "ready") {
-      console.log("[main] SharedWorker ready signal received");
-      clearTimeout(timeout);
-      ch.close();
-      resolve();
-    }
-  };
-});
 
 console.log(
   "[main] creating ModuleWatcher with defaultToolsUrl:",
