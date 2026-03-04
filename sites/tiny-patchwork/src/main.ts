@@ -63,7 +63,7 @@ const subduction = await Subduction.hydrate(signer, storage);
 // connectDiscover combines discovery + handshake + connection registration
 // in one call, without triggering fullSync().
 await subduction.connectDiscover(
-  new URL("wss://hel.subduction.keyhive.org"),
+  new URL("wss://pdx.subduction.keyhive.org"),
   signer
 );
 const repo = new Repo({ subduction });

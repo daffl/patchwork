@@ -1,0 +1,28 @@
+{
+  "id": "9b6d054bd962704f2b931e41eef4007e",
+  "root_directory_id": "4GimHwHPBssbV5WmLYSecUYPT7YC89BoyhC5x6HLMNuu",
+  "ignore": [
+    ".git/",
+    "target/",
+    "node_modules/",
+    ".darn-staging-*/",
+    ".env"
+  ],
+  "attributes": {
+    "binary": [
+      "*.js.map",
+      "*.css.map",
+      "*.map",
+      "*.min.js",
+      "*.min.css",
+      "*.lock",
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "yarn.lock",
+      "Cargo.lock",
+      "Gemfile.lock",
+      "poetry.lock",
+      "composer.lock"
+    ]
+  }
+}
