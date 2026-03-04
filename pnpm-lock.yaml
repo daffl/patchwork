@@ -27,17 +27,17 @@ catalogs:
 
 overrides:
   '@automerge/automerge': 3.2.4
-  '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-  '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.1
-  '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.1
-  '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.1
-  '@automerge/automerge-repo-react-hooks': 2.6.0-subduction.1
-  '@automerge/automerge-repo-solid-primitives': 2.6.0-subduction.1
-  '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.1
-  '@automerge/automerge-repo-subduction-bridge': 2.6.0-subduction.1
+  '@automerge/automerge-repo': 2.6.0-subduction.2
+  '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.2
+  '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.2
+  '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.2
+  '@automerge/automerge-repo-react-hooks': 2.6.0-subduction.2
+  '@automerge/automerge-repo-solid-primitives': 2.6.0-subduction.2
+  '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.2
+  '@automerge/automerge-repo-subduction-bridge': 2.6.0-subduction.2
   '@automerge/automerge-subduction': 0.2.2-alpha.1
-  '@automerge/react': 2.6.0-subduction.1
-  '@automerge/vanillajs': 2.6.0-subduction.1
+  '@automerge/react': 2.6.0-subduction.2
+  '@automerge/vanillajs': 2.6.0-subduction.2
 
 importers:
 
@@ -84,11 +84,11 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/vanillajs':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@types/debug':
         specifier: ^4.1.12
         version: 4.1.12
@@ -118,8 +118,8 @@ importers:
   core/elements:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../filesystem
@@ -140,8 +140,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@types/debug':
         specifier: ^4.1.12
         version: 4.1.12
@@ -165,8 +165,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../filesystem
@@ -199,8 +199,8 @@ importers:
   packages/annotations/annotation-types/comments:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/annotations':
         specifier: workspace:*
         version: link:../../core
@@ -224,8 +224,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/annotations':
         specifier: workspace:*
         version: link:../../core
@@ -246,8 +246,8 @@ importers:
   packages/annotations/annotation-types/selection:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/annotations':
         specifier: workspace:*
         version: link:../../core
@@ -272,8 +272,8 @@ importers:
         version: link:../core
     devDependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-refs':
         specifier: workspace:*
         version: link:../../refs
@@ -303,8 +303,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       typescript:
         specifier: ^5.9.2
         version: 5.9.3
@@ -312,32 +312,14 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@24.9.1)(@vitest/ui@3.2.4(vitest@3.2.4))(jsdom@26.1.0)(lightningcss@1.30.2)(terser@5.44.0)
 
-  packages/modules-cli:
-    dependencies:
-      '@automerge/automerge':
-        specifier: 3.2.4
-        version: 3.2.4
-      '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
-      '@automerge/automerge-repo-storage-nodefs':
-        specifier: ^2.5.3
-        version: 2.5.3
-      '@automerge/automerge-repo-subduction-bridge':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
-      '@automerge/automerge-subduction':
-        specifier: 0.2.2-alpha.1
-        version: 0.2.2-alpha.1
-
   packages/react:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../core/plugins
@@ -354,8 +336,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
     devDependencies:
       '@eslint/js':
         specifier: ^9.37.0
@@ -389,8 +371,8 @@ importers:
   packages/solid:
     dependencies:
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../core/plugins
@@ -443,8 +425,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@types/debug':
         specifier: ^4.1.12
         version: 4.1.12
@@ -461,14 +443,14 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@codemirror/commands':
         specifier: ^6.9.0
         version: 6.9.0
@@ -582,20 +564,20 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/automerge-repo-subduction-bridge':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-subduction':
         specifier: 0.2.2-alpha.1
         version: 0.2.2-alpha.1
       '@automerge/vanillajs':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@codemirror/commands':
         specifier: ^6.9.0
         version: 6.9.0
@@ -715,11 +697,11 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../core/bootloader
@@ -764,8 +746,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@codemirror/state':
         specifier: ^6.5.2
         version: 6.5.2
@@ -816,8 +798,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@babel/core':
         specifier: ^7.28.4
         version: 7.28.4
@@ -868,8 +850,8 @@ importers:
         version: link:../../../core/bootloader
     devDependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@babel/core':
         specifier: ^7.28.4
         version: 7.28.4
@@ -977,11 +959,11 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../automerge-repo/packages/automerge-repo
-        version: link:../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../core/filesystem
@@ -1053,14 +1035,14 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@codemirror/autocomplete':
         specifier: ^6.19.0
         version: 6.19.0
@@ -1150,14 +1132,14 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@automerge/vanillajs':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@codemirror/autocomplete':
         specifier: ^6.19.0
         version: 6.19.0
@@ -1280,11 +1262,11 @@ importers:
   tools/editors/tldraw:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1320,8 +1302,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.38.0
@@ -1365,11 +1347,11 @@ importers:
   tools/editors/tldraw4:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/react':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1405,8 +1387,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.38.0
@@ -1456,11 +1438,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -1565,11 +1547,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../../core/elements
@@ -1644,11 +1626,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -1741,11 +1723,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -1838,8 +1820,8 @@ importers:
   tools/sidebars/sideboard:
     dependencies:
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1863,8 +1845,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
         version: 0.1.0-alpha.14
@@ -1917,8 +1899,8 @@ importers:
   tools/tiny-patchwork/commands:
     dependencies:
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -1939,8 +1921,8 @@ importers:
         version: 18.3.1(react@18.3.1)
     devDependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.38.0
@@ -1984,11 +1966,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../../core/elements
@@ -2057,8 +2039,8 @@ importers:
   tools/tiny-patchwork/module-settings-manager:
     dependencies:
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -2070,8 +2052,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../../core/filesystem
@@ -2106,14 +2088,14 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@automerge/vanillajs':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/annotations':
         specifier: workspace:^
         version: link:../../../packages/annotations/core
@@ -2206,8 +2188,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../../core/filesystem
@@ -2249,11 +2231,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-react-hooks':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@inkandswitch/patchwork-elements':
         specifier: workspace:^
         version: link:../../../core/elements
@@ -2325,8 +2307,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-filesystem':
         specifier: workspace:^
         version: link:../../../core/filesystem
@@ -2362,8 +2344,8 @@ importers:
   tools/toolbar/sidebar-toggles:
     dependencies:
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../../core/plugins
@@ -2384,8 +2366,8 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@inkandswitch/patchwork-plugins':
         specifier: workspace:^
         version: link:../../../core/plugins
@@ -2418,11 +2400,11 @@ importers:
         specifier: 3.2.4
         version: 3.2.4
       '@automerge/automerge-repo':
-        specifier: link:../../../../automerge-repo/packages/automerge-repo
-        version: link:../../../../automerge-repo/packages/automerge-repo
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2
       '@automerge/automerge-repo-solid-primitives':
-        specifier: 2.6.0-subduction.1
-        version: 2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)
+        specifier: 2.6.0-subduction.2
+        version: 2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)
       '@inkandswitch/patchwork-bootloader':
         specifier: workspace:^
         version: link:../../../core/bootloader
@@ -2464,35 +2446,35 @@ packages:
   '@automerge/automerge-repo-keyhive@0.1.0-alpha.14':
     resolution: {integrity: sha512-4EFZtWJUXhI4yVgMMEEyADiq9Kop/h9c91kFNx4CSW5GrxuxkkrUGRwebEeGMUtBctgKozAoybtGXbos+qGjJw==}
 
-  '@automerge/automerge-repo-network-broadcastchannel@2.6.0-subduction.1':
-    resolution: {integrity: sha512-gMcrp/mz/966aKumdHrOS9+c+8DsBbl+WZSem8r7RBBjN4fgHblHn+N+a8akFqi8dCU016tdCyrql7THSPL04w==}
+  '@automerge/automerge-repo-network-broadcastchannel@2.6.0-subduction.2':
+    resolution: {integrity: sha512-hR5u0b4OFtJ1ZdzhLiqc1UOG7+ql0M/uVAPNXGMDMIgcc5mDk7v0OPo92ZUQDq6k6U+lBEmACpuZRbIlefuxFw==}
 
-  '@automerge/automerge-repo-network-messagechannel@2.6.0-subduction.1':
-    resolution: {integrity: sha512-D1csAKHVLOwSfnBI4dhcbw5ZWZtUaqdIxlxogjEuBA3KBXxVzyuHoMIFryOmJBw3WMLCBvfhEbr+DwdXmTi68g==}
+  '@automerge/automerge-repo-network-messagechannel@2.6.0-subduction.2':
+    resolution: {integrity: sha512-sZ7tLVjT5X1eVEmnEdQtpJ/uljdIaBARn77TgaJOwwbI7ZV2fzOCdRhTAkS+dW1wOX80BXZpsEjQ7MRx4RLa9g==}
 
-  '@automerge/automerge-repo-network-websocket@2.6.0-subduction.1':
-    resolution: {integrity: sha512-BP5YtS02P/AckjZgTuEay47mwtmC9pMnLMrRci95EItDSguJWuTpHa9hvALgs/w122Ml6C66dU7lBUwH8RozXg==}
+  '@automerge/automerge-repo-network-websocket@2.6.0-subduction.2':
+    resolution: {integrity: sha512-87jSXSQOYpNnXzuVlQBpTgBwVsv9YctwQtMnNIluIOwSKCeIJn9+05R1XXDyabb/4x71B9Ci43ierc9jJLNDEQ==}
 
-  '@automerge/automerge-repo-react-hooks@2.6.0-subduction.1':
-    resolution: {integrity: sha512-Vi3D1/B2ZymYmn9VtOn8YBLRRffffI3dFU9b1rODlqo++FQT4gJNVHO0CTmu2X1agFL+RTUSJWD+v21OlWZaCA==}
+  '@automerge/automerge-repo-react-hooks@2.6.0-subduction.2':
+    resolution: {integrity: sha512-iD8OHT+6/6il6BKLeN6TpGBBWk9Es9m/tpaN1DaiHvbLG+NHER7x6wbbusM+uPOT9P4CjkboaPok9AdeDBQdBA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
-  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.1':
-    resolution: {integrity: sha512-T1Ng1Wnlp8Et6RJTCOqE/LOCh8UON+v/iMJDUlFHuiVatEEwnWWtM3MMhJoPwd7TzCc2PwDZ8EUOtjTFnh+d9A==}
+  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.2':
+    resolution: {integrity: sha512-8DZtxiBOUhTjP4fp3r0SPP7xufToG7+EqjrP0ZPiuU+AeM1LoP7INORxGJYIr6ghd4ztWnMo88Keqip4+fvugw==}
     peerDependencies:
       '@automerge/automerge': 3.2.4
       solid-js: ^1.9.4
 
-  '@automerge/automerge-repo-storage-indexeddb@2.6.0-subduction.1':
-    resolution: {integrity: sha512-6ok7+0Omshq0J0xA4crcXBBkupr7ztqLbxJ/6o96YNRhpriecORrI5+Bz0DIgU/v5LNXtxqDapocYXnUO7W/gg==}
+  '@automerge/automerge-repo-storage-indexeddb@2.6.0-subduction.2':
+    resolution: {integrity: sha512-WaT8urpm3kAyRZF6LXyw9gg6Yw/ELIHWdA4cIPBubOODAZeptI89z6qVQ5ohU4mg4LUP7OabbodDNZmVphTsxg==}
 
-  '@automerge/automerge-repo-storage-nodefs@2.5.3':
-    resolution: {integrity: sha512-5+dlpoopjw88FXvD/5cpXqsVbmvDhWIWxcm8m7k5nvZ3R32e7HZwrvvh9orRSAPkLgVyZRU3+OZ0y5v2ByGNxg==}
+  '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.2':
+    resolution: {integrity: sha512-9NfS6hB2P2AneEbJcfjXkUhG7eRO+MiuALBxr3wXcX5qtTq5vmblP9mIYa+4xI5uz466xj8r+WNaTb8XsmTfhw==}
 
-  '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.1':
-    resolution: {integrity: sha512-2M2ASWVge8Z3fzy3+Of85S/ygpWwkxH02FutKDTO/rTZggtGAmXftB76skI/FuBtsH2SYYLOncxhcSHbgTxLSg==}
+  '@automerge/automerge-repo@2.6.0-subduction.2':
+    resolution: {integrity: sha512-tT3gxyySOHmTfTxo3Ga6yDsjkjshSfXMHdjUESSNAngwCMxDfm13Eh5Jupld2yRMgje8H/Jxs2okMQJqw7TF2g==}
 
   '@automerge/automerge-subduction@0.2.2-alpha.1':
     resolution: {integrity: sha512-XrLqoqFsF6t1zHnlNwxWT1a5DSyC+8qwVePoUdQZTYgdRLbDWtWdyf+N8ZSRTRcb11+sUOj9gZG0oqO9BnYzBA==}
@@ -2500,13 +2482,13 @@ packages:
   '@automerge/automerge@3.2.4':
     resolution: {integrity: sha512-/IAShHSxme5d4ZK0Vs4A0P+tGaR/bSz6KtIJSCIPfwilCxsIqfRHAoNjmsXip6TGouadmbuw3WfLop6cal8pPQ==}
 
-  '@automerge/react@2.6.0-subduction.1':
-    resolution: {integrity: sha512-7InkxGf+mFV2jQ20kWxX/OQajt4SzfHiq0o8DLZDv63EuNBqvGikixwFdY9afWE8s7pEAXKST1ArAq6CbCimFg==}
+  '@automerge/react@2.6.0-subduction.2':
+    resolution: {integrity: sha512-+oktTKHuD/7hymiSY5OFm8H28TkyKe73PAW3g674o4FI7qg8dLVO8XCo6kst8g4nDIGwGsEuXWmiz61B43sjOQ==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
 
-  '@automerge/vanillajs@2.6.0-subduction.1':
-    resolution: {integrity: sha512-AaWmvX1eKo0gV7QwzhRf4k0tLgaGM5hjKQmiRUhfCQERZhqowrehXDWwaIK22w6R4EUUorndy8bwS92LF8s1bw==}
+  '@automerge/vanillajs@2.6.0-subduction.2':
+    resolution: {integrity: sha512-oMXZVgYuWciWDiDy6gNouygoenjWGP/anf4ZkgNX6vWDD6Om9bxvYL80eFMlPslRtCqOH7lQk/ToxCldgPbSJw==}
 
   '@babel/code-frame@7.27.1':
     resolution: {integrity: sha512-cjQ7ZlQ0Mv3b47hABuTevyTuYN4i+loJKGeV9flcCgIK37cCXRh+L1bd3iBHlynerhQ7BhCkn2BPbQUL+rGqFg==}
@@ -3366,10 +3348,6 @@ packages:
   '@internationalized/number@3.6.5':
     resolution: {integrity: sha512-6hY4Kl4HPBvtfS62asS/R22JzNNy8vi/Ssev7x6EobfCp+9QIB2hKvI2EtbdJ0VSQacxVNtqhE/NmF/NZ0gm6g==}
 
-  '@isaacs/cliui@8.0.2':
-    resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
-    engines: {node: '>=12'}
-
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
 
@@ -3465,6 +3443,10 @@ packages:
   '@napi-rs/wasm-runtime@1.0.7':
     resolution: {integrity: sha512-SeDnOO0Tk7Okiq6DbXmmBODgOAb9dp9gjlphokTUxmt8U3liIP1ZsozBahH69j/RJv+Rfs6IwUKHTgQYJ/HBAw==}
 
+  '@noble/hashes@1.8.0':
+    resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
+    engines: {node: ^14.21.3 || >=16}
+
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
     engines: {node: '>= 8'}
@@ -3486,10 +3468,6 @@ packages:
 
   '@oxc-project/types@0.98.0':
     resolution: {integrity: sha512-Vzmd6FsqVuz5HQVcRC/hrx7Ujo3WEVeQP7C2UNP5uy1hUY4SQvMB+93jxkI1KRHz9a/6cni3glPOtvteN+zpsw==}
-
-  '@pkgjs/parseargs@0.11.0':
-    resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
-    engines: {node: '>=14'}
 
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
@@ -5842,17 +5820,9 @@ packages:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
     engines: {node: '>=8'}
 
-  ansi-regex@6.2.2:
-    resolution: {integrity: sha512-Bq3SmSpyFHaWjPk8If9yc6svM8c56dB5BAtW4Qbw5jHTwwXXcTLoRMkpDJp6VL0XzlWaCHTXrkFURMYmD0sLqg==}
-    engines: {node: '>=12'}
-
   ansi-styles@4.3.0:
     resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
     engines: {node: '>=8'}
-
-  ansi-styles@6.2.3:
-    resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
-    engines: {node: '>=12'}
 
   argparse@1.0.10:
     resolution: {integrity: sha512-o5Roy6tNG4SL/FOkCAN6RzjiakZS25RLYFrcMttJqbdd8BWrnA+fGz57iN5Pb06pvBGvl5gQ0B48dJlslXvoTg==}
@@ -5906,6 +5876,9 @@ packages:
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
 
+  base-x@4.0.1:
+    resolution: {integrity: sha512-uAZ8x6r6S3aUM9rbHGVOIsR15U/ZSc82b3ymnCPsT45Gk1DDvhDPdIgB5MrhirZWt+5K0EEPQH985kNqZgNPFw==}
+
   baseline-browser-mapping@2.9.8:
     resolution: {integrity: sha512-Y1fOuNDowLfgKOypdc9SPABfoWXuZHBOyCS4cD52IeZBhr4Md6CLLs6atcxVrzRmQ06E7hSlm5bHHApPKR/byA==}
     hasBin: true
@@ -5931,6 +5904,12 @@ packages:
     resolution: {integrity: sha512-ZC5Bd0LgJXgwGqUknZY/vkUQ04r8NXnJZ3yYi4vDmSiZmC/pdSN0NbNRPxZpbtO4uAfDUAFffO8IZoM3Gj8IkA==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
+
+  bs58@5.0.0:
+    resolution: {integrity: sha512-r+ihvQJvahgYT50JD05dyJNKlmmSlMoOGwn1lCcEzanPglg7TxYjioQUYehQ9mAR/+hOSd2jRc/Z2y5UxBymvQ==}
+
+  bs58check@3.0.1:
+    resolution: {integrity: sha512-hjuuJvoWEybo7Hn/0xOrczQKKEKD63WguEjlhLExYs2wUBcebDC1jDNK17eEAD2lYfw82d5ASC1d7K3SWszjaQ==}
 
   buffer-from@1.1.2:
     resolution: {integrity: sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ==}
@@ -6109,17 +6088,11 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  eastasianwidth@0.2.0:
-    resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
-
   electron-to-chromium@1.5.267:
     resolution: {integrity: sha512-0Drusm6MVRXSOJpGbaSVgcQsuB4hEkMpHXaVstcPmhu5LIedxs1xNK/nIxmQIU/RPC0+1/o0AVZfBTkTNJOdUw==}
 
   emoji-regex@8.0.0:
     resolution: {integrity: sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==}
-
-  emoji-regex@9.2.2:
-    resolution: {integrity: sha512-L18DaJsXSUk2+42pv8mLs5jJT2hqFkFE4j21wOmgbUqsZ2hL72NsUU785g9RXgo3s0ZNgVl42TiHp3ZtOv/Vyg==}
 
   enhanced-resolve@5.18.3:
     resolution: {integrity: sha512-d4lC8xfavMeBjzGr2vECC3fsGXziXZQyJxD868h2M/mBI3PwAuODxAkLkq5HYuvrPYcUtiLzsTo8U3PgX3Ocww==}
@@ -6263,6 +6236,9 @@ packages:
   fast-levenshtein@2.0.6:
     resolution: {integrity: sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==}
 
+  fast-sha256@1.3.0:
+    resolution: {integrity: sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==}
+
   fastq@1.19.1:
     resolution: {integrity: sha512-GwLTyxkCXjXbxqIhTsMI2Nui8huMPtnxg7krajPJAjnEG/iiOS7i+zCtWGZR9G0NBKbXKh6X9m9UIsYX/N6vvQ==}
 
@@ -6300,10 +6276,6 @@ packages:
 
   flatted@3.3.3:
     resolution: {integrity: sha512-GX+ysw4PBCz0PzosHDepZGANEuFCMLrnRTiEy9McGjmkCQYwRq4A/X786G/fjM/+OjsWSU1ZrY5qyARZmO/uwg==}
-
-  foreground-child@3.3.1:
-    resolution: {integrity: sha512-gIXjKqtFuWEgzFRJA9WCQeSJLZDjgJUOMCMzxtvFq/37KojM1BFGufqsCy0r4qSQmYLsZYMeyRqzIWOMup03sw==}
-    engines: {node: '>=14'}
 
   fraction.js@5.3.4:
     resolution: {integrity: sha512-1X1NTtiJphryn/uLQz3whtY6jK3fTqoE3ohKs0tT+Ujr1W59oopxmoEh7Lu5p6vBaPbgoM0bzveAW4Qi5RyWDQ==}
@@ -6347,11 +6319,6 @@ packages:
   glob-parent@6.0.2:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
-
-  glob@10.5.0:
-    resolution: {integrity: sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg==}
-    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
-    hasBin: true
 
   globals@14.0.0:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
@@ -6479,9 +6446,6 @@ packages:
     resolution: {integrity: sha512-muId7Zzn9ywDsyXgTIafTry2sV3nySZeUDe6YedVd1Hvuuep5AsIlqK+XefWpYTyJG5e503F2xIuT2lcU6rCSw==}
     peerDependencies:
       ws: '*'
-
-  jackspeak@3.4.3:
-    resolution: {integrity: sha512-OGlZQpz2yfahA/Rd1Y8Cd9SIEsqvXkLVoSw/cgwhnhFMDbsQFeZYoJJ7bIZBS9BcamUW96asq/npPWugM+RQBw==}
 
   jiti@2.6.1:
     resolution: {integrity: sha512-ekilCSN1jwRvIbgeg/57YFh8qQDNbwDb9xT/qu2DAHbFFZUicIl4ygVaAvzveMhMVr3LnpSKTNnwt8PoOfmKhQ==}
@@ -6720,10 +6684,6 @@ packages:
     resolution: {integrity: sha512-G6T0ZX48xgozx7587koeX9Ys2NYy6Gmv//P89sEte9V9whIapMNF4idKxnW2QtCcLiTWlb/wfCabAtAFWhhBow==}
     engines: {node: '>=16 || 14 >=14.17'}
 
-  minipass@7.1.3:
-    resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
-    engines: {node: '>=16 || 14 >=14.17'}
-
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
     engines: {node: '>=4'}
@@ -6800,9 +6760,6 @@ packages:
     resolution: {integrity: sha512-R4nPAVTAU0B9D35/Gk3uJf/7XYbQcyohSKdvAxIRSNghFl4e71hVoGnBNQz9cWaXxO2I10KTC+3jMdvvoKw6dQ==}
     engines: {node: '>=6'}
 
-  package-json-from-dist@1.0.1:
-    resolution: {integrity: sha512-UEZIS3/by4OC8vL3P2dTXRETpebLI2NiI5vIrjaD/5UtrkFX/tNbwjTSRAGC/+7CAo2pIcBaRgWmcBBHcsaCIw==}
-
   package-manager-detector@0.2.11:
     resolution: {integrity: sha512-BEnLolu+yuz22S56CU1SUKq3XC3PkwD5wv4ikR4MfGvnRVcmzXR9DwSlW2fEamyTPyXHomBJRzgapeuBvRNzJQ==}
 
@@ -6820,10 +6777,6 @@ packages:
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
-
-  path-scurry@1.11.1:
-    resolution: {integrity: sha512-Xa4Nw17FS9ApQFJ9umLiJS4orGjm7ZzwUrwamcGQuHSzDyth9boKDaycYdDcZDuqYATXw4HFXgaqWTctW/v1HA==}
-    engines: {node: '>=16 || 14 >=14.18'}
 
   path-type@4.0.0:
     resolution: {integrity: sha512-gDKb8aZMDeD/tZWs9P6+q0J9Mwkdl6xMV8TjnGP3qJVJ06bdMgkbBlLU8IdfOsIsFz2BW1rNVT3XuNEl8zPAvw==}
@@ -7084,10 +7037,6 @@ packages:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
     engines: {iojs: '>=1.0.0', node: '>=0.10.0'}
 
-  rimraf@5.0.10:
-    resolution: {integrity: sha512-l0OE8wL34P4nJH/H2ffoaniAokM2qSmrtXHmlpvYr5AVVX8msAyW0l8NVJFDxlSK4u3Uh/f41cQheDVdnYijwQ==}
-    hasBin: true
-
   rolldown-vite@7.2.7:
     resolution: {integrity: sha512-N6a9KgNZ0xgCJ6/Ej2FQ7W8D3fOzDwFw7CLWZ2ubZknVrs9NdNkx25AFEuNbSwQO76VEHp4N7YatsZwp/ST1Gg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -7272,17 +7221,9 @@ packages:
     resolution: {integrity: sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==}
     engines: {node: '>=8'}
 
-  string-width@5.1.2:
-    resolution: {integrity: sha512-HnLOCR3vjcY8beoNLtcjZ5/nxn2afmME6lhrDrebokqMap+XbeW8n9TXpPDOqdGK5qcI3oT0GKTW6wC7EMiVqA==}
-    engines: {node: '>=12'}
-
   strip-ansi@6.0.1:
     resolution: {integrity: sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==}
     engines: {node: '>=8'}
-
-  strip-ansi@7.2.0:
-    resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
-    engines: {node: '>=12'}
 
   strip-bom@3.0.0:
     resolution: {integrity: sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==}
@@ -7517,6 +7458,10 @@ packages:
 
   uuid@10.0.0:
     resolution: {integrity: sha512-8XkAphELsDnEGrDxUOHB3RGvXz6TeuYSGEZBOjtTtPm2lwhGBjLgOzLHB63IUWfBpNucQjND6d3AOudO+H3RWQ==}
+    hasBin: true
+
+  uuid@9.0.1:
+    resolution: {integrity: sha512-b+1eJOlsR9K8HJpow9Ok3fiWOWSIcIzXodvv0rQjVoOVNpWMpxf1wZNpt4y9h10odCNrqnYp1OBzRktckBe3sA==}
     hasBin: true
 
   validate-html-nesting@1.2.3:
@@ -7783,10 +7728,6 @@ packages:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
 
-  wrap-ansi@8.1.0:
-    resolution: {integrity: sha512-si7QWI6zUMq56bESFvagtmzMdGOtoxfR+Sez11Mobfc7tm+VkUckk9bW2UeffTGVUbOksxmSw0AA2gs8g71NCQ==}
-    engines: {node: '>=12'}
-
   ws@8.18.3:
     resolution: {integrity: sha512-PEIGCY5tSlUt50cqyMXfCzX+oOPqN0vuGqWzbcJ2xvnkzkq46oOpz7dQaTDBdfICb4N14+GARUDw2XV2N4tvzg==}
     engines: {node: '>=10.0.0'}
@@ -7805,6 +7746,9 @@ packages:
 
   xmlchars@2.2.0:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
+
+  xstate@5.28.0:
+    resolution: {integrity: sha512-Iaqq6ZrUzqeUtA3hC5LQKZfR8ZLzEFTImMHJM3jWEdVvXWdKvvVLXZEiNQWm3SCA9ZbEou/n5rcsna1wb9t28A==}
 
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
@@ -7849,8 +7793,8 @@ snapshots:
 
   '@automerge/automerge-repo-keyhive@0.1.0-alpha.14':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.1
+      '@automerge/automerge-repo': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.2
       '@keyhive/keyhive': 0.0.0-alpha.54
       cbor-x: 1.6.0
       eventemitter3: 5.0.1
@@ -7859,21 +7803,23 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@automerge/automerge-repo-network-broadcastchannel@2.6.0-subduction.1':
+  '@automerge/automerge-repo-network-broadcastchannel@2.6.0-subduction.2':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+      '@automerge/automerge-repo': 2.6.0-subduction.2
+    transitivePeerDependencies:
+      - supports-color
 
-  '@automerge/automerge-repo-network-messagechannel@2.6.0-subduction.1':
+  '@automerge/automerge-repo-network-messagechannel@2.6.0-subduction.2':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+      '@automerge/automerge-repo': 2.6.0-subduction.2
       debug: 4.4.3
       eventemitter3: 5.0.1
     transitivePeerDependencies:
       - supports-color
 
-  '@automerge/automerge-repo-network-websocket@2.6.0-subduction.1':
+  '@automerge/automerge-repo-network-websocket@2.6.0-subduction.2':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+      '@automerge/automerge-repo': 2.6.0-subduction.2
       cbor-x: 1.6.0
       debug: 4.4.3
       eventemitter3: 5.0.1
@@ -7884,39 +7830,52 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@automerge/automerge-repo-react-hooks@2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@automerge/automerge-repo-react-hooks@2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@automerge/automerge': 3.2.4
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+      '@automerge/automerge-repo': 2.6.0-subduction.2
       eventemitter3: 5.0.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-usestateref: 1.0.9(react@18.3.1)
+    transitivePeerDependencies:
+      - supports-color
 
-  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.10)':
+  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.10)':
     dependencies:
       '@automerge/automerge': 3.2.4
       solid-js: 1.9.10
 
-  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.1(@automerge/automerge@3.2.4)(solid-js@1.9.9)':
+  '@automerge/automerge-repo-solid-primitives@2.6.0-subduction.2(@automerge/automerge@3.2.4)(solid-js@1.9.9)':
     dependencies:
       '@automerge/automerge': 3.2.4
       solid-js: 1.9.9
 
-  '@automerge/automerge-repo-storage-indexeddb@2.6.0-subduction.1':
+  '@automerge/automerge-repo-storage-indexeddb@2.6.0-subduction.2':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+      '@automerge/automerge-repo': 2.6.0-subduction.2
+    transitivePeerDependencies:
+      - supports-color
 
-  '@automerge/automerge-repo-storage-nodefs@2.5.3':
+  '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.2':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      rimraf: 5.0.10
-
-  '@automerge/automerge-repo-subduction-bridge@2.6.0-subduction.1':
-    dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
+      '@automerge/automerge-repo': 2.6.0-subduction.2
       '@automerge/automerge-subduction': 0.2.2-alpha.1
       debug: 4.4.3
+    transitivePeerDependencies:
+      - supports-color
+
+  '@automerge/automerge-repo@2.6.0-subduction.2':
+    dependencies:
+      '@automerge/automerge': 3.2.4
+      '@automerge/automerge-subduction': 0.2.2-alpha.1
+      bs58check: 3.0.1
+      cbor-x: 1.6.0
+      debug: 4.4.3
+      eventemitter3: 5.0.1
+      fast-sha256: 1.3.0
+      uuid: 9.0.1
+      xstate: 5.28.0
     transitivePeerDependencies:
       - supports-color
 
@@ -7924,14 +7883,14 @@ snapshots:
 
   '@automerge/automerge@3.2.4': {}
 
-  '@automerge/react@2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@automerge/react@2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.1
-      '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.1
-      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.1
-      '@automerge/automerge-repo-react-hooks': 2.6.0-subduction.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.1
+      '@automerge/automerge-repo': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.2
+      '@automerge/automerge-repo-react-hooks': 2.6.0-subduction.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.2
       react: 18.3.1
     transitivePeerDependencies:
       - bufferutil
@@ -7939,13 +7898,13 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@automerge/vanillajs@2.6.0-subduction.1':
+  '@automerge/vanillajs@2.6.0-subduction.2':
     dependencies:
-      '@automerge/automerge-repo': link:../automerge-repo/packages/automerge-repo
-      '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.1
-      '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.1
-      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.1
-      '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.1
+      '@automerge/automerge-repo': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-broadcastchannel': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-messagechannel': 2.6.0-subduction.2
+      '@automerge/automerge-repo-network-websocket': 2.6.0-subduction.2
+      '@automerge/automerge-repo-storage-indexeddb': 2.6.0-subduction.2
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -8853,15 +8812,6 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.17
 
-  '@isaacs/cliui@8.0.2':
-    dependencies:
-      string-width: 5.1.2
-      string-width-cjs: string-width@4.2.3
-      strip-ansi: 7.2.0
-      strip-ansi-cjs: strip-ansi@6.0.1
-      wrap-ansi: 8.1.0
-      wrap-ansi-cjs: wrap-ansi@7.0.0
-
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
@@ -9053,6 +9003,8 @@ snapshots:
       '@tybys/wasm-util': 0.10.1
     optional: true
 
+  '@noble/hashes@1.8.0': {}
+
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
       '@nodelib/fs.stat': 2.0.5
@@ -9070,9 +9022,6 @@ snapshots:
   '@oxc-project/runtime@0.98.0': {}
 
   '@oxc-project/types@0.98.0': {}
-
-  '@pkgjs/parseargs@0.11.0':
-    optional: true
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -11910,13 +11859,9 @@ snapshots:
 
   ansi-regex@5.0.1: {}
 
-  ansi-regex@6.2.2: {}
-
   ansi-styles@4.3.0:
     dependencies:
       color-convert: 2.0.1
-
-  ansi-styles@6.2.3: {}
 
   argparse@1.0.10:
     dependencies:
@@ -11976,6 +11921,8 @@ snapshots:
 
   balanced-match@1.0.2: {}
 
+  base-x@4.0.1: {}
+
   baseline-browser-mapping@2.9.8: {}
 
   better-path-resolve@1.0.0:
@@ -12004,6 +11951,15 @@ snapshots:
       electron-to-chromium: 1.5.267
       node-releases: 2.0.27
       update-browserslist-db: 1.2.3(browserslist@4.28.1)
+
+  bs58@5.0.0:
+    dependencies:
+      base-x: 4.0.1
+
+  bs58check@3.0.1:
+    dependencies:
+      '@noble/hashes': 1.8.0
+      bs58: 5.0.0
 
   buffer-from@1.1.2:
     optional: true
@@ -12192,13 +12148,9 @@ snapshots:
   dom-accessibility-api@0.6.3:
     optional: true
 
-  eastasianwidth@0.2.0: {}
-
   electron-to-chromium@1.5.267: {}
 
   emoji-regex@8.0.0: {}
-
-  emoji-regex@9.2.2: {}
 
   enhanced-resolve@5.18.3:
     dependencies:
@@ -12419,6 +12371,8 @@ snapshots:
 
   fast-levenshtein@2.0.6: {}
 
+  fast-sha256@1.3.0: {}
+
   fastq@1.19.1:
     dependencies:
       reusify: 1.1.0
@@ -12453,11 +12407,6 @@ snapshots:
       keyv: 4.5.4
 
   flatted@3.3.3: {}
-
-  foreground-child@3.3.1:
-    dependencies:
-      cross-spawn: 7.0.6
-      signal-exit: 4.1.0
 
   fraction.js@5.3.4: {}
 
@@ -12495,15 +12444,6 @@ snapshots:
   glob-parent@6.0.2:
     dependencies:
       is-glob: 4.0.3
-
-  glob@10.5.0:
-    dependencies:
-      foreground-child: 3.3.1
-      jackspeak: 3.4.3
-      minimatch: 9.0.5
-      minipass: 7.1.3
-      package-json-from-dist: 1.0.1
-      path-scurry: 1.11.1
 
   globals@14.0.0: {}
 
@@ -12605,12 +12545,6 @@ snapshots:
   isomorphic-ws@5.0.0(ws@8.18.3):
     dependencies:
       ws: 8.18.3
-
-  jackspeak@3.4.3:
-    dependencies:
-      '@isaacs/cliui': 8.0.2
-    optionalDependencies:
-      '@pkgjs/parseargs': 0.11.0
 
   jiti@2.6.1: {}
 
@@ -12825,8 +12759,6 @@ snapshots:
     dependencies:
       brace-expansion: 2.0.2
 
-  minipass@7.1.3: {}
-
   mri@1.2.0: {}
 
   mrmime@2.0.1: {}
@@ -12887,8 +12819,6 @@ snapshots:
 
   p-try@2.2.0: {}
 
-  package-json-from-dist@1.0.1: {}
-
   package-manager-detector@0.2.11:
     dependencies:
       quansync: 0.2.11
@@ -12904,11 +12834,6 @@ snapshots:
   path-exists@4.0.0: {}
 
   path-key@3.1.1: {}
-
-  path-scurry@1.11.1:
-    dependencies:
-      lru-cache: 10.4.3
-      minipass: 7.1.3
 
   path-type@4.0.0: {}
 
@@ -13258,10 +13183,6 @@ snapshots:
 
   reusify@1.1.0: {}
 
-  rimraf@5.0.10:
-    dependencies:
-      glob: 10.5.0
-
   rolldown-vite@7.2.7(@types/node@24.9.1)(esbuild@0.25.12)(jiti@2.6.1)(terser@5.44.0):
     dependencies:
       '@oxc-project/runtime': 0.98.0
@@ -13475,19 +13396,9 @@ snapshots:
       is-fullwidth-code-point: 3.0.0
       strip-ansi: 6.0.1
 
-  string-width@5.1.2:
-    dependencies:
-      eastasianwidth: 0.2.0
-      emoji-regex: 9.2.2
-      strip-ansi: 7.2.0
-
   strip-ansi@6.0.1:
     dependencies:
       ansi-regex: 5.0.1
-
-  strip-ansi@7.2.0:
-    dependencies:
-      ansi-regex: 6.2.2
 
   strip-bom@3.0.0: {}
 
@@ -13718,6 +13629,8 @@ snapshots:
   util-deprecate@1.0.2: {}
 
   uuid@10.0.0: {}
+
+  uuid@9.0.1: {}
 
   validate-html-nesting@1.2.3: {}
 
@@ -14011,17 +13924,13 @@ snapshots:
       string-width: 4.2.3
       strip-ansi: 6.0.1
 
-  wrap-ansi@8.1.0:
-    dependencies:
-      ansi-styles: 6.2.3
-      string-width: 5.1.2
-      strip-ansi: 7.2.0
-
   ws@8.18.3: {}
 
   xml-name-validator@5.0.0: {}
 
   xmlchars@2.2.0: {}
+
+  xstate@5.28.0: {}
 
   y18n@5.0.8: {}
 
