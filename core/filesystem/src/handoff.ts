@@ -30,15 +30,7 @@ export function isAutomergeUrlLike(url: unknown): url is AutomergeUrl {
   }
 
   if (!url.startsWith("automerge:")) return false;
-  if (isValidAutomergeUrl(url)) return true;
-
-  // Accept darn-style URLs (longer, plain bs58 encoded 32-byte IDs)
-  const encoded = url.slice("automerge:".length).split("#")[0];
-  if (encoded.length >= 40 && encoded.length <= 50) {
-    return /^[1-9A-HJ-NP-Za-km-z]+$/.test(encoded);
-  }
-
-  return false;
+  return isValidAutomergeUrl(url);
 }
 
 let refreshTimeout: NodeJS.Timeout;
