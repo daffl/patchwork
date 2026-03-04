@@ -74,7 +74,7 @@ describe("annotations context", () => {
       const module = await import("../src/index");
       annotations = module.annotations;
 
-      repo = new Repo();
+      repo = new Repo({} as any);
       handle = repo.create();
       handle.change((d: any) => {
         d.title = "Test Document";
@@ -284,7 +284,7 @@ describe("annotations context", () => {
       delete (window as any).annotationContext;
       vi.resetModules();
 
-      const repo = new Repo();
+      const repo = new Repo({} as any);
       const handle = repo.create();
       handle.change((d: any) => {
         d.content = "Document content";

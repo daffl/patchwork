@@ -9,7 +9,7 @@ describe("AnnotationsOnRef", () => {
   let handle: DocHandle<any>;
 
   beforeEach(() => {
-    repo = new Repo();
+    repo = new Repo({} as any);
     handle = repo.create();
     handle.change((d: any) => {
       d.title = "Test Document";
