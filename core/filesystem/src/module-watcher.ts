@@ -51,34 +51,19 @@ export class ModuleWatcher {
   onChange = () => this.load().catch(console.error);
 
   private async init() {
-    console.log(
-      "[ModuleWatcher] init: finding module-settings docs for URLs:",
-      this.urls
-    );
     const results = await Promise.allSettled(
       this.urls.map(async (url) => {
-        console.log(`[ModuleWatcher] finding doc: ${url}`);
         const handle = await this.repo.find<ModuleSettingsDoc>(url);
-        console.log(
-          `[ModuleWatcher] found doc: ${url}, doc keys:`,
-          handle.doc() ? Object.keys(handle.doc()!) : "(null doc)"
-        );
 
         // If the doc hasn't synced yet (modules property missing), wait for it.
         // An empty array [] is valid state (no user overrides) — don't wait on that.
         const doc = handle.doc();
         if (!doc || !doc.modules) {
-          console.log(
-            `[ModuleWatcher] doc ${url} has no modules yet, waiting for sync (up to 30s)...`
-          );
           try {
-            await new Promise<void>((resolve, reject) => {
+            await new Promise<void>((resolve) => {
               const timeout = setTimeout(() => {
                 cleanup();
-                console.warn(
-                  `[ModuleWatcher] timeout waiting for ${url} to sync modules`
-                );
-                resolve(); // don't reject — proceed with whatever we have
+                resolve();
               }, 30_000);
               const cleanup = () => {
                 clearTimeout(timeout);
@@ -90,15 +75,11 @@ export class ModuleWatcher {
                   d?.modules &&
                   (!Array.isArray(d.modules) || d.modules.length > 0)
                 ) {
-                  console.log(
-                    `[ModuleWatcher] doc ${url} synced with ${Array.isArray(d.modules) ? d.modules.length : "?"} modules`
-                  );
                   cleanup();
                   resolve();
                 }
               };
               handle.addListener("change", onSync);
-              // Check once more in case it changed between find() and listener setup
               onSync();
             });
           } catch {
@@ -111,17 +92,8 @@ export class ModuleWatcher {
     );
 
     this.handles = results
-      .filter((result) => {
-        if (result.status === "rejected") {
-          console.warn("[ModuleWatcher] failed to find doc:", result.reason);
-        }
-        return result.status == "fulfilled";
-      })
+      .filter((result) => result.status == "fulfilled")
       .map((result) => result.value);
-
-    console.log(
-      `[ModuleWatcher] resolved ${this.handles.length}/${this.urls.length} module-settings docs`
-    );
 
     for (const handle of this.handles) {
       handle.addListener("change", this.onChange);
@@ -172,11 +144,8 @@ export class ModuleWatcher {
     let mod: any;
     try {
       mod = await this.importModuleSafe(importName);
-    } catch (error) {
-      console.log(
-        `[ModuleWatcher] import failed for ${importName}, will retry:`,
-        error instanceof Error ? error.message : error
-      );
+    } catch {
+      // will retry
     }
     if (mod) {
       this.loaded.add(importName);
@@ -190,21 +159,13 @@ export class ModuleWatcher {
 
   private scheduleRetry() {
     if (this.retryTimer) return;
-    if (this.retryCount >= ModuleWatcher.MAX_RETRIES) {
-      console.warn(
-        `[ModuleWatcher] giving up on ${this.pendingRetries.size} modules after ${this.retryCount} retries`
-      );
-      return;
-    }
+    if (this.retryCount >= ModuleWatcher.MAX_RETRIES) return;
     const delay = ModuleWatcher.RETRY_BASE_MS * Math.pow(2, this.retryCount);
     this.retryTimer = setTimeout(async () => {
       this.retryTimer = undefined;
       this.retryCount++;
       const pending = [...this.pendingRetries];
       if (!pending.length) return;
-      console.log(
-        `[ModuleWatcher] retry ${this.retryCount}/${ModuleWatcher.MAX_RETRIES}: ${pending.length} modules`
-      );
       await this.loadModules(pending);
       if (this.pendingRetries.size > 0) {
         this.scheduleRetry();
@@ -227,10 +188,7 @@ export class ModuleWatcher {
       let previousSyncAtTime = handle.doc().lastSyncAt || 0;
       handle.on("change", () => {
         const lastSyncAt = handle.doc().lastSyncAt || 0;
-        if (lastSyncAt <= previousSyncAtTime) {
-          console.log("handle updated but not lastSyncAt");
-          return;
-        }
+        if (lastSyncAt <= previousSyncAtTime) return;
         previousSyncAtTime = lastSyncAt;
         const versionedImport = handle.view(handle.heads()).url;
         console.log(`change in ${importName}, reloading at ${versionedImport}`);
@@ -244,15 +202,8 @@ export class ModuleWatcher {
     const promises = this.handles.map((handle) => {
       const doc = handle.doc();
       const { modules = [] } = doc;
-      console.log(
-        `[ModuleWatcher] load: doc ${handle.url} has ${modules.length} modules:`,
-        modules
-      );
       return this.loadModules(modules);
     });
     await Promise.all(promises);
-    console.log(
-      `[ModuleWatcher] load complete. loaded: ${this.loaded.size}, pending: ${this.pendingRetries.size}`
-    );
   }
 }

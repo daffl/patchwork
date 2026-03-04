@@ -1,7 +1,6 @@
 /// <reference lib="webworker" />
 
-// Fullfat: auto-initializes automerge + Subduction Wasm on import
-import { type PeerId } from "@automerge/automerge-repo";
+import { PeerId } from "@automerge/automerge-repo";
 
 declare const self: SharedWorkerGlobalScope;
 export {};
@@ -74,114 +73,34 @@ self.onunhandledrejection = (event) => {
 
 self.addEventListener("connect", (e: MessageEvent) => {
   console.log("[automerge worker: CONNECTED] new client connected");
-  const port = e.ports[0];
-  configureRepoNetworkPort(port);
+  configureRepoNetworkPort(e.ports[0]);
 });
 
 const repoPromise = (async () => {
-  console.log("[automerge worker: STARTING] creating repo with Subduction");
-
-  // Fullfat import auto-initializes automerge + Subduction Wasm
+  console.log("[automerge worker: STARTING] creating repo");
   const { Repo } = await import("@automerge/automerge-repo");
-  const { IndexedDBStorageAdapter } = await import("@automerge/vanillajs");
-  const { setupSubduction } =
-    await import("@automerge/automerge-repo-subduction-bridge");
-  const subductionModule = await import("@automerge/automerge-subduction");
-  const { SubductionWebSocket, WebCryptoSigner } = subductionModule;
-  console.log("[automerge worker: INIT] Wasm initialized");
-
-  const signer = await WebCryptoSigner.setup();
-  console.log("[automerge worker: INIT] WebCryptoSigner ready");
-
-  const { subduction } = await setupSubduction({
-    subductionModule,
-    signer,
-    storageAdapter: new IndexedDBStorageAdapter(),
-  });
-  console.log("[automerge worker: INIT] Subduction hydrated from storage");
-
-  const SUBDUCTION_SERVER_URL = "wss://hel.subduction.keyhive.org";
-  try {
-    const conn = await SubductionWebSocket.tryDiscover(
-      new URL(SUBDUCTION_SERVER_URL),
-      signer
-    );
-    await subduction.attach(conn);
-    console.log(
-      `[automerge worker: CONNECTED] Subduction server at ${SUBDUCTION_SERVER_URL}`
-    );
-  } catch (e) {
-    console.warn(
-      "[automerge worker: OFFLINE] No Subduction server, running local-only:",
-      e
-    );
-  }
-
+  const { IndexedDBStorageAdapter, WebSocketClientAdapter } =
+    await import("@automerge/vanillajs");
+  const network = new WebSocketClientAdapter("wss://sync3.automerge.org");
   const repo = new Repo({
-    subduction,
+    storage: new IndexedDBStorageAdapter(),
+    network: [network],
     peerId: ("shared-worker-" +
       (Math.random() * 10000).toString(36).slice(2)) as PeerId,
+    async sharePolicy(peerId) {
+      return peerId.startsWith("storage-server-");
+    },
+    enableRemoteHeadsGossiping: true,
   });
-
-  console.log("[automerge worker: READY] Repo created with Subduction");
-
-  // Diagnostic: try to find the module-settings doc directly from the worker
-  const MODULE_SETTINGS_URL = "automerge:2AxHrYyd6Cs8oGQaK4cHF9nntNb5" as any;
-  console.log(
-    `[automerge worker: DIAG] attempting to find ${MODULE_SETTINGS_URL}`
-  );
-  try {
-    const handle = await repo.find(MODULE_SETTINGS_URL);
-    const doc = handle.doc();
-    console.log(
-      `[automerge worker: DIAG] found doc, keys:`,
-      doc ? Object.keys(doc) : "(null)"
-    );
-    if (doc && (doc as any).modules) {
-      console.log(
-        `[automerge worker: DIAG] modules count:`,
-        (doc as any).modules.length
-      );
-    } else {
-      console.log(
-        `[automerge worker: DIAG] no modules yet, listening for changes...`
-      );
-      const timeout = setTimeout(() => {
-        const d = handle.doc();
-        console.log(
-          `[automerge worker: DIAG] after 10s, doc keys:`,
-          d ? Object.keys(d) : "(null)"
-        );
-        if (d && (d as any).modules) {
-          console.log(
-            `[automerge worker: DIAG] modules arrived:`,
-            (d as any).modules.length
-          );
-        } else {
-          console.warn(
-            `[automerge worker: DIAG] modules still missing after 10s`
-          );
-        }
-      }, 10_000);
-      handle.on("change", () => {
-        const d = handle.doc();
-        if (d && (d as any).modules && (d as any).modules.length > 0) {
-          clearTimeout(timeout);
-          console.log(
-            `[automerge worker: DIAG] modules synced! count:`,
-            (d as any).modules.length
-          );
-        }
-      });
-    }
-  } catch (e) {
-    console.error(`[automerge worker: DIAG] failed to find doc:`, e);
-  }
-
+  repo.subscribeToRemotes([
+    "3760df37-a4c6-4f66-9ecd-732039a9385d" as import("@automerge/automerge-repo").StorageId,
+  ]);
+  network.whenReady().then(() => {
+    console.log("[automerge worker: CONNECTED] websocket ready");
+  });
+  console.log("[automerge worker: READY] repo created");
   return repo;
 })();
-
-const readyChannel = new BroadcastChannel("automerge-worker-ready");
 
 async function configureRepoNetworkPort(port: MessagePort) {
   const repo = await repoPromise;
@@ -189,6 +108,4 @@ async function configureRepoNetworkPort(port: MessagePort) {
   repo.networkSubsystem.addNetworkAdapter(
     new MessageChannelNetworkAdapter(port, { useWeakRef: true })
   );
-  // Signal that this connection's repo is ready (tab may be waiting)
-  readyChannel.postMessage({ type: "ready" });
 }

@@ -55,24 +55,18 @@ declare global {
 initSubductionModule(subductionModule);
 
 const signer = await WebCryptoSigner.setup();
-console.log("WebCryptoSigner setup complete, public key:", signer.publicKey);
-const storageAdapter = new IndexedDBStorageAdapter("tiny-patchwork");
-console.log("IndexedDBStorageAdapter created:", storageAdapter);
-const storage = new SubductionStorageBridge(storageAdapter);
-console.log("SubductionStorageBridge created:", storage);
+const storage = new SubductionStorageBridge(
+  new IndexedDBStorageAdapter("tiny-patchwork")
+);
 const subduction = await Subduction.hydrate(signer, storage);
-console.log("Subduction hydrated:", subduction);
 
-// Connect directly to Subduction server (skipping SharedWorker).
-// connectDiscover combines discovery + handshake + registration in one call,
-// without triggering fullSync() (avoids hanging on stale sedimentree IDs).
-const peerId = await subduction.connectDiscover(
+// connectDiscover combines discovery + handshake + connection registration
+// in one call, without triggering fullSync().
+await subduction.connectDiscover(
   new URL("wss://hel.subduction.keyhive.org"),
   signer
 );
-console.log("Subduction connected to hel, peer:", peerId);
 const repo = new Repo({ subduction });
-console.log("Automerge Repo created with Subduction:", repo);
 
 document.body.style.background = "#fffffe";
 
@@ -118,27 +112,11 @@ function onModuleLoaded(name: string, mod: any) {
   }
 }
 
-console.log(
-  "[main] creating ModuleWatcher with defaultToolsUrl:",
-  defaultToolsUrl
-);
-console.log(
-  "[main] accountDoc moduleSettingsUrl:",
-  accountDocHandle.doc().moduleSettingsUrl
-);
 const moduleWatcher = new ModuleWatcher(
   repo,
   [defaultToolsUrl, accountDocHandle.doc().moduleSettingsUrl],
   onModuleLoaded
 );
-console.log("[main] ModuleWatcher created, awaiting doneLoading...");
-moduleWatcher.doneLoading
-  .then(() => {
-    console.log("[main] ModuleWatcher doneLoading resolved");
-  })
-  .catch((e) => {
-    console.error("[main] ModuleWatcher doneLoading rejected:", e);
-  });
 
 rootElement.addEventListener("patchwork:no-tool", (event) => {
   moduleWatcher.loadSuggestedImportUrl(event.detail.url);

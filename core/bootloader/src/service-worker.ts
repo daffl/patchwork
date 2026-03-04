@@ -3,7 +3,7 @@
 import type { HandoffResponse, HandoffResponseMessage } from "./types.js";
 
 let cachename = "default";
-let debugging = true;
+let debugging = false;
 
 function log(...args: any[]) {
   if (!debugging) return;

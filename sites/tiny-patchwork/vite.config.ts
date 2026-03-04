@@ -1,13 +1,17 @@
 import { defineConfig, type Plugin } from "vite";
 import wasm from "vite-plugin-wasm";
+import patchwork from "@inkandswitch/patchwork-bootloader/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Custom importmap plugin. The fullfat automerge-repo entrypoint
- * auto-initializes Wasm, so shared deps can be safely externalized
- * here for tools that depend on them.
+ * Custom importmap plugin that extends the bootloader's externals with react
+ * and other CJS packages. Tools loaded via the service worker expect these
+ * to be available as bare specifiers resolved by the importmap.
+ *
+ * CJS packages (react, react-dom) need explicit named re-exports because
+ * Rollup's CJS-to-ESM conversion only produces a default export.
  */
 function customImportmap(): Plugin {
   const externals = [
@@ -37,8 +41,6 @@ function customImportmap(): Plugin {
     "solid-js/jsx-runtime",
   ];
 
-  // CJS packages that need explicit named re-exports from their default export.
-  // Rollup's CJS-to-ESM conversion only produces a default export for these.
   const cjsNamedReexports: Record<string, string[]> = {
     "packages/react.js": [
       "Children",
@@ -125,16 +127,12 @@ function customImportmap(): Plugin {
         const chunk = bundle[fileName];
         if (!chunk || chunk.type !== "chunk") continue;
 
-        // Find the variable name used for the default export.
-        // Pattern: `export { someVar as default }` or just `export { index as default }`
         const defaultExportMatch = chunk.code.match(
           /export\s*\{\s*(\w+)\s+as\s+default\s*\}/
         );
         if (!defaultExportMatch) continue;
 
         const defaultVar = defaultExportMatch[1];
-
-        // Replace the default-only export with default + named destructured exports
         const namedExports = names.map((n) => `  ${n}`).join(",\n");
         const destructure = `const {\n${namedExports}\n} = ${defaultVar};\n`;
         const exportBlock = `export {\n  ${defaultVar} as default,\n${namedExports}\n};\n`;
@@ -163,7 +161,7 @@ function customImportmap(): Plugin {
   };
 }
 
-// Service worker plugin (inlined from bootloader)
+// Service worker plugin — emits the bootloader's service-worker as a top-level chunk
 function serviceworker(): Plugin {
   return {
     name: "@patchwork/service-worker",
