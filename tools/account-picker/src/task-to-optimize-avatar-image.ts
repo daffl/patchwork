@@ -28,6 +28,8 @@ export default async function (this: ThisTask, contactDocUrl: AutomergeUrl) {
   contactHandle.change((doc) => {
     doc.processedAvatarUrl = processedAvatarHandle.url;
   });
+
+  return processedAvatarHandle.url;
 }
 
 async function resizeImage(bytes: Uint8Array<ArrayBuffer>) {

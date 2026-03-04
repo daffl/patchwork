@@ -160,10 +160,17 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
 
     const taskLib = await TaskLib.new(repo);
     const taskQueue = await taskLib.queue(TASK_QUEUE_URL);
-    await taskQueue.addTask({
+    console.log("creating image optimization task");
+    const task = await taskQueue.addTask<number, AutomergeUrl>({
       importUrl: new URL("./task-to-optimize-avatar-image.js", import.meta.url),
       input: currentAccount.contactUrl,
     });
+
+    // The rest is not a good idea, I'm just doing it to test the task library.
+    console.log("waiting for it to complete");
+    const optimizedAvatarUrl = await task.getOutput();
+    console.log("yay! optimized avatar url:", optimizedAvatarUrl);
+    console.log("run infos:", task.getRunInfos());
   };
 
   const onSignUp = async () => {
