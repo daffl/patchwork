@@ -28,7 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "./ui/index";
-import { TaskLib } from "@awarth/tasklib";
+import * as tasklib from "@awarth/tasklib";
 
 declare module "solid-js" {
   namespace JSX {
@@ -158,17 +158,15 @@ export const AccountPicker = (props: PatchworkToolProps<any>) => {
       }
     });
 
-    const taskLib = await TaskLib.new(repo);
-    const taskQueue = await taskLib.queue(TASK_QUEUE_URL);
-    console.log("creating image optimization task");
-    const task = await taskQueue.addTask<number, AutomergeUrl>({
+    const taskQueue = await tasklib.queue(TASK_QUEUE_URL);
+    const task = await taskQueue.addTask<AutomergeUrl, AutomergeUrl>({
       importUrl: new URL("./task-to-optimize-avatar-image.js", import.meta.url),
       input: currentAccount.contactUrl,
     });
 
     // The rest is not a good idea, I'm just doing it to test the task library.
     console.log("waiting for it to complete");
-    const optimizedAvatarUrl = await task.getOutput();
+    const optimizedAvatarUrl = await task.getResult();
     console.log("yay! optimized avatar url:", optimizedAvatarUrl);
     console.log("run infos:", task.getRunInfos());
   };

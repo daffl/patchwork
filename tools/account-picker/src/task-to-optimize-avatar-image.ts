@@ -1,23 +1,16 @@
-import type { ThisTask } from "@awarth/tasklib";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import type { RegisteredContactDoc } from "./types";
 
-export default async function (this: ThisTask, contactDocUrl: AutomergeUrl) {
-  const contactHandle =
-    await this.repo.find<RegisteredContactDoc>(contactDocUrl);
-
-  const { n } = contactHandle.doc();
-  contactHandle.change((doc) => {
-    doc.n = (n ?? 0) + 1;
-  });
+export default async function (contactDocUrl: AutomergeUrl) {
+  const contactHandle = await repo.find<RegisteredContactDoc>(contactDocUrl);
 
   const { avatarUrl } = contactHandle.doc();
-  const avatarHandle = await this.repo.find<any>(avatarUrl!);
+  const avatarHandle = await repo.find<any>(avatarUrl!);
   const { content, extension, mimeType, name } = avatarHandle.doc();
 
   const processedContent = await resizeImage(content);
 
-  const processedAvatarHandle = await this.repo.create2<any>();
+  const processedAvatarHandle = await repo.create2<any>();
   processedAvatarHandle.change((doc) => {
     doc.content = processedContent;
     doc.extension = extension;
