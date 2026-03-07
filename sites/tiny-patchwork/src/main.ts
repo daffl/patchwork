@@ -52,9 +52,14 @@ workerLogChannel.onmessage = (event) => {
   (console as any)[method](...args);
 };
 
+const isTauri = "__TAURI__" in window;
+
 const repo = new Repo({
   storage: new IndexedDBStorageAdapter(),
   async sharePolicy(peerId) {
+    if (isTauri) {
+      return peerId.startsWith("storage-server-");
+    }
     return peerId.includes("shared-worker");
   },
   enableRemoteHeadsGossiping: true,
@@ -88,24 +93,35 @@ function getRepoChannel() {
 
 window.getRepoChannel = getRepoChannel;
 
-try {
-  const sharedWorker = createSharedWorker();
+if (isTauri) {
+  // In Tauri, connect to a local sync server that stores the repo
+  // in ~/.cache/automerge. No SharedWorker needed — the sync server
+  // handles persistence and cross-window sync.
   repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(sharedWorker.port)
+    new WebSocketClientAdapter("ws://localhost:3030")
   );
-} catch (error) {
-  console.error(error);
-  console.error("Falling back to tab-only repo strategy");
-  repo.networkSubsystem.addNetworkAdapter(
-    new WebSocketClientAdapter("wss://sync3.automerge.org")
-  );
+} else {
+  try {
+    const sharedWorker = createSharedWorker();
+    repo.networkSubsystem.addNetworkAdapter(
+      new MessageChannelNetworkAdapter(sharedWorker.port)
+    );
+  } catch (error) {
+    console.error(error);
+    console.error("Falling back to tab-only repo strategy");
+    repo.networkSubsystem.addNetworkAdapter(
+      new WebSocketClientAdapter("wss://sync3.automerge.org")
+    );
+  }
 }
 
 document.body.style.background = "#fffffe";
 
-await repo.networkSubsystem.adapters[0].whenReady();
-// if this helps then we are sad and confused but at least it helped
-await new Promise((resolve) => setTimeout(resolve, 1000));
+if (!isTauri) {
+  await repo.networkSubsystem.adapters[0].whenReady();
+  // if this helps then we are sad and confused but at least it helped
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+}
 window.repo = repo;
 window.Automerge = Automerge;
 window.AutomergeRepo = AutomergeRepo;
