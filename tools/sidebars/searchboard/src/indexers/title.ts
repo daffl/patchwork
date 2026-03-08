@@ -1,0 +1,82 @@
+import type { AutomergeUrl } from "@automerge/automerge-repo";
+import type { DocLink } from "@inkandswitch/patchwork-filesystem";
+import type {
+  IndexImplementation,
+  ParsedQuery,
+  SearchResult,
+} from "../search/types.ts";
+
+type TitleData = { title: string };
+type TitleEntry = { url: AutomergeUrl; title: string; titleLower: string };
+type TitleState = TitleEntry[];
+
+export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
+  async index(_doc: unknown, link: DocLink): Promise<TitleData> {
+    return { title: link.name };
+  },
+
+  build(entries: Map<AutomergeUrl, TitleData>): TitleState {
+    const state: TitleState = [];
+    for (const [url, data] of entries) {
+      state.push({ url, title: data.title, titleLower: data.title.toLowerCase() });
+    }
+    return state;
+  },
+
+  update(
+    state: TitleState,
+    docUrl: AutomergeUrl,
+    entry: TitleData | null,
+  ): TitleState {
+    const filtered = state.filter((e) => e.url !== docUrl);
+    if (entry) {
+      filtered.push({
+        url: docUrl,
+        title: entry.title,
+        titleLower: entry.title.toLowerCase(),
+      });
+    }
+    return filtered;
+  },
+
+  async search(
+    query: ParsedQuery,
+    state: TitleState,
+  ): Promise<SearchResult[]> {
+    if (query.terms.length === 0 && query.phrases.length === 0) return [];
+
+    const results: SearchResult[] = [];
+
+    for (const entry of state) {
+      let score = 0;
+      const snippets: string[] = [];
+
+      for (const term of query.terms) {
+        if (entry.titleLower.includes(term)) {
+          score += 0.5;
+          snippets.push(term);
+          if (entry.titleLower.startsWith(term)) {
+            score += 0.3;
+          }
+        }
+      }
+
+      for (const phrase of query.phrases) {
+        if (entry.titleLower.includes(phrase.toLowerCase())) {
+          score += 0.8;
+          snippets.push(phrase);
+        }
+      }
+
+      if (score > 0) {
+        results.push({
+          docUrl: entry.url,
+          score,
+          matches: [{ field: "title", snippet: entry.title }],
+        });
+      }
+    }
+
+    return results;
+  },
+};
