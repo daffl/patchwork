@@ -4,7 +4,10 @@ import type { PluginDescription } from "@inkandswitch/patchwork-plugins";
 
 export type IndexedFolderDoc = FolderDoc & {
   "@patchwork": {
-    indexes?: Record<string, AutomergeUrl>;
+    indexes?: {
+      "@engine-version"?: number;
+      [indexerId: string]: AutomergeUrl | number | undefined;
+    };
     [key: string]: unknown;
   };
 };
@@ -14,8 +17,14 @@ export interface IndexDescription extends PluginDescription {
 }
 
 export type IndexImplementation<T, S = any> = {
+  version: number;
+
   index(doc: unknown, link: DocLink): Promise<T>;
-  build(entries: Map<AutomergeUrl, T>): S;
+
+  writeData(data: any, docUrl: AutomergeUrl, entry: T): void;
+  removeData(data: any, docUrl: AutomergeUrl): void;
+
+  build(dataSections: any[]): S;
   update(state: S, docUrl: AutomergeUrl, entry: T | null): S;
   search(query: ParsedQuery, state: S): Promise<SearchResult[]>;
 };
@@ -37,13 +46,15 @@ export type SearchMatch = {
   snippet?: string;
 };
 
-export type IndexDoc<T = unknown> = {
+export type IndexDoc = {
   "@patchwork": { type: "patchwork:index-data" };
   indexerId: string;
-  entries: Record<string, IndexEntry<T>>;
+  indexerVersion: number;
+  heads: Record<AutomergeUrl, HeadsEntry>;
+  data: unknown;
 };
 
-export type IndexEntry<T = unknown> = {
-  heads: Record<string, true>;
-  data: T;
+export type HeadsEntry = {
+  current: Record<string, true>;
+  past: Record<string, true>;
 };

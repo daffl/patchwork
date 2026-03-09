@@ -74,6 +74,8 @@ function hasConsecutivePositions(positionArrays: number[][]): boolean {
 
 export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
   {
+    version: 1,
+
     async index(doc: unknown, link: DocLink): Promise<FulltextData> {
       const text = extractText(doc, link.type);
       const tokens = tokenize(text);
@@ -83,26 +85,74 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
       };
     },
 
-    build(entries: Map<AutomergeUrl, FulltextData>): FulltextState {
+    writeData(data: any, docUrl: AutomergeUrl, entry: FulltextData): void {
+      if (!data.terms) data.terms = {};
+      if (!data.docTerms) data.docTerms = {};
+      if (!data.docLengths) data.docLengths = {};
+
+      const oldTerms = data.docTerms[docUrl];
+      if (oldTerms) {
+        for (const term of Object.keys(oldTerms)) {
+          if (data.terms[term]) delete data.terms[term][docUrl];
+        }
+      }
+
+      const newTermSet: Record<string, true> = Object.create(null);
+      for (const [term, positions] of Object.entries(entry.terms)) {
+        if (!data.terms[term]) data.terms[term] = {};
+        data.terms[term][docUrl] = positions;
+        newTermSet[term] = true;
+      }
+      data.docTerms[docUrl] = newTermSet;
+      data.docLengths[docUrl] = entry.totalTerms;
+    },
+
+    removeData(data: any, docUrl: AutomergeUrl): void {
+      if (!data.terms || !data.docTerms) return;
+      const oldTerms = data.docTerms[docUrl];
+      if (oldTerms) {
+        for (const term of Object.keys(oldTerms)) {
+          if (data.terms[term]) {
+            delete data.terms[term][docUrl];
+          }
+        }
+      }
+      delete data.docTerms[docUrl];
+      if (data.docLengths) delete data.docLengths[docUrl];
+    },
+
+    build(dataSections: any[]): FulltextState {
       const index = new Map<string, Posting[]>();
       const docLengths = new Map<AutomergeUrl, number>();
-      let totalLen = 0;
 
-      for (const [url, data] of entries) {
-        docLengths.set(url, data.totalTerms);
-        totalLen += data.totalTerms;
-
-        for (const [term, positions] of Object.entries(data.terms)) {
+      for (const section of dataSections) {
+        if (!section?.terms) continue;
+        for (const [term, docs] of Object.entries(section.terms)) {
+          if (!docs || typeof docs !== "object") continue;
           let postings = index.get(term);
           if (!postings) {
             postings = [];
             index.set(term, postings);
           }
-          postings.push({ url, positions });
+          for (const [url, positions] of Object.entries(
+            docs as Record<string, number[]>
+          )) {
+            if (Array.isArray(positions)) {
+              postings.push({ url: url as AutomergeUrl, positions });
+            }
+          }
+        }
+        if (section.docLengths) {
+          for (const [url, len] of Object.entries(section.docLengths)) {
+            if (typeof len === "number") {
+              docLengths.set(url as AutomergeUrl, len);
+            }
+          }
         }
       }
 
-      const totalDocs = entries.size;
+      const totalDocs = docLengths.size;
+      const totalLen = [...docLengths.values()].reduce((a, b) => a + b, 0);
       return {
         index,
         docLengths,
@@ -116,7 +166,6 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
       docUrl: AutomergeUrl,
       entry: FulltextData | null
     ): FulltextState {
-      // remove old postings for this doc
       for (const [term, postings] of state.index) {
         const filtered = postings.filter((p) => p.url !== docUrl);
         if (filtered.length === 0) {
@@ -126,12 +175,10 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
         }
       }
 
-      const oldLen = state.docLengths.get(docUrl) ?? 0;
       state.docLengths.delete(docUrl);
 
       if (entry) {
         state.docLengths.set(docUrl, entry.totalTerms);
-
         for (const [term, positions] of Object.entries(entry.terms)) {
           let postings = state.index.get(term);
           if (!postings) {
@@ -140,23 +187,15 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
           }
           postings.push({ url: docUrl, positions });
         }
-
-        state.totalDocs = state.docLengths.size;
-        const totalLen = Array.from(state.docLengths.values()).reduce(
-          (a, b) => a + b,
-          0
-        );
-        state.avgDocLength =
-          state.totalDocs > 0 ? totalLen / state.totalDocs : 0;
-      } else {
-        state.totalDocs = state.docLengths.size;
-        const totalLen = Array.from(state.docLengths.values()).reduce(
-          (a, b) => a + b,
-          0
-        );
-        state.avgDocLength =
-          state.totalDocs > 0 ? totalLen / state.totalDocs : 0;
       }
+
+      state.totalDocs = state.docLengths.size;
+      const totalLen = [...state.docLengths.values()].reduce(
+        (a, b) => a + b,
+        0
+      );
+      state.avgDocLength =
+        state.totalDocs > 0 ? totalLen / state.totalDocs : 0;
 
       return state;
     },
@@ -165,12 +204,12 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
       query: ParsedQuery,
       state: FulltextState
     ): Promise<SearchResult[]> {
+      if (!state) return [];
       if (query.terms.length === 0 && query.phrases.length === 0) return [];
 
       const docScores = new Map<AutomergeUrl, number>();
       const docMatchedTerms = new Map<AutomergeUrl, Set<string>>();
 
-      // BM25 scoring for terms
       for (const term of query.terms) {
         const termLower = term.toLowerCase();
         const postings = state.index.get(termLower);
@@ -187,7 +226,10 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
             state.avgDocLength,
             state.totalDocs
           );
-          docScores.set(posting.url, (docScores.get(posting.url) ?? 0) + score);
+          docScores.set(
+            posting.url,
+            (docScores.get(posting.url) ?? 0) + score
+          );
           let matched = docMatchedTerms.get(posting.url);
           if (!matched) {
             matched = new Set();
@@ -197,7 +239,6 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
         }
       }
 
-      // phrase matching: filter to only docs that have consecutive positions
       for (const phrase of query.phrases) {
         const phraseTerms = tokenize(phrase);
         if (phraseTerms.length === 0) continue;

@@ -48,13 +48,13 @@ async function loadModel(): Promise<{ tokenizer: any; model: any }> {
           });
           activeDevice = attempt.device;
           console.log(
-            `[searchboard:vector] Model loaded on ${attempt.device} (${attempt.dtype})`,
+            `[searchboard:vector] Model loaded on ${attempt.device} (${attempt.dtype})`
           );
           break;
         } catch (e) {
           console.warn(
             `[searchboard:vector] Failed ${attempt.device}/${attempt.dtype}:`,
-            e,
+            e
           );
           if (attempt.device === "wasm") throw e;
         }
@@ -73,7 +73,8 @@ async function embed(text: string, prefix: string): Promise<Float32Array> {
     "@huggingface/transformers"
   );
 
-  const maxLength = activeDevice === "webgpu" ? MAX_TOKENS_WEBGPU : MAX_TOKENS_WASM;
+  const maxLength =
+    activeDevice === "webgpu" ? MAX_TOKENS_WEBGPU : MAX_TOKENS_WASM;
   const inputs = tokenizer(prefix + text, {
     padding: true,
     truncation: true,
@@ -109,17 +110,41 @@ function cosineSim(a: Float32Array, b: Float32Array): number {
   return denom === 0 ? 0 : dot / denom;
 }
 
+const INDEXABLE_TYPES = new Set(["essay", "markdown", "tldraw"]);
+
 export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
+  version: 1,
+
   async index(doc: unknown, link: DocLink): Promise<VectorData> {
+    if (!INDEXABLE_TYPES.has(link.type)) {
+      throw new Error(`Skipping vector indexing for type "${link.type}"`);
+    }
     const text = extractText(doc, link.type);
+    if (!text.trim()) {
+      throw new Error("No text content to embed");
+    }
     const vec = await embed(text, TASK_PREFIX);
     return { vector: float32ToUint8(vec) };
   },
 
-  build(entries: Map<AutomergeUrl, VectorData>): VectorState {
+  writeData(data: any, docUrl: AutomergeUrl, entry: VectorData): void {
+    data[docUrl] = entry;
+  },
+
+  removeData(data: any, docUrl: AutomergeUrl): void {
+    delete data[docUrl];
+  },
+
+  build(dataSections: any[]): VectorState {
     const state: VectorState = new Map();
-    for (const [url, data] of entries) {
-      state.set(url, uint8ToFloat32(data.vector));
+    for (const section of dataSections) {
+      if (!section) continue;
+      for (const [url, entry] of Object.entries(section)) {
+        const data = entry as VectorData;
+        if (data?.vector) {
+          state.set(url as AutomergeUrl, uint8ToFloat32(data.vector));
+        }
+      }
     }
     return state;
   },
@@ -127,7 +152,7 @@ export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
   update(
     state: VectorState,
     docUrl: AutomergeUrl,
-    entry: VectorData | null,
+    entry: VectorData | null
   ): VectorState {
     if (entry) {
       state.set(docUrl, uint8ToFloat32(entry.vector));
@@ -139,8 +164,9 @@ export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
 
   async search(
     query: ParsedQuery,
-    state: VectorState,
+    state: VectorState
   ): Promise<SearchResult[]> {
+    if (!state) return [];
     if (query.terms.length === 0 && query.phrases.length === 0) return [];
 
     const queryText = [...query.terms, ...query.phrases].join(" ");
@@ -161,7 +187,12 @@ export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
         results.push({
           docUrl: url,
           score: sim,
-          matches: [{ field: "semantic", snippet: `${(sim * 100).toFixed(0)}% similar` }],
+          matches: [
+            {
+              field: "semantic",
+              snippet: `${(sim * 100).toFixed(0)}% similar`,
+            },
+          ],
         });
       }
     }

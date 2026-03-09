@@ -19,7 +19,7 @@ export default {
   splitting: false,
   logLevel: "debug",
   sourcemap: !pushworking,
-  external: [...externals, "@automerge/automerge"],
+  external: [...externals, "@automerge/automerge", "@huggingface/transformers"],
   minify: false,
   plugins: [
     solid(),

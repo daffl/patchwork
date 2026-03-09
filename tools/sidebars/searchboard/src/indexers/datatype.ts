@@ -11,6 +11,8 @@ type DatatypeState = Map<string, Set<AutomergeUrl>>;
 
 export const datatypeIndexer: IndexImplementation<DatatypeData, DatatypeState> =
   {
+    version: 1,
+
     async index(doc: unknown, link: DocLink): Promise<DatatypeData> {
       const patchwork = (doc as Record<string, unknown>)?.["@patchwork"] as
         | Record<string, unknown>
@@ -20,15 +22,39 @@ export const datatypeIndexer: IndexImplementation<DatatypeData, DatatypeState> =
       return { type };
     },
 
-    build(entries: Map<AutomergeUrl, DatatypeData>): DatatypeState {
-      const state: DatatypeState = new Map();
-      for (const [url, data] of entries) {
-        let set = state.get(data.type);
-        if (!set) {
-          set = new Set();
-          state.set(data.type, set);
+    writeData(data: any, docUrl: AutomergeUrl, entry: DatatypeData): void {
+      for (const [_type, urls] of Object.entries(data)) {
+        if (urls && typeof urls === "object" && (urls as any)[docUrl]) {
+          delete (urls as any)[docUrl];
         }
-        set.add(url);
+      }
+      if (!data[entry.type]) data[entry.type] = {};
+      data[entry.type][docUrl] = true;
+    },
+
+    removeData(data: any, docUrl: AutomergeUrl): void {
+      for (const [_type, urls] of Object.entries(data)) {
+        if (urls && typeof urls === "object" && (urls as any)[docUrl]) {
+          delete (urls as any)[docUrl];
+        }
+      }
+    },
+
+    build(dataSections: any[]): DatatypeState {
+      const state: DatatypeState = new Map();
+      for (const section of dataSections) {
+        if (!section) continue;
+        for (const [type, urls] of Object.entries(section)) {
+          if (!urls || typeof urls !== "object") continue;
+          let set = state.get(type);
+          if (!set) {
+            set = new Set();
+            state.set(type, set);
+          }
+          for (const url of Object.keys(urls as Record<string, unknown>)) {
+            set.add(url as AutomergeUrl);
+          }
+        }
       }
       return state;
     },
@@ -36,9 +62,8 @@ export const datatypeIndexer: IndexImplementation<DatatypeData, DatatypeState> =
     update(
       state: DatatypeState,
       docUrl: AutomergeUrl,
-      entry: DatatypeData | null,
+      entry: DatatypeData | null
     ): DatatypeState {
-      // remove from all type sets
       for (const set of state.values()) {
         set.delete(docUrl);
       }
@@ -55,8 +80,9 @@ export const datatypeIndexer: IndexImplementation<DatatypeData, DatatypeState> =
 
     async search(
       query: ParsedQuery,
-      state: DatatypeState,
+      state: DatatypeState
     ): Promise<SearchResult[]> {
+      if (!state) return [];
       if (Object.keys(query.filters).length === 0) return [];
 
       const typeFilter = query.filters["type"];

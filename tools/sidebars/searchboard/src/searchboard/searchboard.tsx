@@ -1,3 +1,4 @@
+/// <reference path="../patchwork-view.d.ts" />
 import {
   makeDocumentProjection,
   useDocument,
@@ -10,7 +11,7 @@ type TinyPatchworkAccountDoc = {
 };
 
 import type { PatchworkToolProps } from "../types.ts";
-import { searchQuery, setSearchQuery, filter, setFilter } from "./state.ts";
+import { searchQuery, setSearchQuery, setFilter } from "./state.ts";
 import CreateNew from "./create-new.tsx";
 import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 import { createOpenEvent } from "./events.ts";
@@ -22,17 +23,22 @@ import { useSubscribe } from "@inkandswitch/subscribables-solid";
 import { $selectedDocUrls } from "@inkandswitch/annotations-selection";
 import { createSignal, createEffect, Show, For, onCleanup } from "solid-js";
 import { handleFilesDrop } from "./document-list/file-drop.ts";
-import { createSearchEngine, type SearchEngine } from "../search/engine.ts";
+import {
+  createSearchEngine,
+  type SearchEngine,
+  type EngineStats,
+  type InitProgress,
+} from "../search/engine.ts";
 import { parseQuery } from "../search/query-parser.ts";
 import type { SearchResult } from "../search/types.ts";
 
 export function Searchboard(
-  props: PatchworkToolProps<TinyPatchworkAccountDoc | FolderDoc>,
+  props: PatchworkToolProps<TinyPatchworkAccountDoc | FolderDoc>
 ) {
   const doc = makeDocumentProjection(props.handle);
   const [folder, folderHandle] = useDocument<FolderDoc>(
     () => ("rootFolderUrl" in doc ? doc.rootFolderUrl : props.handle.url),
-    props,
+    props
   );
 
   const moduleSettingsUrl = () =>
@@ -47,8 +53,18 @@ export function Searchboard(
 
   const [isDraggingFile, setIsDraggingFile] = createSignal(false);
   const [searchResults, setSearchResults] = createSignal<SearchResult[]>([]);
-  const [indexingProgress, setIndexingProgress] = createSignal("");
+  const [indexingProgress, setIndexingProgress] = createSignal<{
+    current: number;
+    total: number;
+  } | null>(null);
+  const [indexingStatus, setIndexingStatus] = createSignal<string>("");
   const [engineReady, setEngineReady] = createSignal(false);
+  const [versionWarning, setVersionWarning] = createSignal<string | null>(null);
+  const [initProgress, setInitProgress] = createSignal<InitProgress | null>(
+    null
+  );
+  const [showDebug, setShowDebug] = createSignal(false);
+  const [debugStats, setDebugStats] = createSignal<EngineStats | null>(null);
 
   const isAccount = () => "rootFolderUrl" in doc;
   const isSearchMode = () => searchQuery().trim().length > 0;
@@ -66,9 +82,14 @@ export function Searchboard(
     if (!rootUrl) return;
 
     engine = createSearchEngine();
-    engine.init(rootUrl, props.repo).then(() => {
-      setEngineReady(true);
-    });
+    engine
+      .init(rootUrl, props.repo, (progress) => setInitProgress(progress))
+      .then(() => {
+        setEngineReady(true);
+        setInitProgress(null);
+        setVersionWarning(engine?.versionWarning ?? null);
+        setDebugStats(engine?.stats() ?? null);
+      });
 
     onCleanup(() => {
       engine?.destroy();
@@ -112,25 +133,36 @@ export function Searchboard(
 
     props.element.addEventListener("patchwork:open-document", handler);
     onCleanup(() =>
-      props.element.removeEventListener("patchwork:open-document", handler),
+      props.element.removeEventListener("patchwork:open-document", handler)
     );
   });
 
+  const isIndexing = () => indexingProgress() !== null;
+
   async function handleIndexFolder(folderUrl?: AutomergeUrl) {
-    if (!engine) return;
+    if (!engine || isIndexing()) return;
     const url =
       folderUrl ||
       ("rootFolderUrl" in doc
         ? (doc.rootFolderUrl as AutomergeUrl)
         : props.handle.url);
-    setIndexingProgress("Indexing...");
+    setIndexingProgress({ current: 0, total: 0 });
+    setIndexingStatus("");
     try {
-      await engine.indexFolder(url, { recursive: true });
-      setIndexingProgress("Done!");
-      setTimeout(() => setIndexingProgress(""), 2000);
+      await engine.indexFolder(url, {
+        recursive: true,
+        onProgress: (current, total) => {
+          setIndexingProgress({ current, total });
+        },
+      });
+      setIndexingProgress(null);
+      setIndexingStatus("Done!");
+      setDebugStats(engine?.stats() ?? null);
+      setTimeout(() => setIndexingStatus(""), 2000);
     } catch (e) {
-      setIndexingProgress(`Error: ${e}`);
-      setTimeout(() => setIndexingProgress(""), 5000);
+      setIndexingProgress(null);
+      setIndexingStatus(`Error: ${e}`);
+      setTimeout(() => setIndexingStatus(""), 5000);
     }
   }
 
@@ -147,13 +179,13 @@ export function Searchboard(
 
   // look up doc info from folder tree for search results
   function findDocLink(
-    url: AutomergeUrl,
+    url: AutomergeUrl
   ): { name: string; type: string } | undefined {
     const f = folder();
     if (!f?.docs) return undefined;
 
     function searchInDocs(
-      docs: { name: string; type: string; url: AutomergeUrl }[],
+      docs: { name: string; type: string; url: AutomergeUrl }[]
     ): { name: string; type: string } | undefined {
       for (const link of docs) {
         if (link.url === url) return { name: link.name, type: link.type };
@@ -201,7 +233,7 @@ export function Searchboard(
         <input
           name="search"
           class="sideboard__filter"
-          placeholder="Search (type:markdown, &quot;exact&quot;)"
+          placeholder='Search (type:markdown, "exact")'
           value={searchQuery()}
           onInput={(event) => {
             setSearchQuery(event.target.value);
@@ -210,16 +242,71 @@ export function Searchboard(
         />
       </div>
 
+      <Show when={initProgress()}>
+        {(progress) => (
+          <div class="searchboard__init-progress">
+            {progress().phase === "folders"
+              ? "Loading folders..."
+              : `Loading indexes ${progress().loaded}/${progress().total}`}
+          </div>
+        )}
+      </Show>
+
       <Show when={isAccount()}>
+        <Show when={versionWarning()}>
+          <div class="searchboard__version-warning">
+            {versionWarning()}
+          </div>
+        </Show>
         <div class="searchboard__controls">
           <button
             class="searchboard__index-button"
             onClick={() => handleIndexFolder()}
-            disabled={!!indexingProgress()}
+            disabled={isIndexing() || !!versionWarning()}
           >
-            {indexingProgress() || "Index Everything"}
+            <Show when={isIndexing()} fallback={indexingStatus() || "Reindex"}>
+              Reindexing {indexingProgress()!.current}/
+              {indexingProgress()!.total}...
+            </Show>
+          </button>
+          <button
+            class="searchboard__debug-toggle"
+            onClick={() => setShowDebug(!showDebug())}
+            title="Toggle debug info"
+          >
+            ...
           </button>
         </div>
+        <Show when={showDebug()}>
+          <div class="searchboard__debug">
+            <div class="searchboard__debug-stats">
+              <Show
+                when={debugStats()}
+                fallback={<span>Engine not ready</span>}
+              >
+                {(stats) => (
+                  <>
+                    <span>
+                      {stats().indexedFolders}/{stats().folders} folders indexed
+                    </span>
+                    <span>{stats().indexers} indexers</span>
+                    <span>{stats().trackedDocs} docs tracked</span>
+                  </>
+                )}
+              </Show>
+            </div>
+            <button
+              class="searchboard__debug-button searchboard__debug-button--danger"
+              onClick={() => {
+                engine?.clearIndexes();
+                setDebugStats(engine?.stats() ?? null);
+              }}
+              disabled={isIndexing()}
+            >
+              Clear all indexes
+            </button>
+          </div>
+        </Show>
       </Show>
 
       <Show
@@ -260,7 +347,7 @@ export function Searchboard(
                   folderHandle()!,
                   props.repo,
                   "inside",
-                  insertIndex,
+                  insertIndex
                 );
               }
             }}
@@ -325,7 +412,11 @@ export function Searchboard(
         </div>
       </Show>
 
-      <Show when={isSearchMode() && searchResults().length === 0 && searchQuery().trim()}>
+      <Show
+        when={
+          isSearchMode() && searchResults().length === 0 && searchQuery().trim()
+        }
+      >
         <div class="searchboard__no-results sideboard-widget">
           No results found
         </div>

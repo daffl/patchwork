@@ -11,14 +11,35 @@ type TitleEntry = { url: AutomergeUrl; title: string; titleLower: string };
 type TitleState = TitleEntry[];
 
 export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
+  version: 1,
+
   async index(_doc: unknown, link: DocLink): Promise<TitleData> {
     return { title: link.name };
   },
 
-  build(entries: Map<AutomergeUrl, TitleData>): TitleState {
+  writeData(data: any, docUrl: AutomergeUrl, entry: TitleData): void {
+    data[docUrl] = entry;
+  },
+
+  removeData(data: any, docUrl: AutomergeUrl): void {
+    delete data[docUrl];
+  },
+
+  build(dataSections: any[]): TitleState {
+    const all = new Map<AutomergeUrl, TitleData>();
+    for (const section of dataSections) {
+      if (!section) continue;
+      for (const [url, entry] of Object.entries(section)) {
+        all.set(url as AutomergeUrl, entry as TitleData);
+      }
+    }
     const state: TitleState = [];
-    for (const [url, data] of entries) {
-      state.push({ url, title: data.title, titleLower: data.title.toLowerCase() });
+    for (const [url, data] of all) {
+      state.push({
+        url,
+        title: data.title,
+        titleLower: data.title.toLowerCase(),
+      });
     }
     return state;
   },
@@ -26,7 +47,7 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
   update(
     state: TitleState,
     docUrl: AutomergeUrl,
-    entry: TitleData | null,
+    entry: TitleData | null
   ): TitleState {
     const filtered = state.filter((e) => e.url !== docUrl);
     if (entry) {
@@ -41,8 +62,9 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
 
   async search(
     query: ParsedQuery,
-    state: TitleState,
+    state: TitleState
   ): Promise<SearchResult[]> {
+    if (!state) return [];
     if (query.terms.length === 0 && query.phrases.length === 0) return [];
 
     const results: SearchResult[] = [];
