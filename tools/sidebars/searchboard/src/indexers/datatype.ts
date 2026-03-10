@@ -78,6 +78,27 @@ export const datatypeIndexer: IndexImplementation<DatatypeData, DatatypeState> =
       return state;
     },
 
+    filter(
+      query: ParsedQuery,
+      state: DatatypeState
+    ): Set<AutomergeUrl> | null {
+      if (!state) return null;
+      const typeFilter = query.filters["type"];
+      if (!typeFilter) return null;
+      return state.get(typeFilter) ?? new Set();
+    },
+
+    describe(
+      state: DatatypeState,
+      docUrl: AutomergeUrl
+    ): Record<string, unknown> | undefined {
+      if (!state) return undefined;
+      for (const [type, urls] of state) {
+        if (urls.has(docUrl)) return { type };
+      }
+      return undefined;
+    },
+
     async search(
       query: ParsedQuery,
       state: DatatypeState

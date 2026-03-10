@@ -27,6 +27,9 @@ export type IndexImplementation<T, S = any> = {
   build(dataSections: any[]): S;
   update(state: S, docUrl: AutomergeUrl, entry: T | null): S;
   search(query: ParsedQuery, state: S): Promise<SearchResult[]>;
+
+  describe?(state: S, docUrl: AutomergeUrl): Record<string, unknown> | undefined;
+  filter?(query: ParsedQuery, state: S): Set<AutomergeUrl> | null;
 };
 
 export type ParsedQuery = {

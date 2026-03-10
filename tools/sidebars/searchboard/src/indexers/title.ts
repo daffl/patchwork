@@ -60,6 +60,16 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
     return filtered;
   },
 
+  describe(
+    state: TitleState,
+    docUrl: AutomergeUrl
+  ): Record<string, unknown> | undefined {
+    if (!state) return undefined;
+    const entry = state.find((e) => e.url === docUrl);
+    if (entry) return { title: entry.title };
+    return undefined;
+  },
+
   async search(
     query: ParsedQuery,
     state: TitleState

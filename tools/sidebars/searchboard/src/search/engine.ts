@@ -188,6 +188,7 @@ export type SearchEngine = {
   destroy(): void;
   isIndexed(folderUrl: AutomergeUrl): boolean;
   folderIndexStatus(folderUrl: AutomergeUrl): FolderIndexStatus | undefined;
+  describe(docUrl: AutomergeUrl): Record<string, unknown>;
   versionWarning: string | null;
 };
 
@@ -714,18 +715,20 @@ export function createSearchEngine(): SearchEngine {
       );
 
       let allowedDocs: Set<AutomergeUrl> | null = null;
-      if (query.filters["type"]) {
-        const dtIndexer = indexers.find((ix) => ix.id === "datatype");
-        if (dtIndexer) {
-          try {
-            const dtResults = await dtIndexer.impl.search(
-              query,
-              dtIndexer.state
-            );
-            allowedDocs = new Set(dtResults.map((r) => r.docUrl));
-          } catch (e) {
-            warn("Datatype filter search failed", e);
+      for (const ix of indexers) {
+        if (!ix.impl.filter) continue;
+        try {
+          const filtered = ix.impl.filter(query, ix.state);
+          if (filtered === null) continue;
+          if (allowedDocs === null) {
+            allowedDocs = new Set(filtered);
+          } else {
+            for (const url of allowedDocs) {
+              if (!filtered.has(url)) allowedDocs.delete(url);
+            }
           }
+        } catch (e) {
+          warn(`Indexer ${ix.id} filter failed`, e);
         }
       }
 
@@ -1135,6 +1138,16 @@ export function createSearchEngine(): SearchEngine {
             ? "stale"
             : "normal",
       };
+    },
+
+    describe(docUrl: AutomergeUrl): Record<string, unknown> {
+      const result: Record<string, unknown> = {};
+      for (const ix of indexers) {
+        if (!ix.impl.describe) continue;
+        const info = ix.impl.describe(ix.state, docUrl);
+        if (info) Object.assign(result, info);
+      }
+      return result;
     },
 
     stats(): EngineStats {

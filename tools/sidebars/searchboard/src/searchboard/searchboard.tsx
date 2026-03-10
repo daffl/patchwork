@@ -28,7 +28,6 @@ import {
   type SearchEngine,
   type EngineStats,
   type InitProgress,
-  type FolderIndexStatus,
 } from "../search/engine.ts";
 import { parseQuery } from "../search/query-parser.ts";
 import type { SearchResult } from "../search/types.ts";
@@ -178,25 +177,6 @@ export function Searchboard(
     }
     const toggles = root.querySelectorAll(".sidebar-toggle");
     (toggles[0] as HTMLElement)?.click();
-  }
-
-  // look up doc info from folder tree for search results
-  function findDocLink(
-    url: AutomergeUrl
-  ): { name: string; type: string } | undefined {
-    const f = folder();
-    if (!f?.docs) return undefined;
-
-    function searchInDocs(
-      docs: { name: string; type: string; url: AutomergeUrl }[]
-    ): { name: string; type: string } | undefined {
-      for (const link of docs) {
-        if (link.url === url) return { name: link.name, type: link.type };
-      }
-      return undefined;
-    }
-
-    return searchInDocs(f.docs);
   }
 
   return (
@@ -412,33 +392,36 @@ export function Searchboard(
           </div>
           <For each={searchResults()}>
             {(result) => {
-              const info = () => findDocLink(result.docUrl);
+              const described = () => engine?.describe(result.docUrl) ?? {};
+              const title = () => (described().title as string) || result.docUrl.slice(0, 16) + "...";
+              const type = () => described().type as string | undefined;
+              const snippets = () => result.matches.filter((m) => m.field !== "type" && m.snippet).slice(0, 2);
               return (
                 <div
                   class="searchboard__result-item"
                   onClick={() =>
-                    open({ url: result.docUrl, type: info()?.type })
+                    open({ url: result.docUrl, type: type() })
                   }
                 >
                   <div class="searchboard__result-name">
-                    {info()?.name || result.docUrl.slice(0, 16) + "..."}
+                    {title()}
                   </div>
                   <div class="searchboard__result-meta">
-                    <Show when={info()?.type}>
+                    <Show when={type()}>
                       <span class="searchboard__result-type">
-                        {info()?.type}
+                        {type()}
                       </span>
                     </Show>
                     <span class="searchboard__result-score">
                       {result.score.toFixed(2)}
                     </span>
                   </div>
-                  <Show when={result.matches.length > 0}>
+                  <Show when={snippets().length > 0}>
                     <div class="searchboard__result-matches">
-                      <For each={result.matches.slice(0, 2)}>
+                      <For each={snippets()}>
                         {(match) => (
                           <span class="searchboard__result-match">
-                            {match.snippet || match.field}
+                            {match.snippet}
                           </span>
                         )}
                       </For>

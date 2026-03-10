@@ -976,8 +976,9 @@
 }
 
 .searchboard__result-score {
-  font-size: 0.7rem;
-  color: var(--placeholder-line);
+  font-size: 0.65rem;
+  color: color-mix(in oklab, var(--placeholder-line), transparent 50%);
+  margin-left: auto;
 }
 
 .searchboard__result-matches {
