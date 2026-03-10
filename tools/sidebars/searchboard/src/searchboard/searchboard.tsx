@@ -250,7 +250,7 @@ export function Searchboard(
             >
               <Show when={isIndexing()} fallback="Reindex All">
                 Reindexing {indexingProgress()!.current}/
-                {indexingProgress()!.total}\u2026
+                {indexingProgress()!.total}…
               </Show>
             </button>
             <Show when={debugStats()?.malformedFolders}>
@@ -292,7 +292,7 @@ export function Searchboard(
             placeholder={
               initProgress()
                 ? initProgress()!.phase === "folders"
-                  ? "Loading folders\u2026"
+                  ? "Loading folders…"
                   : `Loading indexes ${initProgress()!.loaded}/${initProgress()!.total}`
                 : 'Search (type:markdown, "exact")'
             }

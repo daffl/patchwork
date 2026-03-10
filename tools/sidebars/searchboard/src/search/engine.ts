@@ -139,12 +139,35 @@ type FolderInfo = {
   missingEngineVersion: boolean;
 };
 
+export type IndexDocStats = {
+  folderUrl: AutomergeUrl;
+  docsIndexed: number;
+  headsTracked: number;
+  savedBytes: number;
+  numOps: number;
+  numChanges: number;
+};
+
+export type IndexerStats = {
+  id: string;
+  version: number;
+  docsIndexed: number;
+  totalHeadsTracked: number;
+  indexDocCount: number;
+  totalSavedBytes: number;
+  totalOps: number;
+  totalChanges: number;
+  perFolder: IndexDocStats[];
+};
+
 export type EngineStats = {
   folders: number;
   indexedFolders: number;
+  unindexedFolders: number;
   malformedFolders: number;
   indexers: number;
   trackedDocs: number;
+  perIndexer: IndexerStats[];
 };
 
 export type InitProgress = {
@@ -222,10 +245,10 @@ export function createSearchEngine(): SearchEngine {
   function applyHeadsUpdate(
     mutableHeads: any,
     docUrl: AutomergeUrl,
-    doc: Automerge.Doc<unknown>
+    heads: string[]
   ): void {
     const newCurrent: Record<string, true> = {};
-    for (const h of Automerge.getHeads(doc)) newCurrent[h] = true;
+    for (const h of heads) newCurrent[h] = true;
 
     const existing = mutableHeads[docUrl] as HeadsEntry | undefined;
     const newPast: Record<string, true> = {};
@@ -243,12 +266,12 @@ export function createSearchEngine(): SearchEngine {
   function recordSeenHeads(
     mutableHeads: any,
     docUrl: AutomergeUrl,
-    doc: Automerge.Doc<unknown>
+    heads: string[]
   ): void {
     const entry = mutableHeads[docUrl];
     if (!entry) return;
     if (!entry.past) entry.past = {};
-    for (const h of Automerge.getHeads(doc)) entry.past[h] = true;
+    for (const h of heads) entry.past[h] = true;
   }
 
   // ── State management ──
@@ -267,6 +290,142 @@ export function createSearchEngine(): SearchEngine {
   function rebuildAllStates(): void {
     for (const indexer of indexers)
       indexer.state = indexer.impl.build(collectDataSections(indexer.id));
+  }
+
+  function gatherIndexerStats(): IndexerStats[] {
+    return indexers.map((ix) => {
+      let docsIndexed = 0;
+      let totalHeadsTracked = 0;
+      let indexDocCount = 0;
+      let totalSavedBytes = 0;
+      let totalOps = 0;
+      let totalChanges = 0;
+      const perFolder: IndexDocStats[] = [];
+
+      for (const folder of folders.values()) {
+        const handle = folder.indexHandles.get(ix.id);
+        if (!handle) continue;
+        const doc = handle.doc();
+        if (!doc) continue;
+
+        indexDocCount++;
+        const dataKeys = doc.data ? Object.keys(doc.data).length : 0;
+        const headsKeys = doc.heads ? Object.keys(doc.heads).length : 0;
+        docsIndexed += dataKeys;
+        totalHeadsTracked += headsKeys;
+
+        let savedBytes = 0;
+        let numOps = 0;
+        let numChanges = 0;
+        try {
+          const amDoc = doc as Automerge.Doc<unknown>;
+          savedBytes = Automerge.save(amDoc).byteLength;
+          totalSavedBytes += savedBytes;
+          const s = (Automerge as any).stats(amDoc);
+          if (s) {
+            numOps = s.numOps ?? 0;
+            numChanges = s.numChanges ?? 0;
+            totalOps += numOps;
+            totalChanges += numChanges;
+          }
+        } catch {
+          // doc might be in a bad state
+        }
+
+        perFolder.push({
+          folderUrl: folder.url,
+          docsIndexed: dataKeys,
+          headsTracked: headsKeys,
+          savedBytes,
+          numOps,
+          numChanges,
+        });
+      }
+
+      return {
+        id: ix.id,
+        version: ix.impl.version,
+        docsIndexed,
+        totalHeadsTracked,
+        indexDocCount,
+        totalSavedBytes,
+        totalOps,
+        totalChanges,
+        perFolder,
+      };
+    });
+  }
+
+  function fmtBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes}B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  }
+
+  function fmtNum(n: number): string {
+    if (n < 1000) return String(n);
+    if (n < 1_000_000) return `${(n / 1000).toFixed(1)}k`;
+    return `${(n / 1_000_000).toFixed(1)}M`;
+  }
+
+  function logIndexSummary(label: string): void {
+    const allStats = gatherIndexerStats();
+    const totalBytes = allStats.reduce((s, ix) => s + ix.totalSavedBytes, 0);
+    const totalOps = allStats.reduce((s, ix) => s + ix.totalOps, 0);
+    const totalChanges = allStats.reduce((s, ix) => s + ix.totalChanges, 0);
+
+    log(
+      `${label} index summary: ${fmtBytes(totalBytes)} saved, ${fmtNum(totalOps)} ops, ${fmtNum(totalChanges)} changes across ${allStats.length} indexers`
+    );
+
+    const summaryTable = allStats.map((s) => ({
+      indexer: `${s.id} v${s.version}`,
+      docs: s.docsIndexed,
+      heads: s.totalHeadsTracked,
+      indexDocs: s.indexDocCount,
+      saved: fmtBytes(s.totalSavedBytes),
+      ops: fmtNum(s.totalOps),
+      changes: fmtNum(s.totalChanges),
+    }));
+    console.table(summaryTable);
+
+    const TOP_N = 5;
+    const allFolderRows = allStats.flatMap((s) =>
+      s.perFolder.map((f) => ({ indexer: s.id, ...f }))
+    );
+
+    const bySize = [...allFolderRows]
+      .sort((a, b) => b.savedBytes - a.savedBytes)
+      .slice(0, TOP_N);
+    const byOps = [...allFolderRows]
+      .sort((a, b) => b.numOps - a.numOps)
+      .slice(0, TOP_N);
+
+    log(`Top ${TOP_N} index docs by size:`);
+    console.table(
+      bySize.map((f) => ({
+        indexer: f.indexer,
+        folder: f.folderUrl,
+        docs: f.docsIndexed,
+        heads: f.headsTracked,
+        saved: fmtBytes(f.savedBytes),
+        ops: fmtNum(f.numOps),
+        changes: f.numChanges,
+      }))
+    );
+
+    log(`Top ${TOP_N} index docs by ops:`);
+    console.table(
+      byOps.map((f) => ({
+        indexer: f.indexer,
+        folder: f.folderUrl,
+        docs: f.docsIndexed,
+        heads: f.headsTracked,
+        saved: fmtBytes(f.savedBytes),
+        ops: fmtNum(f.numOps),
+        changes: f.numChanges,
+      }))
+    );
   }
 
   let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
@@ -680,17 +839,15 @@ export function createSearchEngine(): SearchEngine {
         const indexedCount = Array.from(folders.values()).filter(
           (f) => f.indexed
         ).length;
-        const breakdown = Object.entries(timings)
-          .map(([k, v]) => `${k}=${fmt(v)}`)
-          .join(" ");
         const lt = longTasks.stats();
         log(
-          `Init completed in ${fmt(elapsed)} — ${folders.size} folders (${indexedCount} indexed), ${indexers.length} indexers, ${reverseLookup.size} docs`
+          `\n══ Init Complete ══\n` +
+            `  ${fmt(elapsed)} elapsed, repo=${workerRepo ? "worker" : "main-thread"}\n` +
+            `  ${folders.size} folders (${indexedCount} indexed), ${indexers.length} indexers, ${reverseLookup.size} docs\n` +
+            `  timings: plugins=${fmt(timings.plugins)} worker=${fmt(timings.workerRepo)} folders=${fmt(timings.walkFolders)} indexes=${fmt(timings.loadIndexDocs)} rebuild=${fmt(timings.rebuildStates)}\n` +
+            `  main-thread blocking: ${fmt(lt.blocked)} across ${lt.count} long tasks`
         );
-        log(`  init timings: ${breakdown}`);
-        log(
-          `  main-thread blocking: ${fmt(lt.blocked)} across ${lt.count} long tasks (repo=${workerRepo ? "worker" : "main-thread"})`
-        );
+        logIndexSummary("Init");
       } catch (e) {
         warn("Init failed", e);
       } finally {
@@ -841,95 +998,102 @@ export function createSearchEngine(): SearchEngine {
 
           ensureIndexHandles(folderInfo);
 
-          const BATCH_SIZE = 8;
-          for (let i = 0; i < links.length; i += BATCH_SIZE) {
-            const batch = links.slice(i, i + BATCH_SIZE);
+          for (const link of links) {
+            if (destroyed) break;
 
+            const docT0 = performance.now();
+
+            let docHandle: DocHandle<unknown> | null = null;
             t = performance.now();
-            const resolved = await Promise.all(
-              batch.map(async (link) => {
-                try {
-                  const handle = await withTimeout(
-                    readRepo.find(link.url),
-                    DOC_LOAD_TIMEOUT_MS,
-                    link.name
-                  );
-                  return { link, handle };
-                } catch (e) {
-                  warn(`Failed to load doc ${link.name} (${link.url})`, e);
-                  return { link, handle: null as DocHandle<unknown> | null };
-                }
-              })
-            );
+            try {
+              docHandle = await withTimeout(
+                repo.find(link.url),
+                DOC_LOAD_TIMEOUT_MS,
+                link.name
+              );
+            } catch (e) {
+              warn(`Failed to load doc ${link.name} (${link.url})`, e);
+            }
             timings.loadDocs += performance.now() - t;
 
-            for (const { link, handle: docHandle } of resolved) {
-              if (!docHandle) {
+            if (!docHandle) {
+              failedDocs++;
+              current++;
+              options?.onProgress?.(current, total);
+              await yieldToMain();
+              continue;
+            }
+
+            const fi = folderInfo!;
+
+            try {
+              const rawDoc = docHandle.doc() as Automerge.Doc<unknown>;
+              if (!rawDoc) {
                 failedDocs++;
                 current++;
                 options?.onProgress?.(current, total);
+                await yieldToMain();
                 continue;
               }
 
-              const fi = folderInfo!;
-              const rawDoc = docHandle.doc() as Automerge.Doc<unknown>;
+              const docHeads = Automerge.getHeads(rawDoc);
 
-              await Promise.all(
-                indexers.map(async (indexer) => {
-                  const indexHandle = fi.indexHandles.get(indexer.id)!;
-                  const indexDoc = indexHandle.doc();
-                  const headsEntry = (indexDoc?.heads as any)?.[link.url] as
-                    | HeadsEntry
-                    | undefined;
+              for (const indexer of indexers) {
+                const indexHandle = fi.indexHandles.get(indexer.id)!;
+                const indexDoc = indexHandle.doc();
+                const headsEntry = (indexDoc?.heads as any)?.[link.url] as
+                  | HeadsEntry
+                  | undefined;
 
-                  if (!shouldProceedWithIndexing(rawDoc, headsEntry)) {
-                    skippedDocs++;
-                    if (
-                      headsEntry &&
-                      !Automerge.getHeads(rawDoc).every(
-                        (h) => headsEntry.past[h]
-                      )
-                    ) {
-                      t = performance.now();
-                      indexHandle.change((d: any) => {
-                        if (!d.heads) d.heads = {};
-                        recordSeenHeads(d.heads, link.url, rawDoc);
-                      });
-                      const wt = performance.now() - t;
-                      timings.write += wt;
-                      perIndexer[indexer.id].write += wt;
-                    }
-                    return;
-                  }
-
-                  try {
-                    t = performance.now();
-                    const data = await indexer.impl.index(rawDoc, link);
-                    const it = performance.now() - t;
-                    timings.index += it;
-                    perIndexer[indexer.id].index += it;
-                    perIndexer[indexer.id].docs++;
-
-                    t = performance.now();
+                if (!shouldProceedWithIndexing(rawDoc, headsEntry)) {
+                  skippedDocs++;
+                  if (
+                    headsEntry &&
+                    !docHeads.every((h) => headsEntry.past[h])
+                  ) {
                     indexHandle.change((d: any) => {
                       if (!d.heads) d.heads = {};
-                      if (!d.data) d.data = {};
-                      indexer.impl.writeData(d.data, link.url, data);
-                      applyHeadsUpdate(d.heads, link.url, rawDoc);
+                      recordSeenHeads(d.heads, link.url, docHeads);
                     });
-                    const wt = performance.now() - t;
-                    timings.write += wt;
-                    perIndexer[indexer.id].write += wt;
-                  } catch (e) {
-                    warn(`Indexer ${indexer.id} failed on ${link.name}`, e);
                   }
-                })
-              );
+                  continue;
+                }
 
-              current++;
-              options?.onProgress?.(current, total);
+                try {
+                  t = performance.now();
+                  const data = await indexer.impl.index(rawDoc, link);
+                  const it = performance.now() - t;
+                  timings.index += it;
+                  perIndexer[indexer.id].index += it;
+                  perIndexer[indexer.id].docs++;
+
+                  t = performance.now();
+                  indexHandle.change((d: any) => {
+                    if (!d.heads) d.heads = {};
+                    if (!d.data) d.data = {};
+                    indexer.impl.writeData(d.data, link.url, data);
+                    applyHeadsUpdate(d.heads, link.url, docHeads);
+                  });
+                  const wt = performance.now() - t;
+                  timings.write += wt;
+                  perIndexer[indexer.id].write += wt;
+                } catch (e) {
+                  warn(`Indexer ${indexer.id} failed on ${link.name}`, e);
+                }
+              }
+            } catch (e) {
+              warn(`Doc processing failed: ${link.name} (${link.url})`, e);
+              failedDocs++;
             }
 
+            const docElapsed = performance.now() - docT0;
+            if (docElapsed > 2000)
+              warn(
+                `  slow doc: ${link.name} (${link.type}) url=${link.url} took ${fmt(docElapsed)}`
+              );
+
+            current++;
+            options?.onProgress?.(current, total);
             await yieldToMain();
           }
 
@@ -944,22 +1108,21 @@ export function createSearchEngine(): SearchEngine {
 
         const elapsed = performance.now() - t0;
         const lt = longTasks.stats();
-        log(
-          `indexFolder completed in ${fmt(elapsed)} — ${total} docs across ${folderGroups.size} folders (${skippedDocs} skipped, ${failedDocs} failed)`
-        );
-        log(
-          `  timings: collect=${fmt(timings.collect)} load=${fmt(timings.loadDocs)} index=${fmt(timings.index)} write=${fmt(timings.write)} sweep=${fmt(timings.sweep)} rebuild=${fmt(timings.rebuild)}`
-        );
-        const ixBreakdown = Object.entries(perIndexer)
+        const ixLines = Object.entries(perIndexer)
           .map(
             ([id, s]) =>
-              `${id}: index=${fmt(s.index)} write=${fmt(s.write)} (${s.docs} docs)`
+              `    ${id}: index=${fmt(s.index)} write=${fmt(s.write)} (${s.docs} docs)`
           )
-          .join(", ");
-        log(`  per-indexer: ${ixBreakdown}`);
+          .join("\n");
         log(
-          `  main-thread blocking: ${fmt(lt.blocked)} across ${lt.count} long tasks`
+          `\n══ Reindex Complete ══\n` +
+            `  ${fmt(elapsed)} elapsed, ${total} docs across ${folderGroups.size} folders\n` +
+            `  ${skippedDocs} skipped, ${failedDocs} failed\n` +
+            `  timings: collect=${fmt(timings.collect)} load=${fmt(timings.loadDocs)} index=${fmt(timings.index)} write=${fmt(timings.write)} sweep=${fmt(timings.sweep)} rebuild=${fmt(timings.rebuild)}\n` +
+            `  per-indexer:\n${ixLines}\n` +
+            `  main-thread blocking: ${fmt(lt.blocked)} across ${lt.count} long tasks`
         );
+        logIndexSummary("Reindex");
       } finally {
         longTasks.stop();
       }
@@ -981,11 +1144,14 @@ export function createSearchEngine(): SearchEngine {
 
         try {
           const docHandle = await withTimeout(
-            readRepo.find(link.url),
+            repo.find(link.url),
             DOC_LOAD_TIMEOUT_MS,
             link.name
           );
           const rawDoc = docHandle.doc() as Automerge.Doc<unknown>;
+          if (!rawDoc) continue;
+
+          const docHeads = Automerge.getHeads(rawDoc);
 
           for (const indexer of indexers) {
             const indexHandle = folderInfo.indexHandles.get(indexer.id);
@@ -999,11 +1165,11 @@ export function createSearchEngine(): SearchEngine {
             if (!shouldProceedWithIndexing(rawDoc, headsEntry)) {
               if (
                 headsEntry &&
-                !Automerge.getHeads(rawDoc).every((h) => headsEntry.past[h])
+                !docHeads.every((h) => headsEntry.past[h])
               ) {
                 indexHandle.change((d: any) => {
                   if (!d.heads) d.heads = {};
-                  recordSeenHeads(d.heads, docUrl, rawDoc);
+                  recordSeenHeads(d.heads, docUrl, docHeads);
                 });
               }
               continue;
@@ -1015,7 +1181,7 @@ export function createSearchEngine(): SearchEngine {
                 if (!d.heads) d.heads = {};
                 if (!d.data) d.data = {};
                 indexer.impl.writeData(d.data, docUrl, data);
-                applyHeadsUpdate(d.heads, docUrl, rawDoc);
+                applyHeadsUpdate(d.heads, docUrl, docHeads);
               });
               indexer.state = indexer.impl.update(indexer.state, docUrl, data);
             } catch (e) {
@@ -1155,11 +1321,13 @@ export function createSearchEngine(): SearchEngine {
       return {
         folders: folders.size,
         indexedFolders: all.filter((f) => f.indexed).length,
+        unindexedFolders: all.filter((f) => !f.indexed).length,
         malformedFolders: all.filter(
           (f) => f.hasLegacyFormat || f.missingEngineVersion
         ).length,
         indexers: indexers.length,
         trackedDocs: reverseLookup.size,
+        perIndexer: gatherIndexerStats(),
       };
     },
 
