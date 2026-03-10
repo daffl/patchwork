@@ -326,6 +326,10 @@ export default function Item(props: {
           if (event.ctrlKey || event.metaKey) {
             return;
           }
+          const target = event.target as HTMLElement;
+          if (target.closest("button:not(.popmenu__trigger)")) {
+            return;
+          }
           dragstack.clear();
           props.openWith();
         }}

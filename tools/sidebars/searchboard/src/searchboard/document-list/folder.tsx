@@ -12,13 +12,14 @@ import type {
 } from "@inkandswitch/patchwork-elements";
 import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 import { handleFilesDrop } from "./file-drop.ts";
-import { createEffect, createSignal, onMount, Show } from "solid-js";
+import { createEffect, createSignal, onMount, Show, For } from "solid-js";
 import CreateNew from "../create-new.tsx";
 import { filter, filterMatches, setRenaming } from "../state.ts";
 import { DocumentList } from "./document-list.tsx";
 import Item from "./item.tsx";
 import { ItemName } from "./name.tsx";
-import { Chevron } from "../icons.tsx";
+import { Chevron, BookIcon } from "../icons.tsx";
+import type { FolderIndexStatus } from "../../search/engine.ts";
 import {
   dropTarget,
   throttledSetDropTarget,
@@ -40,9 +41,14 @@ export default function Folder(props: {
   visitedFolders?: Set<AutomergeUrl>;
   element: PatchworkViewElement;
   rootFolderHandle: DocHandle<FolderDoc>;
+  engineReady?: boolean;
+  getFolderIndexStatus?: (url: AutomergeUrl) => FolderIndexStatus | undefined;
+  onIndexFolder?: (url: AutomergeUrl) => void;
+  onClearFolderIndexes?: (url: AutomergeUrl) => void;
 }) {
   const [ref, setRef] = createSignal<HTMLElement>();
   const [expanded, setExpanded] = createSignal(false);
+  const [showIndexDetail, setShowIndexDetail] = createSignal(false);
 
   const [folder, handle] = useDocument<FolderDoc>(() => props.url, props);
 
@@ -217,6 +223,45 @@ export default function Folder(props: {
           id={props.url}
           rename={rename}
         />
+        <Show when={props.getFolderIndexStatus}>
+          {(() => {
+            const status = () => {
+              void props.engineReady;
+              return props.getFolderIndexStatus!(props.url);
+            };
+            const hasIndex = () => {
+              const s = status();
+              return s && (s.indexed || s.hasLegacyFormat);
+            };
+            const iconClass = () => {
+              const s = status();
+              if (!s) return "folder-index-icon";
+              if (s.hasLegacyFormat || s.missingEngineVersion)
+                return "folder-index-icon folder-index-icon--stale";
+              return "folder-index-icon";
+            };
+            return (
+              <Show when={hasIndex()}>
+                <button
+                  class={iconClass()}
+                  title="Index status"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    setShowIndexDetail((v) => !v);
+                  }}
+                  onMouseDown={(e: MouseEvent) => {
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                  }}
+                >
+                  <BookIcon />
+                </button>
+              </Show>
+            );
+          })()}
+        </Show>
         <CreateNew
           context={folder()?.title ?? props.name ?? ""}
           repo={props.repo}
@@ -225,6 +270,57 @@ export default function Folder(props: {
           open={props.open}
         />
       </Item>
+
+      <Show when={showIndexDetail() && props.getFolderIndexStatus}>
+        {(() => {
+          const status = () => props.getFolderIndexStatus!(props.url);
+          return (
+            <div class="folder-index-detail" style={depthStyle()}>
+              <Show when={status()}>
+                {(s) => (
+                  <>
+                    <Show when={s().hasLegacyFormat}>
+                      <div class="folder-index-detail__warning">
+                        Legacy index format (missing @patchwork wrapper)
+                      </div>
+                    </Show>
+                    <Show when={s().missingEngineVersion}>
+                      <div class="folder-index-detail__warning">
+                        Missing engine version
+                      </div>
+                    </Show>
+                    <Show when={s().indexerIds.length > 0}>
+                      <div class="folder-index-detail__indexers">
+                        <For each={s().indexerIds}>
+                          {(id) => <span class="folder-index-detail__tag">{id}</span>}
+                        </For>
+                      </div>
+                    </Show>
+                    <div class="folder-index-detail__actions">
+                      <Show when={props.onIndexFolder}>
+                        <button
+                          class="folder-index-detail__button"
+                          onClick={() => props.onIndexFolder!(props.url)}
+                        >
+                          Rebuild
+                        </button>
+                      </Show>
+                      <Show when={props.onClearFolderIndexes}>
+                        <button
+                          class="folder-index-detail__button folder-index-detail__button--danger"
+                          onClick={() => props.onClearFolderIndexes!(props.url)}
+                        >
+                          Remove
+                        </button>
+                      </Show>
+                    </div>
+                  </>
+                )}
+              </Show>
+            </div>
+          );
+        })()}
+      </Show>
 
       <div
         ref={(el) => setRef(el)}
@@ -244,6 +340,10 @@ export default function Folder(props: {
           visitedFolders={nextVisitedFolders}
           element={props.element}
           rootFolderHandle={props.rootFolderHandle}
+          engineReady={props.engineReady}
+          getFolderIndexStatus={props.getFolderIndexStatus}
+          onIndexFolder={props.onIndexFolder}
+          onClearFolderIndexes={props.onClearFolderIndexes}
         />
       </div>
     </div>

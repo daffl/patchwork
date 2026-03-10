@@ -37,6 +37,8 @@ type FolderInfo = {
   indexHandles: Map<string, DocHandle<IndexDoc>>;
   pendingIndexes: PendingIndex[];
   indexed: boolean;
+  hasLegacyFormat: boolean;
+  missingEngineVersion: boolean;
 };
 
 export type EngineStats = {
@@ -50,6 +52,14 @@ export type InitProgress = {
   phase: "folders" | "indexes";
   loaded: number;
   total: number;
+};
+
+export type FolderIndexStatus = {
+  indexed: boolean;
+  hasLegacyFormat: boolean;
+  missingEngineVersion: boolean;
+  indexerIds: string[];
+  state: "normal" | "stale";
 };
 
 export type SearchEngine = {
@@ -68,9 +78,11 @@ export type SearchEngine = {
   ): Promise<void>;
   indexDoc(docUrl: AutomergeUrl): Promise<void>;
   clearIndexes(): void;
+  clearFolderIndexes(folderUrl: AutomergeUrl): void;
   stats(): EngineStats;
   destroy(): void;
   isIndexed(folderUrl: AutomergeUrl): boolean;
+  folderIndexStatus(folderUrl: AutomergeUrl): FolderIndexStatus | undefined;
   versionWarning: string | null;
 };
 
@@ -298,12 +310,26 @@ export function createSearchEngine(): SearchEngine {
 
     log(`Folder ${rootUrl}: ${doc.docs.length} links`);
 
+    const rawDoc = doc as any;
+    const hasLegacyFormat = !!(
+      rawDoc.indexes &&
+      typeof rawDoc.indexes === "object" &&
+      !doc["@patchwork"]?.indexes
+    );
+    if (hasLegacyFormat) {
+      warn(
+        `Folder ${rootUrl}: legacy index format detected (top-level "indexes" without @patchwork wrapper)`
+      );
+    }
+
     const folderInfo: FolderInfo = {
       url: rootUrl,
       handle,
       indexHandles: new Map(),
       pendingIndexes: [],
       indexed: false,
+      hasLegacyFormat,
+      missingEngineVersion: false,
     };
     folders.set(rootUrl, folderInfo);
 
@@ -312,6 +338,11 @@ export function createSearchEngine(): SearchEngine {
     const indexes = doc["@patchwork"]?.indexes;
     if (indexes && Object.keys(indexes).some((k) => k !== "@engine-version")) {
       const storedVersion = getEngineVersion(doc);
+
+      if (storedVersion === undefined) {
+        folderInfo.missingEngineVersion = true;
+        warn(`Folder ${rootUrl}: indexes exist but @engine-version is missing`);
+      }
 
       if (storedVersion !== undefined && storedVersion > ENGINE_VERSION) {
         _versionWarning = `Indexes created by newer engine (v${storedVersion} > v${ENGINE_VERSION})`;
@@ -608,6 +639,8 @@ export function createSearchEngine(): SearchEngine {
               indexHandles: new Map(),
               pendingIndexes: [],
               indexed: false,
+              hasLegacyFormat: false,
+              missingEngineVersion: false,
             };
             folders.set(fUrl, folderInfo);
             const doc = handle.doc();
@@ -846,6 +879,36 @@ export function createSearchEngine(): SearchEngine {
         indexer.state = null;
       }
       log("Cleared all indexes");
+    },
+
+    clearFolderIndexes(folderUrl: AutomergeUrl): void {
+      const folder = folders.get(folderUrl);
+      if (!folder || !folder.indexed) return;
+      folder.handle.change((f: any) => {
+        if (f["@patchwork"]?.indexes) {
+          f["@patchwork"].indexes = {};
+        }
+      });
+      folder.indexHandles.clear();
+      folder.indexed = false;
+      rebuildAllStates();
+      log(`Cleared indexes for folder ${folderUrl}`);
+    },
+
+    folderIndexStatus(folderUrl: AutomergeUrl): FolderIndexStatus | undefined {
+      const info = folders.get(folderUrl);
+      if (!info) return undefined;
+
+      const indexerIds = Array.from(info.indexHandles.keys());
+      const isStale = info.hasLegacyFormat || info.missingEngineVersion;
+
+      return {
+        indexed: info.indexed,
+        hasLegacyFormat: info.hasLegacyFormat,
+        missingEngineVersion: info.missingEngineVersion,
+        indexerIds,
+        state: isStale ? "stale" : "normal",
+      };
     },
 
     stats(): EngineStats {

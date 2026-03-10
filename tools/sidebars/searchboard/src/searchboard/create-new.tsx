@@ -148,8 +148,13 @@ export default function CreateNew(props: CreateNewProps) {
         class="create-new-button"
         aria-label="create new"
         onClick={(event) => {
+          event.preventDefault();
           event.stopImmediatePropagation();
           event.stopPropagation();
+        }}
+        onMouseDown={(event: MouseEvent) => {
+          event.stopPropagation();
+          event.stopImmediatePropagation();
         }}
       >
         <PlusIcon class="create-new-button__icon" />{" "}

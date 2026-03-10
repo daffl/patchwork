@@ -15,7 +15,7 @@ import { searchQuery, setSearchQuery, setFilter } from "./state.ts";
 import CreateNew from "./create-new.tsx";
 import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 import { createOpenEvent } from "./events.ts";
-import { SearchIcon } from "./icons.tsx";
+import { SearchIcon, SquareLibraryIcon, PackageIcon, SettingsIcon } from "./icons.tsx";
 import { DocumentList } from "./document-list/document-list.tsx";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 import type { OpenDocumentEventDetail } from "@inkandswitch/patchwork-elements";
@@ -28,6 +28,7 @@ import {
   type SearchEngine,
   type EngineStats,
   type InitProgress,
+  type FolderIndexStatus,
 } from "../search/engine.ts";
 import { parseQuery } from "../search/query-parser.ts";
 import type { SearchResult } from "../search/types.ts";
@@ -52,6 +53,7 @@ export function Searchboard(
   }
 
   const [isDraggingFile, setIsDraggingFile] = createSignal(false);
+  const [listScrolled, setListScrolled] = createSignal(false);
   const [searchResults, setSearchResults] = createSignal<SearchResult[]>([]);
   const [indexingProgress, setIndexingProgress] = createSignal<{
     current: number;
@@ -63,7 +65,7 @@ export function Searchboard(
   const [initProgress, setInitProgress] = createSignal<InitProgress | null>(
     null
   );
-  const [showDebug, setShowDebug] = createSignal(false);
+  const [showIndexPanel, setShowIndexPanel] = createSignal(false);
   const [debugStats, setDebugStats] = createSignal<EngineStats | null>(null);
 
   const isAccount = () => "rootFolderUrl" in doc;
@@ -228,75 +230,47 @@ export function Searchboard(
           open={open}
         />
       </header>
-      <div class="sideboard__filter-container sideboard-widget">
-        <SearchIcon />
-        <input
-          name="search"
-          class="sideboard__filter"
-          placeholder='Search (type:markdown, "exact")'
-          value={searchQuery()}
-          onInput={(event) => {
-            setSearchQuery(event.target.value);
-            setFilter(event.target.value.toLowerCase());
-          }}
-        />
-      </div>
 
-      <Show when={initProgress()}>
-        {(progress) => (
-          <div class="searchboard__init-progress">
-            {progress().phase === "folders"
-              ? "Loading folders..."
-              : `Loading indexes ${progress().loaded}/${progress().total}`}
-          </div>
-        )}
+      <Show when={versionWarning()}>
+        <div class="searchboard__version-warning">
+          {versionWarning()}
+        </div>
       </Show>
 
-      <Show when={isAccount()}>
-        <Show when={versionWarning()}>
-          <div class="searchboard__version-warning">
-            {versionWarning()}
-          </div>
-        </Show>
-        <div class="searchboard__controls">
-          <button
-            class="searchboard__index-button"
-            onClick={() => handleIndexFolder()}
-            disabled={isIndexing() || !!versionWarning()}
-          >
-            <Show when={isIndexing()} fallback={indexingStatus() || "Reindex"}>
-              Reindexing {indexingProgress()!.current}/
-              {indexingProgress()!.total}...
+      <Show when={showIndexPanel() && isAccount()}>
+        <div class="searchboard__panel">
+          <div class="searchboard__panel-stats">
+            <Show
+              when={debugStats()}
+              fallback={<span>Engine not ready</span>}
+            >
+              {(stats) => (
+                <span>
+                  {stats().indexedFolders}/{stats().folders} folders &middot;{" "}
+                  {stats().indexers} indexers &middot;{" "}
+                  {stats().trackedDocs} docs
+                </span>
+              )}
             </Show>
-          </button>
-          <button
-            class="searchboard__debug-toggle"
-            onClick={() => setShowDebug(!showDebug())}
-            title="Toggle debug info"
-          >
-            ...
-          </button>
-        </div>
-        <Show when={showDebug()}>
-          <div class="searchboard__debug">
-            <div class="searchboard__debug-stats">
-              <Show
-                when={debugStats()}
-                fallback={<span>Engine not ready</span>}
-              >
-                {(stats) => (
-                  <>
-                    <span>
-                      {stats().indexedFolders}/{stats().folders} folders indexed
-                    </span>
-                    <span>{stats().indexers} indexers</span>
-                    <span>{stats().trackedDocs} docs tracked</span>
-                  </>
-                )}
-              </Show>
+          </div>
+          <Show when={indexingStatus()}>
+            <div class="searchboard__panel-status">
+              {indexingStatus()}
             </div>
+          </Show>
+          <div class="searchboard__panel-actions">
             <button
-              class="searchboard__debug-button searchboard__debug-button--danger"
+              class="searchboard__panel-button"
+              onClick={() => handleIndexFolder()}
+              disabled={isIndexing() || !!versionWarning()}
+            >
+              <Show when={isIndexing()} fallback="Reindex All">
+                Reindexing {indexingProgress()!.current}/
+                {indexingProgress()!.total}\u2026
+              </Show>
+            </button>
+            <button
+              class="searchboard__panel-button searchboard__panel-button--danger"
               onClick={() => {
                 engine?.clearIndexes();
                 setDebugStats(engine?.stats() ?? null);
@@ -306,19 +280,54 @@ export function Searchboard(
               Clear all indexes
             </button>
           </div>
-        </Show>
+        </div>
       </Show>
+
+      <div class="sideboard__search-and-list" classList={{ "sideboard__search-and-list--scrolled": listScrolled() }}>
+        <div class="sideboard__filter-container">
+          <SearchIcon />
+          <input
+            name="search"
+            class="sideboard__filter"
+            placeholder={
+              initProgress()
+                ? initProgress()!.phase === "folders"
+                  ? "Loading folders\u2026"
+                  : `Loading indexes ${initProgress()!.loaded}/${initProgress()!.total}`
+                : 'Search (type:markdown, "exact")'
+            }
+            disabled={!!initProgress()}
+            value={searchQuery()}
+            onInput={(event) => {
+              setSearchQuery(event.target.value);
+              setFilter(event.target.value.toLowerCase());
+            }}
+          />
+          <Show when={isAccount()}>
+            <button
+              class="searchboard__index-toggle"
+              classList={{ "searchboard__index-toggle--active": showIndexPanel() }}
+              onClick={() => setShowIndexPanel(!showIndexPanel())}
+              title="Index management"
+            >
+              <SquareLibraryIcon />
+            </button>
+          </Show>
+        </div>
 
       <Show
         when={isSearchMode() && searchResults().length > 0}
         fallback={
           <nav
-            class="sideboard__doclist sideboard-widget"
+            class="sideboard__doclist"
             classList={{
               "sideboard__doclist--drag-over": isDraggingFile(),
             }}
             role="tree"
             aria-multiselectable="true"
+            onScroll={(event) => {
+              setListScrolled((event.currentTarget as HTMLElement).scrollTop > 0);
+            }}
             onDragOver={(event: DragEvent) => {
               if (event.dataTransfer?.types.includes("Files")) {
                 event.preventDefault();
@@ -362,11 +371,18 @@ export function Searchboard(
               selectedDocUrls={(selectedDocUrls() as AutomergeUrl[]) ?? []}
               element={props.element}
               rootFolderHandle={folderHandle.latest!}
+              engineReady={engineReady()}
+              getFolderIndexStatus={engineReady() ? (url: AutomergeUrl) => engine?.folderIndexStatus(url) : undefined}
+              onIndexFolder={(url: AutomergeUrl) => handleIndexFolder(url)}
+              onClearFolderIndexes={(url: AutomergeUrl) => {
+                engine?.clearFolderIndexes(url);
+                setDebugStats(engine?.stats() ?? null);
+              }}
             />
           </nav>
         }
       >
-        <div class="searchboard__results sideboard-widget">
+        <div class="searchboard__results">
           <div class="searchboard__results-header">
             {searchResults().length} result
             {searchResults().length !== 1 ? "s" : ""}
@@ -417,18 +433,21 @@ export function Searchboard(
           isSearchMode() && searchResults().length === 0 && searchQuery().trim()
         }
       >
-        <div class="searchboard__no-results sideboard-widget">
+        <div class="searchboard__no-results">
           No results found
         </div>
       </Show>
+      </div>
 
       <Show when={moduleSettingsUrl() && contactUrl()}>
         <footer class="sideboard-footer">
           <button
             onClick={() => open({ url: moduleSettingsUrl()! })}
             class="sideboard-footer__button"
+            title="Modules"
           >
-            Modules
+            <PackageIcon />
+            <span>Modules</span>
           </button>
 
           <button
@@ -438,7 +457,7 @@ export function Searchboard(
                 toolId: "account-picker",
               })
             }
-            class="sideboard-footer__button"
+            class="sideboard-footer__button sideboard-footer__avatar"
           >
             <patchwork-view doc-url={contactUrl()!} tool-id="contact-avatar" />
           </button>
@@ -451,8 +470,10 @@ export function Searchboard(
               })
             }
             class="sideboard-footer__button"
+            title="Settings"
           >
-            Settings
+            <SettingsIcon />
+            <span>Settings</span>
           </button>
         </footer>
       </Show>
