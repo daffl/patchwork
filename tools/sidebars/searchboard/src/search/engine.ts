@@ -1,4 +1,5 @@
-import type { AutomergeUrl, DocHandle, Repo } from "@automerge/automerge-repo";
+import { type AutomergeUrl, type DocHandle, Repo } from "@automerge/automerge-repo";
+import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import * as Automerge from "@automerge/automerge";
 import type { DocLink } from "@inkandswitch/patchwork-filesystem";
 import {
@@ -98,6 +99,7 @@ function yieldToMain(): Promise<void> {
 }
 
 const DOC_LOAD_TIMEOUT_MS = 3000;
+const INDEX_DOC_LOAD_TIMEOUT_MS = 10000;
 
 function withTimeout<T>(
   promise: Promise<T>,
@@ -122,8 +124,30 @@ function withTimeout<T>(
   });
 }
 
+function createWorkerRepo(): Repo | null {
+  try {
+    const getRepoChannel = (window as any).getRepoChannel as (() => MessagePort) | undefined;
+    if (!getRepoChannel) {
+      log("getRepoChannel not available, falling back to main-thread repo");
+      return null;
+    }
+    const port = getRepoChannel();
+    const workerRepo = new Repo({
+      network: [new MessageChannelNetworkAdapter(port)],
+      peerId: `searchboard-${Math.random().toString(36).slice(2)}` as any,
+      enableRemoteHeadsGossiping: true,
+    });
+    log("Created storage-less repo connected to shared worker");
+    return workerRepo;
+  } catch (e) {
+    warn("Failed to create worker repo, falling back to main-thread repo", e);
+    return null;
+  }
+}
+
 export function createSearchEngine(): SearchEngine {
   let repo: Repo;
+  let readRepo: Repo;
   let indexers: IndexerEntry[] = [];
   const folders = new Map<AutomergeUrl, FolderInfo>();
   const reverseLookup = new Map<AutomergeUrl, Set<AutomergeUrl>>();
@@ -240,7 +264,7 @@ export function createSearchEngine(): SearchEngine {
     let handle: DocHandle<IndexedFolderDoc>;
     try {
       handle = await withTimeout(
-        repo.find<IndexedFolderDoc>(rootUrl),
+        readRepo.find<IndexedFolderDoc>(rootUrl),
         DOC_LOAD_TIMEOUT_MS,
         `folder ${rootUrl}`
       );
@@ -293,7 +317,7 @@ export function createSearchEngine(): SearchEngine {
     let handle: DocHandle<IndexedFolderDoc>;
     try {
       handle = await withTimeout(
-        repo.find<IndexedFolderDoc>(rootUrl),
+        readRepo.find<IndexedFolderDoc>(rootUrl),
         DOC_LOAD_TIMEOUT_MS,
         `folder ${rootUrl}`
       );
@@ -302,7 +326,6 @@ export function createSearchEngine(): SearchEngine {
       return;
     }
 
-    await yieldToMain();
     if (destroyed) return;
 
     const doc = handle.doc();
@@ -383,6 +406,8 @@ export function createSearchEngine(): SearchEngine {
     }
   }
 
+  const INDEX_LOAD_CONCURRENCY = 8;
+
   async function loadPendingIndexDocs(
     onProgress?: (loaded: number, total: number) => void
   ): Promise<void> {
@@ -401,31 +426,34 @@ export function createSearchEngine(): SearchEngine {
     let slowestLabel = "";
     onProgress?.(loaded, total);
 
-    for (const { folder, pending } of allPending) {
+    async function loadOne(entry: { folder: FolderInfo; pending: PendingIndex }): Promise<void> {
       if (destroyed) return;
+      const { folder, pending } = entry;
 
       const indexer = indexers.find((ix) => ix.id === pending.indexerId);
       if (!indexer) {
         loaded++;
         onProgress?.(loaded, total);
-        continue;
+        return;
       }
 
       const tDoc = performance.now();
       try {
         const indexHandle = await withTimeout(
-          repo.find<IndexDoc>(pending.url),
-          DOC_LOAD_TIMEOUT_MS,
+          readRepo.find<IndexDoc>(pending.url),
+          INDEX_DOC_LOAD_TIMEOUT_MS,
           `index ${pending.indexerId}`
         );
 
-        await yieldToMain();
         if (destroyed) return;
 
         const elapsed = performance.now() - tDoc;
         if (elapsed > slowest) {
           slowest = elapsed;
           slowestLabel = `${pending.indexerId}@${folder.url.slice(-8)}`;
+        }
+        if (elapsed > 500) {
+          warn(`  slow index doc: ${pending.indexerId} url=${pending.url} folder=${folder.url} took ${(elapsed / 1000).toFixed(2)}s`);
         }
 
         const indexDoc = indexHandle.doc();
@@ -440,7 +468,7 @@ export function createSearchEngine(): SearchEngine {
           versionMismatch++;
           loaded++;
           onProgress?.(loaded, total);
-          continue;
+          return;
         }
 
         folder.indexHandles.set(pending.indexerId, indexHandle);
@@ -452,12 +480,23 @@ export function createSearchEngine(): SearchEngine {
         cleanups.push(() => indexHandle.off("change", unsub as any));
       } catch (e) {
         failed++;
-        warn(`  ${pending.indexerId}: failed to load index doc`, e);
+        warn(`  ${pending.indexerId}: failed to load index doc (url=${pending.url}, folder=${folder.url})`, e);
       }
 
       loaded++;
       onProgress?.(loaded, total);
     }
+
+    const inflight = new Set<Promise<void>>();
+    for (const entry of allPending) {
+      if (destroyed) break;
+      const p = loadOne(entry).then(() => { inflight.delete(p); });
+      inflight.add(p);
+      if (inflight.size >= INDEX_LOAD_CONCURRENCY) {
+        await Promise.race(inflight);
+      }
+    }
+    await Promise.all(inflight);
 
     if (total > 0) {
       log(`  loadIndexDocs: ${total} total, ${failed} failed, ${versionMismatch} version-mismatch, slowest=${(slowest / 1000).toFixed(2)}s (${slowestLabel})`);
@@ -523,6 +562,23 @@ export function createSearchEngine(): SearchEngine {
       repo = r;
       const t0 = performance.now();
       const timings: Record<string, number> = {};
+
+      // Measure main-thread blocking with a PerformanceObserver for long tasks
+      let totalBlocked = 0;
+      let longTaskCount = 0;
+      let longTaskObserver: PerformanceObserver | null = null;
+      try {
+        longTaskObserver = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            totalBlocked += entry.duration;
+            longTaskCount++;
+          }
+        });
+        longTaskObserver.observe({ type: "longtask", buffered: false });
+      } catch {
+        // PerformanceObserver for longtask not supported
+      }
+
       try {
         let t = performance.now();
         await loadIndexerPlugins();
@@ -530,6 +586,12 @@ export function createSearchEngine(): SearchEngine {
         log(
           `Loaded ${indexers.length} indexers: ${indexers.map((ix) => ix.id).join(", ")}`
         );
+
+        // Try to create a storage-less repo connected to the shared worker
+        t = performance.now();
+        const workerRepo = createWorkerRepo();
+        readRepo = workerRepo ?? repo;
+        timings.workerRepo = performance.now() - t;
 
         onProgress?.({ phase: "folders", loaded: 0, total: 0 });
         t = performance.now();
@@ -565,8 +627,11 @@ export function createSearchEngine(): SearchEngine {
           `Init completed in ${(elapsed / 1000).toFixed(2)}s — ${folders.size} folders (${indexedCount} indexed), ${indexers.length} indexers, ${reverseLookup.size} docs`
         );
         log(`  init timings: ${breakdown}`);
+        log(`  main-thread blocking: ${(totalBlocked / 1000).toFixed(2)}s across ${longTaskCount} long tasks (repo=${workerRepo ? "worker" : "main-thread"})`);
       } catch (e) {
         warn("Init failed", e);
+      } finally {
+        longTaskObserver?.disconnect();
       }
     },
 
@@ -640,6 +705,27 @@ export function createSearchEngine(): SearchEngine {
     ): Promise<void> {
       const t0 = performance.now();
       const timings = { collect: 0, loadDocs: 0, index: 0, write: 0, sweep: 0, rebuild: 0 };
+      const perIndexer: Record<string, { index: number; write: number; docs: number }> = {};
+      for (const ix of indexers) perIndexer[ix.id] = { index: 0, write: 0, docs: 0 };
+      let skippedDocs = 0;
+      let failedDocs = 0;
+      let slowestDoc = 0;
+      let slowestDocLabel = "";
+
+      let totalBlocked = 0;
+      let longTaskCount = 0;
+      let longTaskObserver: PerformanceObserver | null = null;
+      try {
+        longTaskObserver = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            totalBlocked += entry.duration;
+            longTaskCount++;
+          }
+        });
+        longTaskObserver.observe({ type: "longtask", buffered: false });
+      } catch {}
+
+      try {
 
       const tc0 = performance.now();
       const allLinks = await collectAllDocLinks(
@@ -668,7 +754,7 @@ export function createSearchEngine(): SearchEngine {
         if (!folderInfo) {
           try {
             const handle = await withTimeout(
-              repo.find<IndexedFolderDoc>(fUrl),
+              readRepo.find<IndexedFolderDoc>(fUrl),
               DOC_LOAD_TIMEOUT_MS,
               `folder ${fUrl}`
             );
@@ -731,7 +817,7 @@ export function createSearchEngine(): SearchEngine {
             batch.map(async (link) => {
               try {
                 const handle = await withTimeout(
-                  repo.find(link.url),
+                  readRepo.find(link.url),
                   DOC_LOAD_TIMEOUT_MS,
                   link.name
                 );
@@ -750,6 +836,7 @@ export function createSearchEngine(): SearchEngine {
 
           for (const { link, handle: docHandle } of resolved) {
             if (!docHandle) {
+              failedDocs++;
               current++;
               options?.onProgress?.(current, total);
               continue;
@@ -767,6 +854,7 @@ export function createSearchEngine(): SearchEngine {
                   | undefined;
 
                 if (!shouldProceedWithIndexing(rawDoc, headsEntry)) {
+                  skippedDocs++;
                   if (
                     headsEntry &&
                     !Automerge.getHeads(rawDoc).every(
@@ -778,7 +866,9 @@ export function createSearchEngine(): SearchEngine {
                       if (!d.heads) d.heads = {};
                       recordSeenHeads(d.heads, link.url, rawDoc);
                     });
-                    timings.write += performance.now() - tw0;
+                    const wt = performance.now() - tw0;
+                    timings.write += wt;
+                    perIndexer[indexer.id].write += wt;
                   }
                   return;
                 }
@@ -786,7 +876,10 @@ export function createSearchEngine(): SearchEngine {
                 try {
                   const ti0 = performance.now();
                   const data = await indexer.impl.index(rawDoc, link);
-                  timings.index += performance.now() - ti0;
+                  const it = performance.now() - ti0;
+                  timings.index += it;
+                  perIndexer[indexer.id].index += it;
+                  perIndexer[indexer.id].docs++;
 
                   const tw0 = performance.now();
                   indexHandle.change((d: any) => {
@@ -795,12 +888,20 @@ export function createSearchEngine(): SearchEngine {
                     indexer.impl.writeData(d.data, link.url, data);
                     applyHeadsUpdate(d.heads, link.url, rawDoc);
                   });
-                  timings.write += performance.now() - tw0;
+                  const wt = performance.now() - tw0;
+                  timings.write += wt;
+                  perIndexer[indexer.id].write += wt;
                 } catch (e) {
                   warn(`Indexer ${indexer.id} failed on ${link.name}`, e);
                 }
               })
             );
+
+            const docElapsed = performance.now() - tl0;
+            if (docElapsed > slowestDoc) {
+              slowestDoc = docElapsed;
+              slowestDocLabel = link.name ?? link.url.slice(-8);
+            }
 
             current++;
             options?.onProgress?.(current, total);
@@ -844,8 +945,18 @@ export function createSearchEngine(): SearchEngine {
       timings.rebuild = performance.now() - tr0;
 
       const elapsed = performance.now() - t0;
-      log(`indexFolder completed in ${(elapsed / 1000).toFixed(1)}s (${total} docs)`);
-      log(`  timings: collect=${(timings.collect / 1000).toFixed(1)}s load=${(timings.loadDocs / 1000).toFixed(1)}s index=${(timings.index / 1000).toFixed(1)}s write=${(timings.write / 1000).toFixed(1)}s sweep=${(timings.sweep / 1000).toFixed(1)}s rebuild=${(timings.rebuild / 1000).toFixed(1)}s`);
+      const fmt = (ms: number) => (ms / 1000).toFixed(2) + "s";
+      log(`indexFolder completed in ${fmt(elapsed)} — ${total} docs across ${folderGroups.size} folders (${skippedDocs} skipped, ${failedDocs} failed, slowest=${fmt(slowestDoc)} "${slowestDocLabel}")`);
+      log(`  timings: collect=${fmt(timings.collect)} load=${fmt(timings.loadDocs)} index=${fmt(timings.index)} write=${fmt(timings.write)} sweep=${fmt(timings.sweep)} rebuild=${fmt(timings.rebuild)}`);
+      const ixBreakdown = Object.entries(perIndexer)
+        .map(([id, t]) => `${id}: index=${fmt(t.index)} write=${fmt(t.write)} (${t.docs} docs)`)
+        .join(", ");
+      log(`  per-indexer: ${ixBreakdown}`);
+      log(`  main-thread blocking: ${fmt(totalBlocked)} across ${longTaskCount} long tasks`);
+
+      } finally {
+        longTaskObserver?.disconnect();
+      }
     },
 
     async indexDoc(docUrl: AutomergeUrl): Promise<void> {
@@ -864,7 +975,7 @@ export function createSearchEngine(): SearchEngine {
 
         try {
           const docHandle = await withTimeout(
-            repo.find(link.url),
+            readRepo.find(link.url),
             DOC_LOAD_TIMEOUT_MS,
             link.name
           );

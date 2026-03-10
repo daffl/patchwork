@@ -1873,6 +1873,9 @@ importers:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
         version: 0.1.0-alpha.14
+      '@automerge/automerge-repo-network-messagechannel':
+        specifier: 2.5.3
+        version: 2.5.3
       '@babel/core':
         specifier: 7.28.4
         version: 7.28.4
