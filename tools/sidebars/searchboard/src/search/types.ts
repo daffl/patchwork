@@ -48,10 +48,10 @@ export type SearchMatch = {
 
 export type IndexDoc = {
   "@patchwork": { type: "patchwork:index-data" };
-  indexerId: string;
+  indexerId: string; // "nomic-embed-1.5", "fulltext", "title", "datatype"
   indexerVersion: number;
   heads: Record<AutomergeUrl, HeadsEntry>;
-  data: unknown;
+  data: unknown; // { 'markdown': {doc1: true,doc2: true,doc3: true} } or { 'url1': [...vector] } or { 'url1': 'Some Title' }
 };
 
 export type HeadsEntry = {
