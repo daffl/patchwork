@@ -395,6 +395,10 @@ export function createSearchEngine(): SearchEngine {
 
     const total = allPending.length;
     let loaded = 0;
+    let failed = 0;
+    let versionMismatch = 0;
+    let slowest = 0;
+    let slowestLabel = "";
     onProgress?.(loaded, total);
 
     for (const { folder, pending } of allPending) {
@@ -407,6 +411,7 @@ export function createSearchEngine(): SearchEngine {
         continue;
       }
 
+      const tDoc = performance.now();
       try {
         const indexHandle = await withTimeout(
           repo.find<IndexDoc>(pending.url),
@@ -417,6 +422,12 @@ export function createSearchEngine(): SearchEngine {
         await yieldToMain();
         if (destroyed) return;
 
+        const elapsed = performance.now() - tDoc;
+        if (elapsed > slowest) {
+          slowest = elapsed;
+          slowestLabel = `${pending.indexerId}@${folder.url.slice(-8)}`;
+        }
+
         const indexDoc = indexHandle.doc();
 
         if (indexDoc?.indexerVersion !== indexer.impl.version) {
@@ -426,6 +437,7 @@ export function createSearchEngine(): SearchEngine {
           folder.handle.change((f: any) => {
             delete f["@patchwork"].indexes[pending.indexerId];
           });
+          versionMismatch++;
           loaded++;
           onProgress?.(loaded, total);
           continue;
@@ -439,11 +451,16 @@ export function createSearchEngine(): SearchEngine {
         });
         cleanups.push(() => indexHandle.off("change", unsub as any));
       } catch (e) {
+        failed++;
         warn(`  ${pending.indexerId}: failed to load index doc`, e);
       }
 
       loaded++;
       onProgress?.(loaded, total);
+    }
+
+    if (total > 0) {
+      log(`  loadIndexDocs: ${total} total, ${failed} failed, ${versionMismatch} version-mismatch, slowest=${(slowest / 1000).toFixed(2)}s (${slowestLabel})`);
     }
 
     for (const folder of folders.values()) {
@@ -504,35 +521,50 @@ export function createSearchEngine(): SearchEngine {
       onProgress?: (progress: InitProgress) => void
     ): Promise<void> {
       repo = r;
+      const t0 = performance.now();
+      const timings: Record<string, number> = {};
       try {
+        let t = performance.now();
         await loadIndexerPlugins();
+        timings.plugins = performance.now() - t;
         log(
           `Loaded ${indexers.length} indexers: ${indexers.map((ix) => ix.id).join(", ")}`
         );
 
         onProgress?.({ phase: "folders", loaded: 0, total: 0 });
+        t = performance.now();
         await walkFolderTree(folderUrl, new Set());
+        timings.walkFolders = performance.now() - t;
 
         if (destroyed) return;
 
         log(`Folder walk done: ${folders.size} folders`);
         engine.versionWarning = _versionWarning;
 
+        t = performance.now();
         await loadPendingIndexDocs((loaded, total) => {
           onProgress?.({ phase: "indexes", loaded, total });
         });
+        timings.loadIndexDocs = performance.now() - t;
 
         if (destroyed) return;
 
         await yieldToMain();
+        t = performance.now();
         rebuildAllStates();
+        timings.rebuildStates = performance.now() - t;
 
+        const elapsed = performance.now() - t0;
         const indexedCount = Array.from(folders.values()).filter(
           (f) => f.indexed
         ).length;
+        const breakdown = Object.entries(timings)
+          .map(([k, v]) => `${k}=${(v / 1000).toFixed(2)}s`)
+          .join(" ");
         log(
-          `Initialized: ${folders.size} folders (${indexedCount} indexed), ${indexers.length} indexers, ${reverseLookup.size} docs`
+          `Init completed in ${(elapsed / 1000).toFixed(2)}s — ${folders.size} folders (${indexedCount} indexed), ${indexers.length} indexers, ${reverseLookup.size} docs`
         );
+        log(`  init timings: ${breakdown}`);
       } catch (e) {
         warn("Init failed", e);
       }
