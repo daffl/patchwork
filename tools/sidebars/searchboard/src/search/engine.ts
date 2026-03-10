@@ -44,6 +44,7 @@ type FolderInfo = {
 export type EngineStats = {
   folders: number;
   indexedFolders: number;
+  malformedFolders: number;
   indexers: number;
   trackedDocs: number;
 };
@@ -79,6 +80,8 @@ export type SearchEngine = {
   indexDoc(docUrl: AutomergeUrl): Promise<void>;
   clearIndexes(): void;
   clearFolderIndexes(folderUrl: AutomergeUrl): void;
+  compactFolderIndexes(folderUrl: AutomergeUrl): void;
+  repairAllIndexes(): { repaired: number; legacy: number; versionFixed: number };
   stats(): EngineStats;
   destroy(): void;
   isIndexed(folderUrl: AutomergeUrl): boolean;
@@ -307,8 +310,6 @@ export function createSearchEngine(): SearchEngine {
       log(`Folder ${rootUrl}: no docs field, skipping`);
       return;
     }
-
-    log(`Folder ${rootUrl}: ${doc.docs.length} links`);
 
     const rawDoc = doc as any;
     const hasLegacyFormat = !!(
@@ -605,10 +606,16 @@ export function createSearchEngine(): SearchEngine {
         onProgress?: (current: number, total: number) => void;
       }
     ): Promise<void> {
+      const t0 = performance.now();
+      const timings = { collect: 0, loadDocs: 0, index: 0, write: 0, sweep: 0, rebuild: 0 };
+
+      const tc0 = performance.now();
       const allLinks = await collectAllDocLinks(
         folderUrl,
         options?.recursive ?? false
       );
+      timings.collect = performance.now() - tc0;
+
       const total = allLinks.length;
       let current = 0;
 
@@ -687,6 +694,7 @@ export function createSearchEngine(): SearchEngine {
         for (let i = 0; i < links.length; i += BATCH_SIZE) {
           const batch = links.slice(i, i + BATCH_SIZE);
 
+          const tl0 = performance.now();
           const resolved = await Promise.all(
             batch.map(async (link) => {
               try {
@@ -706,6 +714,7 @@ export function createSearchEngine(): SearchEngine {
               }
             })
           );
+          timings.loadDocs += performance.now() - tl0;
 
           for (const { link, handle: docHandle } of resolved) {
             if (!docHandle) {
@@ -732,23 +741,29 @@ export function createSearchEngine(): SearchEngine {
                       (h) => headsEntry.past[h]
                     )
                   ) {
+                    const tw0 = performance.now();
                     indexHandle.change((d: any) => {
                       if (!d.heads) d.heads = {};
                       recordSeenHeads(d.heads, link.url, rawDoc);
                     });
+                    timings.write += performance.now() - tw0;
                   }
                   return;
                 }
 
                 try {
+                  const ti0 = performance.now();
                   const data = await indexer.impl.index(rawDoc, link);
+                  timings.index += performance.now() - ti0;
 
+                  const tw0 = performance.now();
                   indexHandle.change((d: any) => {
                     if (!d.heads) d.heads = {};
                     if (!d.data) d.data = {};
                     indexer.impl.writeData(d.data, link.url, data);
                     applyHeadsUpdate(d.heads, link.url, rawDoc);
                   });
+                  timings.write += performance.now() - tw0;
                 } catch (e) {
                   warn(`Indexer ${indexer.id} failed on ${link.name}`, e);
                 }
@@ -762,7 +777,7 @@ export function createSearchEngine(): SearchEngine {
           await yieldToMain();
         }
 
-        // sweep orphaned heads entries
+        const ts0 = performance.now();
         const folderDoc = folderInfo.handle.doc();
         if (folderDoc?.docs) {
           const docUrlsInFolder = new Set(
@@ -789,9 +804,16 @@ export function createSearchEngine(): SearchEngine {
             }
           }
         }
+        timings.sweep += performance.now() - ts0;
       }
 
+      const tr0 = performance.now();
       rebuildAllStates();
+      timings.rebuild = performance.now() - tr0;
+
+      const elapsed = performance.now() - t0;
+      log(`indexFolder completed in ${(elapsed / 1000).toFixed(1)}s (${total} docs)`);
+      log(`  timings: collect=${(timings.collect / 1000).toFixed(1)}s load=${(timings.loadDocs / 1000).toFixed(1)}s index=${(timings.index / 1000).toFixed(1)}s write=${(timings.write / 1000).toFixed(1)}s sweep=${(timings.sweep / 1000).toFixed(1)}s rebuild=${(timings.rebuild / 1000).toFixed(1)}s`);
     },
 
     async indexDoc(docUrl: AutomergeUrl): Promise<void> {
@@ -895,6 +917,78 @@ export function createSearchEngine(): SearchEngine {
       log(`Cleared indexes for folder ${folderUrl}`);
     },
 
+    compactFolderIndexes(folderUrl: AutomergeUrl): void {
+      const folder = folders.get(folderUrl);
+      if (!folder || !folder.indexed) return;
+
+      let compacted = 0;
+      for (const [indexerId, oldHandle] of folder.indexHandles) {
+        const oldDoc = oldHandle.doc();
+        if (!oldDoc) continue;
+
+        const newHandle = repo.create<IndexDoc>();
+        newHandle.change((d: any) => {
+          d["@patchwork"] = structuredClone(oldDoc["@patchwork"]) ?? { type: "patchwork:index-data" };
+          d.indexerId = oldDoc.indexerId;
+          d.indexerVersion = oldDoc.indexerVersion;
+          d.heads = structuredClone(oldDoc.heads) ?? {};
+          d.data = structuredClone(oldDoc.data) ?? {};
+        });
+
+        folder.handle.change((f: any) => {
+          if (f["@patchwork"]?.indexes) {
+            f["@patchwork"].indexes[indexerId] = newHandle.url;
+          }
+        });
+
+        folder.indexHandles.set(indexerId, newHandle);
+
+        const unsub = newHandle.on("change", () => {
+          if (destroyed) return;
+          scheduleRebuild();
+        });
+        cleanups.push(() => newHandle.off("change", unsub as any));
+
+        compacted++;
+      }
+
+      rebuildAllStates();
+      log(`Compacted ${compacted} index doc(s) for folder ${folderUrl}`);
+    },
+
+    repairAllIndexes(): { repaired: number; legacy: number; versionFixed: number } {
+      let legacy = 0;
+      let versionFixed = 0;
+
+      for (const folder of folders.values()) {
+        if (folder.hasLegacyFormat) {
+          folder.handle.change((f: any) => {
+            delete f.indexes;
+            if (!f["@patchwork"]) f["@patchwork"] = {};
+            if (!f["@patchwork"].indexes) {
+              f["@patchwork"].indexes = { "@engine-version": ENGINE_VERSION };
+            }
+          });
+          folder.hasLegacyFormat = false;
+          legacy++;
+        }
+
+        if (folder.missingEngineVersion) {
+          folder.handle.change((f: any) => {
+            if (!f["@patchwork"]) f["@patchwork"] = {};
+            if (!f["@patchwork"].indexes) f["@patchwork"].indexes = {};
+            f["@patchwork"].indexes["@engine-version"] = ENGINE_VERSION;
+          });
+          folder.missingEngineVersion = false;
+          versionFixed++;
+        }
+      }
+
+      const repaired = legacy + versionFixed;
+      log(`Repaired ${repaired} folders: ${legacy} legacy format, ${versionFixed} missing engine version`);
+      return { repaired, legacy, versionFixed };
+    },
+
     folderIndexStatus(folderUrl: AutomergeUrl): FolderIndexStatus | undefined {
       const info = folders.get(folderUrl);
       if (!info) return undefined;
@@ -912,10 +1006,11 @@ export function createSearchEngine(): SearchEngine {
     },
 
     stats(): EngineStats {
+      const folderArr = Array.from(folders.values());
       return {
         folders: folders.size,
-        indexedFolders: Array.from(folders.values()).filter((f) => f.indexed)
-          .length,
+        indexedFolders: folderArr.filter((f) => f.indexed).length,
+        malformedFolders: folderArr.filter((f) => f.hasLegacyFormat || f.missingEngineVersion).length,
         indexers: indexers.length,
         trackedDocs: reverseLookup.size,
       };

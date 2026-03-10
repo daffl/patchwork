@@ -141,18 +141,19 @@ export function Searchboard(
 
   const isIndexing = () => indexingProgress() !== null;
 
-  async function handleIndexFolder(folderUrl?: AutomergeUrl) {
+  async function handleIndexFolder(folderUrl?: AutomergeUrl, options?: { recursive?: boolean }) {
     if (!engine || isIndexing()) return;
     const url =
       folderUrl ||
       ("rootFolderUrl" in doc
         ? (doc.rootFolderUrl as AutomergeUrl)
         : props.handle.url);
+    const recursive = options?.recursive ?? true;
     setIndexingProgress({ current: 0, total: 0 });
     setIndexingStatus("");
     try {
       await engine.indexFolder(url, {
-        recursive: true,
+        recursive,
         onProgress: (current, total) => {
           setIndexingProgress({ current, total });
         },
@@ -249,6 +250,9 @@ export function Searchboard(
                   {stats().indexedFolders}/{stats().folders} folders &middot;{" "}
                   {stats().indexers} indexers &middot;{" "}
                   {stats().trackedDocs} docs
+                  <Show when={stats().malformedFolders > 0}>
+                    {" "}&middot; <span class="searchboard__panel-warning">{stats().malformedFolders} malformed</span>
+                  </Show>
                 </span>
               )}
             </Show>
@@ -269,6 +273,22 @@ export function Searchboard(
                 {indexingProgress()!.total}\u2026
               </Show>
             </button>
+            <Show when={debugStats()?.malformedFolders}>
+              <button
+                class="searchboard__panel-button"
+                onClick={() => {
+                  const result = engine?.repairAllIndexes();
+                  if (result) {
+                    setIndexingStatus(`Repaired ${result.repaired} folders`);
+                    setTimeout(() => setIndexingStatus(""), 3000);
+                  }
+                  setDebugStats(engine?.stats() ?? null);
+                }}
+                disabled={isIndexing()}
+              >
+                Repair malformed
+              </button>
+            </Show>
             <button
               class="searchboard__panel-button searchboard__panel-button--danger"
               onClick={() => {
@@ -373,7 +393,10 @@ export function Searchboard(
               rootFolderHandle={folderHandle.latest!}
               engineReady={engineReady()}
               getFolderIndexStatus={engineReady() ? (url: AutomergeUrl) => engine?.folderIndexStatus(url) : undefined}
-              onIndexFolder={(url: AutomergeUrl) => handleIndexFolder(url)}
+              onIndexFolder={(url: AutomergeUrl) => handleIndexFolder(url, { recursive: false })}
+              onIndexFolderRecursive={(url: AutomergeUrl) => handleIndexFolder(url, { recursive: true })}
+              onCompactFolder={engineReady() ? (url: AutomergeUrl) => engine?.compactFolderIndexes(url) : undefined}
+              indexingProgress={indexingProgress()}
               onClearFolderIndexes={(url: AutomergeUrl) => {
                 engine?.clearFolderIndexes(url);
                 setDebugStats(engine?.stats() ?? null);

@@ -55,6 +55,9 @@ export interface DocumentListProps {
   engineReady?: boolean;
   getFolderIndexStatus?: (url: AutomergeUrl) => FolderIndexStatus | undefined;
   onIndexFolder?: (url: AutomergeUrl) => void;
+  onIndexFolderRecursive?: (url: AutomergeUrl) => void;
+  onCompactFolder?: (url: AutomergeUrl) => void;
+  indexingProgress?: { current: number; total: number } | null;
   onClearFolderIndexes?: (url: AutomergeUrl) => void;
 }
 
@@ -186,6 +189,9 @@ export function DocumentList(props: DocumentListProps) {
                       engineReady={props.engineReady}
                       getFolderIndexStatus={props.getFolderIndexStatus}
                       onIndexFolder={props.onIndexFolder}
+                      onIndexFolderRecursive={props.onIndexFolderRecursive}
+                      onCompactFolder={props.onCompactFolder}
+                      indexingProgress={props.indexingProgress}
                       onClearFolderIndexes={props.onClearFolderIndexes}
                     />
                   </Show>
