@@ -1163,10 +1163,7 @@ export function createSearchEngine(): SearchEngine {
               | undefined;
 
             if (!shouldProceedWithIndexing(rawDoc, headsEntry)) {
-              if (
-                headsEntry &&
-                !docHeads.every((h) => headsEntry.past[h])
-              ) {
+              if (headsEntry && !docHeads.every((h) => headsEntry.past[h])) {
                 indexHandle.change((d: any) => {
                   if (!d.heads) d.heads = {};
                   recordSeenHeads(d.heads, docUrl, docHeads);
@@ -1230,13 +1227,9 @@ export function createSearchEngine(): SearchEngine {
 
         const newHandle = repo.create<IndexDoc>();
         newHandle.change((d: any) => {
-          d["@patchwork"] = structuredClone(oldDoc["@patchwork"]) ?? {
-            type: "patchwork:index-data",
-          };
-          d.indexerId = oldDoc.indexerId;
-          d.indexerVersion = oldDoc.indexerVersion;
-          d.heads = structuredClone(oldDoc.heads) ?? {};
-          d.data = structuredClone(oldDoc.data) ?? {};
+          for (const [key, value] of Object.entries(oldDoc)) {
+            d[key] = value;
+          }
         });
 
         folder.handle.change((f: any) => {
