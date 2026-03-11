@@ -199,4 +199,8 @@ export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
 
     return results.sort((a, b) => b.score - a.score).slice(0, 20);
   },
+
+  shouldCompact(stats) {
+    return stats.numOps > 100_000;
+  },
 };

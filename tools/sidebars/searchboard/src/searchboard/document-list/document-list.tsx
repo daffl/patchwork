@@ -59,6 +59,7 @@ export interface DocumentListProps {
   onCompactFolder?: (url: AutomergeUrl) => void;
   indexingProgress?: { current: number; total: number } | null;
   onClearFolderIndexes?: (url: AutomergeUrl) => void;
+  onRebuildFailedIndex?: (folderUrl: AutomergeUrl, indexerId: string) => void;
 }
 
 export function DocumentList(props: DocumentListProps) {
@@ -193,6 +194,7 @@ export function DocumentList(props: DocumentListProps) {
                       onCompactFolder={props.onCompactFolder}
                       indexingProgress={props.indexingProgress}
                       onClearFolderIndexes={props.onClearFolderIndexes}
+                      onRebuildFailedIndex={props.onRebuildFailedIndex}
                     />
                   </Show>
                 </Match>

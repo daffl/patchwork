@@ -16,10 +16,16 @@ export interface IndexDescription extends PluginDescription {
   type: "patchwork:index";
 }
 
+export type IndexDocCompactStats = {
+  numOps: number;
+  numChanges: number;
+  savedBytes: number;
+};
+
 export type IndexImplementation<T, S = any> = {
   version: number;
 
-  index(doc: unknown, link: DocLink): Promise<T>;
+  index(doc: unknown, link: DocLink, signal?: AbortSignal): Promise<T>;
 
   writeData(data: any, docUrl: AutomergeUrl, entry: T): void;
   removeData(data: any, docUrl: AutomergeUrl): void;
@@ -30,6 +36,7 @@ export type IndexImplementation<T, S = any> = {
 
   describe?(state: S, docUrl: AutomergeUrl): Record<string, unknown> | undefined;
   filter?(query: ParsedQuery, state: S): Set<AutomergeUrl> | null;
+  shouldCompact?(stats: IndexDocCompactStats): boolean;
 };
 
 export type ParsedQuery = {

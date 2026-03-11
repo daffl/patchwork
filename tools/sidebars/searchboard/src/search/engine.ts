@@ -129,6 +129,8 @@ type IndexerEntry = {
 
 type PendingIndex = { indexerId: string; url: AutomergeUrl };
 
+type FailedIndex = { indexerId: string; url: AutomergeUrl; error: string };
+
 type FolderInfo = {
   url: AutomergeUrl;
   handle: DocHandle<IndexedFolderDoc>;
@@ -137,6 +139,7 @@ type FolderInfo = {
   indexed: boolean;
   hasLegacyFormat: boolean;
   missingEngineVersion: boolean;
+  failedIndexes: FailedIndex[];
 };
 
 export type IndexDocStats = {
@@ -165,6 +168,7 @@ export type EngineStats = {
   indexedFolders: number;
   unindexedFolders: number;
   malformedFolders: number;
+  failedIndexCount: number;
   indexers: number;
   trackedDocs: number;
   perIndexer: IndexerStats[];
@@ -181,7 +185,8 @@ export type FolderIndexStatus = {
   hasLegacyFormat: boolean;
   missingEngineVersion: boolean;
   indexerIds: string[];
-  state: "normal" | "stale";
+  failedIndexes: FailedIndex[];
+  state: "normal" | "stale" | "error";
 };
 
 export type SearchEngine = {
@@ -196,6 +201,7 @@ export type SearchEngine = {
     options?: {
       recursive?: boolean;
       onProgress?: (current: number, total: number) => void;
+      signal?: AbortSignal;
     }
   ): Promise<void>;
   indexDoc(docUrl: AutomergeUrl): Promise<void>;
@@ -211,6 +217,11 @@ export type SearchEngine = {
   destroy(): void;
   isIndexed(folderUrl: AutomergeUrl): boolean;
   folderIndexStatus(folderUrl: AutomergeUrl): FolderIndexStatus | undefined;
+  rebuildFailedIndex(folderUrl: AutomergeUrl, indexerId: string): void;
+  clearAllFailedIndexes(): number;
+  startReindexLoop(): void;
+  stopReindexLoop(): void;
+  isReindexLoopRunning(): boolean;
   describe(docUrl: AutomergeUrl): Record<string, unknown>;
   versionWarning: string | null;
 };
@@ -229,6 +240,10 @@ export function createSearchEngine(): SearchEngine {
 
   // ── Staleness helpers ──
 
+  // AUTOMERGE-FUTURE: shouldProceedWithIndexing requires the full materialized
+  // document to call getHeads/hasHeads. A heads-only query on the DocHandle
+  // (without full doc materialization) would make staleness checks much cheaper,
+  // especially for the background reindex loop.
   function shouldProceedWithIndexing(
     doc: Automerge.Doc<unknown>,
     headsEntry: HeadsEntry | undefined
@@ -437,10 +452,57 @@ export function createSearchEngine(): SearchEngine {
     }, 500);
   }
 
+  // AUTOMERGE-FUTURE: subscribeToHandle currently triggers a full rebuildAllStates
+  // on every change event. A lightweight heads-only notification
+  // API would let us detect whether the change is relevant before doing expensive
+  // state re-hydration.
   function subscribeToHandle(handle: DocHandle<any>): void {
     const unsub = handle.on("change", () => {
       if (destroyed) return;
       scheduleRebuild();
+    });
+    cleanups.push(() => handle.off("change", unsub as any));
+  }
+
+  // AUTOMERGE-FUTURE: subscribing to folder doc changes requires materializing
+  // the full document to diff the docs list.
+  function subscribeToFolderHandle(
+    folderUrl: AutomergeUrl,
+    handle: DocHandle<IndexedFolderDoc>
+  ): void {
+    const unsub = handle.on("change", () => {
+      if (destroyed) return;
+      const doc = handle.doc();
+      if (!doc?.docs) return;
+
+      const folderInfo = folders.get(folderUrl);
+      if (!folderInfo) return;
+
+      const currentUrls = new Set(
+        doc.docs.filter((l) => l.type !== "folder").map((l) => l.url)
+      );
+      const trackedUrls = reverseLookup.get(folderUrl);
+
+      let changed = false;
+      for (const url of currentUrls) {
+        let set = reverseLookup.get(url);
+        if (!set) {
+          set = new Set();
+          reverseLookup.set(url, set);
+        }
+        if (!set.has(folderUrl)) {
+          set.add(folderUrl);
+          changed = true;
+        }
+      }
+
+      if (trackedUrls) {
+        // We don't remove stale entries from reverseLookup here — that
+        // would require iterating all entries. sweepOrphans handles cleanup
+        // during the next indexing pass.
+      }
+
+      if (changed) scheduleRebuild();
     });
     cleanups.push(() => handle.off("change", unsub as any));
   }
@@ -548,9 +610,11 @@ export function createSearchEngine(): SearchEngine {
       indexed: false,
       hasLegacyFormat,
       missingEngineVersion: false,
+      failedIndexes: [],
     };
     folders.set(rootUrl, folderInfo);
     buildReverseLookup(rootUrl, doc.docs);
+    subscribeToFolderHandle(rootUrl, handle);
 
     const indexes = doc["@patchwork"]?.indexes;
     if (indexes && Object.keys(indexes).some((k) => k !== "@engine-version")) {
@@ -665,6 +729,12 @@ export function createSearchEngine(): SearchEngine {
         subscribeToHandle(indexHandle);
       } catch (e) {
         failed++;
+        const errMsg = e instanceof Error ? e.message : String(e);
+        folder.failedIndexes.push({
+          indexerId: pending.indexerId,
+          url: pending.url,
+          error: errMsg,
+        });
         warn(
           `  ${pending.indexerId}: failed to load index doc (url=${pending.url}, folder=${folder.url})`,
           e
@@ -781,6 +851,226 @@ export function createSearchEngine(): SearchEngine {
           }
         });
       }
+    }
+  }
+
+  function compactIndexDoc(folder: FolderInfo, indexerId: string): boolean {
+    const oldHandle = folder.indexHandles.get(indexerId);
+    if (!oldHandle) return false;
+    const oldDoc = oldHandle.doc();
+    if (!oldDoc) return false;
+
+    const newHandle = repo.create<IndexDoc>();
+    newHandle.change((d: any) => {
+      for (const [key, value] of Object.entries(oldDoc)) {
+        d[key] = value;
+      }
+    });
+
+    folder.handle.change((f: any) => {
+      if (f["@patchwork"]?.indexes)
+        f["@patchwork"].indexes[indexerId] = newHandle.url;
+    });
+
+    folder.indexHandles.set(indexerId, newHandle);
+    subscribeToHandle(newHandle);
+    return true;
+  }
+
+  function getIndexDocStats(
+    handle: DocHandle<IndexDoc>
+  ): { numOps: number; numChanges: number; savedBytes: number } | null {
+    const doc = handle.doc();
+    if (!doc) return null;
+    try {
+      const amDoc = doc as Automerge.Doc<unknown>;
+      const savedBytes = Automerge.save(amDoc).byteLength;
+      const s = (Automerge as any).stats(amDoc);
+      return {
+        numOps: s?.numOps ?? 0,
+        numChanges: s?.numChanges ?? 0,
+        savedBytes,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function autoCompactAfterIndexing(): void {
+    let compacted = 0;
+    for (const folder of folders.values()) {
+      if (!folder.indexed) continue;
+      for (const indexer of indexers) {
+        if (!indexer.impl.shouldCompact) continue;
+        const handle = folder.indexHandles.get(indexer.id);
+        if (!handle) continue;
+        const stats = getIndexDocStats(handle);
+        if (!stats) continue;
+        if (indexer.impl.shouldCompact(stats)) {
+          if (compactIndexDoc(folder, indexer.id)) {
+            compacted++;
+            log(
+              `Auto-compacted ${indexer.id} for folder ${folder.url} ` +
+                `(ops=${fmtNum(stats.numOps)} size=${fmtBytes(stats.savedBytes)})`
+            );
+          }
+        }
+      }
+    }
+    if (compacted > 0) rebuildAllStates();
+  }
+
+  // ── Reindex loop ──
+
+  const REINDEX_BATCH_SIZE = 5;
+  const REINDEX_INTERVAL_MS = 30_000;
+  let reindexTimer: ReturnType<typeof setTimeout> | undefined;
+  let reindexAbort: AbortController | undefined;
+  let reindexQueue: { folderUrl: AutomergeUrl; link: DocLink }[] = [];
+  let reindexCursor = 0;
+
+  function shuffleArray<T>(arr: T[]): T[] {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function buildReindexQueue(): void {
+    reindexQueue = [];
+    for (const folder of folders.values()) {
+      if (!folder.indexed) continue;
+      const doc = folder.handle.doc();
+      if (!doc?.docs) continue;
+      for (const link of doc.docs) {
+        if (link.type === "folder") continue;
+        reindexQueue.push({ folderUrl: folder.url, link });
+      }
+    }
+    shuffleArray(reindexQueue);
+    reindexCursor = 0;
+  }
+
+  async function reindexTick(): Promise<void> {
+    if (destroyed) return;
+
+    if (reindexCursor >= reindexQueue.length) {
+      buildReindexQueue();
+      if (reindexQueue.length === 0) return;
+    }
+
+    const signal = reindexAbort?.signal;
+    let processed = 0;
+
+    while (
+      reindexCursor < reindexQueue.length &&
+      processed < REINDEX_BATCH_SIZE
+    ) {
+      if (destroyed || signal?.aborted) return;
+
+      const { folderUrl, link } = reindexQueue[reindexCursor];
+      reindexCursor++;
+
+      const folderInfo = folders.get(folderUrl);
+      if (!folderInfo?.indexed) continue;
+
+      const indexHandle = folderInfo.indexHandles.values().next().value;
+      if (!indexHandle) continue;
+
+      try {
+        // AUTOMERGE-FUTURE: use a heads-only query here instead of loading the
+        // full document, to cheaply check staleness without materialization.
+        const docHandle = await withTimeout(
+          readRepo.find(link.url),
+          DOC_LOAD_TIMEOUT_MS,
+          link.name
+        );
+        const rawDoc = docHandle.doc() as Automerge.Doc<unknown>;
+        if (!rawDoc) continue;
+
+        let anyStale = false;
+        for (const indexer of indexers) {
+          const ih = folderInfo.indexHandles.get(indexer.id);
+          if (!ih) continue;
+          const indexDoc = ih.doc();
+          const headsEntry = (indexDoc?.heads as any)?.[link.url] as
+            | HeadsEntry
+            | undefined;
+          if (shouldProceedWithIndexing(rawDoc, headsEntry)) {
+            anyStale = true;
+            break;
+          }
+        }
+
+        if (!anyStale) continue;
+
+        const docHeads = Automerge.getHeads(rawDoc);
+        for (const indexer of indexers) {
+          if (signal?.aborted) return;
+          const ih = folderInfo.indexHandles.get(indexer.id);
+          if (!ih) continue;
+
+          const indexDoc = ih.doc();
+          const headsEntry = (indexDoc?.heads as any)?.[link.url] as
+            | HeadsEntry
+            | undefined;
+
+          if (!shouldProceedWithIndexing(rawDoc, headsEntry)) continue;
+
+          try {
+            const data = await indexer.impl.index(rawDoc, link, signal);
+            if (signal?.aborted) return;
+            ih.change((d: any) => {
+              if (!d.heads) d.heads = {};
+              if (!d.data) d.data = {};
+              indexer.impl.writeData(d.data, link.url, data);
+              applyHeadsUpdate(d.heads, link.url, docHeads);
+            });
+            indexer.state = indexer.impl.update(indexer.state, link.url, data);
+          } catch (e) {
+            warn(`Reindex: indexer ${indexer.id} failed on ${link.name}`, e);
+          }
+        }
+
+        processed++;
+      } catch (e) {
+        warn(`Reindex: failed to load ${link.name}`, e);
+      }
+
+      await yieldToMain();
+    }
+
+    if (processed > 0) {
+      log(
+        `Reindex tick: processed ${processed} docs (cursor=${reindexCursor}/${reindexQueue.length})`
+      );
+    }
+  }
+
+  function startReindexLoop(): void {
+    if (reindexTimer || destroyed) return;
+    reindexAbort = new AbortController();
+    buildReindexQueue();
+    log(`Reindex loop started: ${reindexQueue.length} docs in queue`);
+
+    function scheduleNext() {
+      if (destroyed) return;
+      reindexTimer = setTimeout(async () => {
+        reindexTimer = undefined;
+        await reindexTick();
+        scheduleNext();
+      }, REINDEX_INTERVAL_MS);
+    }
+    scheduleNext();
+  }
+
+  function stopReindexLoop(): void {
+    reindexAbort?.abort();
+    reindexAbort = undefined;
+    if (reindexTimer) {
+      clearTimeout(reindexTimer);
+      reindexTimer = undefined;
     }
   }
 
@@ -924,9 +1214,11 @@ export function createSearchEngine(): SearchEngine {
       options?: {
         recursive?: boolean;
         onProgress?: (current: number, total: number) => void;
+        signal?: AbortSignal;
       }
     ): Promise<void> {
       const t0 = performance.now();
+      const signal = options?.signal;
       const timings = {
         collect: 0,
         loadDocs: 0,
@@ -984,6 +1276,7 @@ export function createSearchEngine(): SearchEngine {
                 indexed: false,
                 hasLegacyFormat: false,
                 missingEngineVersion: false,
+                failedIndexes: [],
               };
               folders.set(fUrl, folderInfo);
               const doc = handle.doc();
@@ -999,7 +1292,7 @@ export function createSearchEngine(): SearchEngine {
           ensureIndexHandles(folderInfo);
 
           for (const link of links) {
-            if (destroyed) break;
+            if (destroyed || signal?.aborted) break;
 
             const docT0 = performance.now();
 
@@ -1061,7 +1354,8 @@ export function createSearchEngine(): SearchEngine {
 
                 try {
                   t = performance.now();
-                  const data = await indexer.impl.index(rawDoc, link);
+                  const data = await indexer.impl.index(rawDoc, link, signal);
+                  if (signal?.aborted) break;
                   const it = performance.now() - t;
                   timings.index += it;
                   perIndexer[indexer.id].index += it;
@@ -1105,6 +1399,8 @@ export function createSearchEngine(): SearchEngine {
         t = performance.now();
         rebuildAllStates();
         timings.rebuild = performance.now() - t;
+
+        autoCompactAfterIndexing();
 
         const elapsed = performance.now() - t0;
         const lt = longTasks.stats();
@@ -1173,7 +1469,7 @@ export function createSearchEngine(): SearchEngine {
             }
 
             try {
-              const data = await indexer.impl.index(rawDoc, link);
+              const data = await indexer.impl.index(rawDoc, link, undefined);
               indexHandle.change((d: any) => {
                 if (!d.heads) d.heads = {};
                 if (!d.data) d.data = {};
@@ -1221,25 +1517,8 @@ export function createSearchEngine(): SearchEngine {
       if (!folder?.indexed) return;
 
       let compacted = 0;
-      for (const [indexerId, oldHandle] of folder.indexHandles) {
-        const oldDoc = oldHandle.doc();
-        if (!oldDoc) continue;
-
-        const newHandle = repo.create<IndexDoc>();
-        newHandle.change((d: any) => {
-          for (const [key, value] of Object.entries(oldDoc)) {
-            d[key] = value;
-          }
-        });
-
-        folder.handle.change((f: any) => {
-          if (f["@patchwork"]?.indexes)
-            f["@patchwork"].indexes[indexerId] = newHandle.url;
-        });
-
-        folder.indexHandles.set(indexerId, newHandle);
-        subscribeToHandle(newHandle);
-        compacted++;
+      for (const [indexerId] of folder.indexHandles) {
+        if (compactIndexDoc(folder, indexerId)) compacted++;
       }
 
       rebuildAllStates();
@@ -1287,16 +1566,66 @@ export function createSearchEngine(): SearchEngine {
     folderIndexStatus(folderUrl: AutomergeUrl): FolderIndexStatus | undefined {
       const info = folders.get(folderUrl);
       if (!info) return undefined;
+      const hasFailed = info.failedIndexes.length > 0;
       return {
         indexed: info.indexed,
         hasLegacyFormat: info.hasLegacyFormat,
         missingEngineVersion: info.missingEngineVersion,
         indexerIds: Array.from(info.indexHandles.keys()),
-        state:
-          info.hasLegacyFormat || info.missingEngineVersion
+        failedIndexes: [...info.failedIndexes],
+        state: hasFailed
+          ? "error"
+          : info.hasLegacyFormat || info.missingEngineVersion
             ? "stale"
             : "normal",
       };
+    },
+
+    rebuildFailedIndex(folderUrl: AutomergeUrl, indexerId: string): void {
+      const folder = folders.get(folderUrl);
+      if (!folder) return;
+
+      const failedIdx = folder.failedIndexes.findIndex(
+        (f) => f.indexerId === indexerId
+      );
+      if (failedIdx === -1) return;
+
+      folder.handle.change((f: any) => {
+        if (f["@patchwork"]?.indexes) {
+          delete f["@patchwork"].indexes[indexerId];
+        }
+      });
+
+      folder.failedIndexes.splice(failedIdx, 1);
+      folder.indexHandles.delete(indexerId);
+      log(
+        `Cleared failed index ${indexerId} for folder ${folderUrl} — re-index to recreate`
+      );
+    },
+
+    clearAllFailedIndexes(): number {
+      let cleared = 0;
+      for (const folder of folders.values()) {
+        for (const fi of folder.failedIndexes) {
+          folder.handle.change((f: any) => {
+            if (f["@patchwork"]?.indexes) {
+              delete f["@patchwork"].indexes[fi.indexerId];
+            }
+          });
+          folder.indexHandles.delete(fi.indexerId);
+          cleared++;
+        }
+        folder.failedIndexes = [];
+      }
+      if (cleared > 0) log(`Cleared ${cleared} failed index(es) across all folders`);
+      return cleared;
+    },
+
+    startReindexLoop,
+    stopReindexLoop,
+
+    isReindexLoopRunning(): boolean {
+      return reindexTimer !== undefined || (reindexAbort !== undefined && !reindexAbort.signal.aborted);
     },
 
     describe(docUrl: AutomergeUrl): Record<string, unknown> {
@@ -1318,6 +1647,10 @@ export function createSearchEngine(): SearchEngine {
         malformedFolders: all.filter(
           (f) => f.hasLegacyFormat || f.missingEngineVersion
         ).length,
+        failedIndexCount: all.reduce(
+          (sum, f) => sum + f.failedIndexes.length,
+          0
+        ),
         indexers: indexers.length,
         trackedDocs: reverseLookup.size,
         perIndexer: gatherIndexerStats(),
@@ -1330,6 +1663,7 @@ export function createSearchEngine(): SearchEngine {
 
     destroy(): void {
       destroyed = true;
+      stopReindexLoop();
       if (rebuildTimer) clearTimeout(rebuildTimer);
       for (const cleanup of cleanups) cleanup();
       cleanups.length = 0;

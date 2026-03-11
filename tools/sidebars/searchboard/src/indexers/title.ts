@@ -111,4 +111,8 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
 
     return results;
   },
+
+  shouldCompact(stats) {
+    return stats.numOps > 50_000;
+  },
 };

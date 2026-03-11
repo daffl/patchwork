@@ -118,4 +118,8 @@ export const datatypeIndexer: IndexImplementation<DatatypeData, DatatypeState> =
         matches: [{ field: "type", snippet: typeFilter }],
       }));
     },
+
+    shouldCompact(stats) {
+      return stats.numOps > 50_000;
+    },
   };

@@ -315,4 +315,8 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
         };
       });
     },
+
+    shouldCompact(stats) {
+      return stats.numOps > 100_000;
+    },
   };

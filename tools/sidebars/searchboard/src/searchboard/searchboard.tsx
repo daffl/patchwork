@@ -29,7 +29,7 @@ import {
   type EngineStats,
   type InitProgress,
 } from "../search/engine.ts";
-import { parseQuery } from "../search/query-parser.ts";
+import { parseQuery, getQuerySpans, type QuerySpan } from "../search/query-parser.ts";
 import type { SearchResult } from "../search/types.ts";
 
 export function Searchboard(
@@ -61,6 +61,7 @@ export function Searchboard(
   const [indexingStatus, setIndexingStatus] = createSignal<string>("");
   const [engineReady, setEngineReady] = createSignal(false);
   const [versionWarning, setVersionWarning] = createSignal<string | null>(null);
+  const [reindexLoopRunning, setReindexLoopRunning] = createSignal(false);
   const [initProgress, setInitProgress] = createSignal<InitProgress | null>(
     null
   );
@@ -69,6 +70,95 @@ export function Searchboard(
 
   const isAccount = () => "rootFolderUrl" in doc;
   const isSearchMode = () => searchQuery().trim().length > 0;
+
+  // ── Contenteditable search input helpers ──
+
+  let searchEl: HTMLDivElement | undefined;
+
+  function getCursorOffset(el: HTMLElement): number {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return -1;
+    const range = sel.getRangeAt(0);
+    const pre = document.createRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(range.startContainer, range.startOffset);
+    return pre.toString().length;
+  }
+
+  function setCursorOffset(el: HTMLElement, offset: number): void {
+    const sel = window.getSelection();
+    if (!sel) return;
+    const range = document.createRange();
+    let cur = 0;
+    function walk(node: Node): boolean {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const len = node.textContent?.length ?? 0;
+        if (cur + len >= offset) {
+          range.setStart(node, offset - cur);
+          range.collapse(true);
+          return true;
+        }
+        cur += len;
+      } else {
+        for (const child of node.childNodes) {
+          if (walk(child)) return true;
+        }
+      }
+      return false;
+    }
+    if (walk(el)) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  function escapeHTML(s: string): string {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function buildHighlightHTML(text: string, spans: QuerySpan[]): string {
+    if (!text) return "";
+    if (spans.length === 0) return escapeHTML(text);
+    let html = "";
+    let cursor = 0;
+    for (const span of spans) {
+      if (span.start > cursor) {
+        html += escapeHTML(text.slice(cursor, span.start));
+      }
+      html += `<span class="dsl-${span.type}">${escapeHTML(text.slice(span.start, span.end))}</span>`;
+      cursor = span.end;
+    }
+    if (cursor < text.length) {
+      html += escapeHTML(text.slice(cursor));
+    }
+    return html;
+  }
+
+  function handleSearchInput() {
+    const el = searchEl;
+    if (!el) return;
+    const text = el.textContent ?? "";
+    const offset = getCursorOffset(el);
+
+    setSearchQuery(text);
+    setFilter(text.toLowerCase());
+
+    const spans = getQuerySpans(text);
+    el.innerHTML = buildHighlightHTML(text, spans);
+
+    if (offset >= 0) setCursorOffset(el, offset);
+  }
+
+  function handleSearchPaste(e: ClipboardEvent) {
+    e.preventDefault();
+    const text = e.clipboardData?.getData("text/plain") ?? "";
+    document.execCommand("insertText", false, text);
+  }
+
+  function handleSearchKeyDown(e: KeyboardEvent) {
+    if (e.key === "Enter") e.preventDefault();
+  }
+
 
   // engine lifecycle
   let engine: SearchEngine | undefined;
@@ -233,6 +323,9 @@ export function Searchboard(
                   <Show when={stats().malformedFolders > 0}>
                     {" "}&middot; <span class="searchboard__panel-warning">{stats().malformedFolders} malformed</span>
                   </Show>
+                  <Show when={stats().failedIndexCount > 0}>
+                    {" "}&middot; <span class="searchboard__panel-error">{stats().failedIndexCount} failed</span>
+                  </Show>
                 </span>
               )}
             </Show>
@@ -269,6 +362,20 @@ export function Searchboard(
                 Repair malformed
               </button>
             </Show>
+            <Show when={debugStats()?.failedIndexCount}>
+              <button
+                class="searchboard__panel-button searchboard__panel-button--danger"
+                onClick={() => {
+                  const cleared = engine?.clearAllFailedIndexes() ?? 0;
+                  setIndexingStatus(`Cleared ${cleared} failed index(es) — reindex to rebuild`);
+                  setTimeout(() => setIndexingStatus(""), 4000);
+                  setDebugStats(engine?.stats() ?? null);
+                }}
+                disabled={isIndexing()}
+              >
+                Clear {debugStats()!.failedIndexCount} failed index{debugStats()!.failedIndexCount !== 1 ? "es" : ""}
+              </button>
+            </Show>
             <button
               class="searchboard__panel-button searchboard__panel-button--danger"
               onClick={() => {
@@ -279,6 +386,21 @@ export function Searchboard(
             >
               Clear all indexes
             </button>
+            <button
+              class="searchboard__panel-button"
+              classList={{ "searchboard__panel-button--active": reindexLoopRunning() }}
+              onClick={() => {
+                if (reindexLoopRunning()) {
+                  engine?.stopReindexLoop();
+                } else {
+                  engine?.startReindexLoop();
+                }
+                setReindexLoopRunning(engine?.isReindexLoopRunning() ?? false);
+              }}
+              disabled={isIndexing() || !engineReady()}
+            >
+              {reindexLoopRunning() ? "Stop reindex loop" : "Start reindex loop"}
+            </button>
           </div>
         </div>
       </Show>
@@ -286,22 +408,22 @@ export function Searchboard(
       <div class="sideboard__search-and-list" classList={{ "sideboard__search-and-list--scrolled": listScrolled() }}>
         <div class="sideboard__filter-container">
           <SearchIcon />
-          <input
-            name="search"
+          <div
+            ref={searchEl}
             class="sideboard__filter"
-            placeholder={
+            contentEditable={!initProgress()}
+            role="textbox"
+            aria-label="Search"
+            data-placeholder={
               initProgress()
                 ? initProgress()!.phase === "folders"
                   ? "Loading folders…"
                   : `Loading indexes ${initProgress()!.loaded}/${initProgress()!.total}`
                 : 'Search (type:markdown, "exact")'
             }
-            disabled={!!initProgress()}
-            value={searchQuery()}
-            onInput={(event) => {
-              setSearchQuery(event.target.value);
-              setFilter(event.target.value.toLowerCase());
-            }}
+            onInput={handleSearchInput}
+            onPaste={handleSearchPaste}
+            onKeyDown={handleSearchKeyDown}
           />
           <Show when={isAccount()}>
             <button
@@ -381,6 +503,10 @@ export function Searchboard(
                 engine?.clearFolderIndexes(url);
                 setDebugStats(engine?.stats() ?? null);
               }}
+              onRebuildFailedIndex={engineReady() ? (folderUrl: AutomergeUrl, indexerId: string) => {
+                engine?.rebuildFailedIndex(folderUrl, indexerId);
+                setDebugStats(engine?.stats() ?? null);
+              } : undefined}
             />
           </nav>
         }

@@ -49,6 +49,7 @@ export default function Folder(props: {
   onCompactFolder?: (url: AutomergeUrl) => void;
   indexingProgress?: { current: number; total: number } | null;
   onClearFolderIndexes?: (url: AutomergeUrl) => void;
+  onRebuildFailedIndex?: (folderUrl: AutomergeUrl, indexerId: string) => void;
 }) {
   const [ref, setRef] = createSignal<HTMLElement>();
   const [expanded, setExpanded] = createSignal(false);
@@ -237,10 +238,16 @@ export default function Folder(props: {
               const s = status();
               return s && (s.indexed || s.hasLegacyFormat);
             };
+            const hasFailed = () => {
+              const s = status();
+              return s && s.failedIndexes && s.failedIndexes.length > 0;
+            };
             const iconClass = () => {
               const s = status();
-              if (!s || (!s.indexed && !s.hasLegacyFormat))
+              if (!s || (!s.indexed && !s.hasLegacyFormat && !hasFailed()))
                 return "folder-index-icon folder-index-icon--none";
+              if (hasFailed())
+                return "folder-index-icon folder-index-icon--error";
               if (s.hasLegacyFormat || s.missingEngineVersion)
                 return "folder-index-icon folder-index-icon--stale";
               return "folder-index-icon folder-index-icon--active";
@@ -274,6 +281,30 @@ export default function Folder(props: {
                           Indexing {p().current}/{p().total}…
                         </div>
                       )}
+                    </Show>
+                    <Show when={hasFailed()}>
+                      <div class="folder-index-detail__failed">
+                        <For each={status()!.failedIndexes}>
+                          {(fi) => (
+                            <div class="folder-index-detail__failed-item">
+                              <span class="folder-index-detail__failed-label">
+                                {fi.indexerId}: {fi.error}
+                              </span>
+                              <Show when={props.onRebuildFailedIndex}>
+                                <button
+                                  class="folder-index-detail__failed-action"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onRebuildFailedIndex!(props.url, fi.indexerId);
+                                  }}
+                                >
+                                  Clear &amp; rebuild
+                                </button>
+                              </Show>
+                            </div>
+                          )}
+                        </For>
+                      </div>
                     </Show>
                     <Show
                       when={hasIndex()}
@@ -395,6 +426,7 @@ export default function Folder(props: {
           onCompactFolder={props.onCompactFolder}
           indexingProgress={props.indexingProgress}
           onClearFolderIndexes={props.onClearFolderIndexes}
+          onRebuildFailedIndex={props.onRebuildFailedIndex}
         />
       </div>
     </div>
