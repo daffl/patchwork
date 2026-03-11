@@ -1,7 +1,7 @@
 import { defineAnnotationType } from "@inkandswitch/annotations";
 import { annotations } from "@inkandswitch/annotations-context";
 import { computed, Subscribable } from "@inkandswitch/subscribables";
-import { type Ref } from "@automerge/automerge-repo";
+import type { Ref } from "@automerge/automerge-repo";
 
 /**
  * Helper function to check if two arrays contain the same values in the same order.

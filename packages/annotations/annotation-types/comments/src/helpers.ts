@@ -38,7 +38,7 @@ export function createReply({
   content,
   contactUrl,
 }: {
-  threadRef: Ref;
+  threadRef: Ref<any>;
   content?: string;
   contactUrl: string;
 }): Ref {
@@ -55,7 +55,7 @@ export function createReply({
       comment.content = content;
     }
 
-    (thread as CommentThread).comments.push(comment);
+    thread.comments.push(comment);
   });
 
   const docHandle = threadRef.docHandle as DocHandle<DocWithComments>;
