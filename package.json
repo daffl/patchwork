@@ -21,7 +21,16 @@
   "pnpm": {
     "overrides": {
       "@automerge/automerge": "catalog:",
-      "@automerge/automerge-repo": "catalog:"
+      "@automerge/automerge-repo": "file:../automerge-repo/packages/automerge-repo",
+      "@automerge/automerge-repo-network-broadcastchannel": "file:../automerge-repo/packages/automerge-repo-network-broadcastchannel",
+      "@automerge/automerge-repo-network-messagechannel": "file:../automerge-repo/packages/automerge-repo-network-messagechannel",
+      "@automerge/automerge-repo-network-websocket": "file:../automerge-repo/packages/automerge-repo-network-websocket",
+      "@automerge/automerge-repo-storage-indexeddb": "file:../automerge-repo/packages/automerge-repo-storage-indexeddb",
+      "@automerge/automerge-repo-react-hooks": "file:../automerge-repo/packages/automerge-repo-react-hooks",
+      "@automerge/automerge-repo-solid-primitives": "file:../automerge-repo/packages/automerge-repo-solid-primitives",
+      "@automerge/automerge-repo-subduction-bridge": "file:../automerge-repo/packages/automerge-repo-subduction-bridge",
+      "@automerge/react": "file:../automerge-repo/packages/automerge-react",
+      "@automerge/vanillajs": "file:../automerge-repo/packages/automerge-vanillajs"
     }
   },
   "keywords": [],

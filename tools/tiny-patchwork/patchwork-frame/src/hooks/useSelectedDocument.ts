@@ -42,7 +42,7 @@ export function useSelectedDocument({
   });
 
   const [selectedDocAnnotations, setSelectedDocAnnotations] = createSignal<
-    AnnotationsOnRef | undefined
+    AnnotationsOnRef<unknown> | undefined
   >(undefined, { equals: false });
 
   // Subscribe to annotations for selected document

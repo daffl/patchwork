@@ -5,7 +5,7 @@ import type { AnnotationType, AnnotationValue } from "./annotation-type";
 
 export type AnnotationSource<
   RefType = any,
-  AnnotationValueType = any,
+  AnnotationValueType = unknown,
 > = EventEmitter<AnnotationEvents> & {
   [Symbol.iterator](): Iterator<
     [Ref<RefType>, AnnotationValue<AnnotationValueType>]
@@ -22,7 +22,7 @@ export type AnnotationSource<
   refs: Iterable<Ref<RefType>>;
 };
 
-export type Annotation<RefType = any, AnnotationValueType = any> = [
+export type Annotation<RefType = any, AnnotationValueType = unknown> = [
   Ref<RefType>,
   AnnotationValue<AnnotationValueType>,
 ];
@@ -40,10 +40,7 @@ export type AnnotationEvents = {
 /**
  * Predicate function for filtering annotations
  */
-export type AnnotationFilter<
-  RefType = any,
-  AnnotationValueType = any,
-> = (
+export type AnnotationFilter<RefType = any, AnnotationValueType = unknown> = (
   ref: Ref<RefType>,
   annotation: AnnotationValue<AnnotationValueType>
 ) => boolean;

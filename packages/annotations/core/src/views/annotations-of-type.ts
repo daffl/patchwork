@@ -64,7 +64,7 @@ export class AnnotationsOfType<T>
   /**
    * Lookup the first annotation value for a ref
    */
-  lookup(ref: Ref<any>): T | undefined {
+  lookup(ref: Ref<unknown>): T | undefined {
     for (const [entryRef, annotation] of this.#source.entriesOfType(
       this.#type
     )) {
@@ -78,7 +78,7 @@ export class AnnotationsOfType<T>
   /**
    * Lookup all annotation values for a ref
    */
-  lookupAll(ref: Ref<any>): T[] {
+  lookupAll(ref: Ref<unknown>): T[] {
     const result: T[] = [];
     for (const [entryRef, annotation] of this.#source.entriesOfType(
       this.#type
@@ -93,12 +93,12 @@ export class AnnotationsOfType<T>
   /**
    * Iterator for all unique refs that have annotations of this type
    */
-  get refs(): Iterable<Ref<any>> {
+  get refs(): Iterable<Ref<unknown>> {
     const source = this.#source;
     const type = this.#type;
     return {
       *[Symbol.iterator]() {
-        const seenRefs = new Set<Ref<any>>();
+        const seenRefs = new Set<Ref<unknown>>();
 
         for (const [ref] of source.entriesOfType(type)) {
           if (!seenRefs.has(ref)) {

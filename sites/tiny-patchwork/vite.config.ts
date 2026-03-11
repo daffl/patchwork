@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import wasm from "vite-plugin-wasm";
 import patchwork from "@inkandswitch/patchwork-bootloader/vite";
 import tailwindcss from "@tailwindcss/vite";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
   plugins: [
@@ -31,6 +33,24 @@ export default defineConfig({
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "credentialless",
     },
+  },
+  resolve: {
+    alias: {
+      // Use the web target (base64-inlined Wasm with initSync) instead of the
+      // bundler target. Rollup silently drops the bundler target's `.wasm`
+      // import, leaving the Wasm binding uninitialized.
+      "@automerge/automerge-subduction": resolve(
+        dirname(
+          fileURLToPath(import.meta.resolve("@automerge/automerge-subduction"))
+        ),
+        "web.js"
+      ),
+    },
+  },
+  optimizeDeps: {
+    // Prevent Vite from pre-bundling automerge-subduction (which ignores the
+    // resolve alias and picks the bundler target whose .wasm import gets dropped).
+    exclude: ["@automerge/automerge-subduction"],
   },
   build: {
     target: "firefox137",

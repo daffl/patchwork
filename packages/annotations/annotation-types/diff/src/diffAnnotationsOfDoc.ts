@@ -1,7 +1,8 @@
-import { DocHandle, cursor } from "@automerge/automerge-repo";
+import { DocHandle } from "@automerge/automerge-repo";
 import { Automerge } from "@automerge/automerge-repo/slim";
 import { AnnotationSet } from "@inkandswitch/annotations";
 import { last, lookup } from "./utils";
+import { cursor } from "@automerge/automerge-repo";
 import { Diff } from "./types";
 
 /**

@@ -7,11 +7,12 @@ import { commentButtonGutter } from "./lib/comments/commentButtonGutter.ts";
 
 /** Automerge */
 import type { PatchworkToolProps } from "./types.ts";
-import { parseAutomergeUrl, cursor } from "@automerge/automerge-repo";
-import type { DocHandle, Ref } from "@automerge/automerge-repo";
+import { parseAutomergeUrl } from "@automerge/automerge-repo";
+import type { DocHandle } from "@automerge/automerge-repo";
 
 /** Patchwork */
 import { getRegistry } from "@inkandswitch/patchwork-plugins";
+import { cursor, type Ref } from "@automerge/automerge-repo";
 import { annotations as globalAnnotations } from "@inkandswitch/annotations-context";
 import { Diff } from "@inkandswitch/annotations-diff";
 import { IsSelected } from "@inkandswitch/annotations-selection";

@@ -1,5 +1,5 @@
 import { defineAnnotationType } from "@inkandswitch/annotations";
-import type { Ref, RefUrl } from "@automerge/automerge-repo";
+import { type Ref, type RefUrl } from "@automerge/automerge-repo";
 
 export type CommentThread = {
   id: string;
@@ -31,6 +31,6 @@ export type Comment = {
  * The value is a Ref pointing to the Thread object.
  */
 // todo: ref should be typed to point to a CommentThread object
-export const CommentThread = defineAnnotationType<
-  Ref<SerializedCommentThread>
->("patchwork/commentThread");
+export const CommentThread = defineAnnotationType<Ref<SerializedCommentThread>>(
+  "patchwork/commentThread"
+);

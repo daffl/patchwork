@@ -17,7 +17,7 @@ import {
   createReply,
 } from "@inkandswitch/annotations-comments";
 import { useSubscribe } from "@inkandswitch/subscribables-react";
-import { findRef, type Ref, type RefUrl } from "@automerge/automerge-repo";
+import { type Ref, type RefUrl, findRef } from "@automerge/automerge-repo";
 import { useRefValue } from "@inkandswitch/patchwork-refs-react";
 import { Repo } from "@automerge/automerge-repo";
 
@@ -68,7 +68,7 @@ const ThreadView = ({
 }) => {
   const selectedRefs = useSubscribe($selectedRefs);
 
-  const thread = useRefValue(threadRef);
+  const thread = useRefValue<SerializedCommentThread>(threadRef);
   const repo = useRepo();
 
   // Get current account's contactUrl
@@ -96,7 +96,7 @@ const ThreadView = ({
   const { comments } = thread;
 
   const onResolveThread = () => {
-    threadRef.change((thread: SerializedCommentThread) => {
+    (threadRef as unknown as Ref).change((thread: SerializedCommentThread) => {
       thread.isResolved = true;
     });
   };
@@ -108,7 +108,7 @@ const ThreadView = ({
   const onReplyToComment = () => {
     if (!currentAccount?.contactUrl) return;
     createReply({
-      threadRef,
+      threadRef: threadRef as unknown as Ref,
       content: "",
       contactUrl: currentAccount.contactUrl,
     });
@@ -139,7 +139,7 @@ const ThreadView = ({
 
   const onSaveDraft = () => {
     if (!draftCommentRef) return;
-    draftCommentRef.change((comment: Comment) => {
+    (draftCommentRef as Ref).change((comment: Comment) => {
       comment.content = comment.draftContent;
       comment.timestamp = Date.now();
 
@@ -151,10 +151,10 @@ const ThreadView = ({
     if (!draftCommentRef) return;
     const commentValue = draftCommentRef.value() as Comment | undefined;
     if (commentValue?.content === undefined) {
-      onDeleteComment(draftCommentRef);
+      onDeleteComment(draftCommentRef as Ref);
       return;
     }
-    draftCommentRef.change((comment: Comment) => {
+    (draftCommentRef as Ref).change((comment: Comment) => {
       delete comment.draftContent;
     });
   };
@@ -178,7 +178,7 @@ const ThreadView = ({
             return (
               <CommentView
                 key={commentRef.url}
-                commentRef={commentRef}
+                commentRef={commentRef as Ref}
                 onSelect={onSelect}
                 currentContactUrl={currentAccount?.contactUrl}
               />

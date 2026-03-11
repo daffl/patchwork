@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Repo, type DocHandle } from "@automerge/automerge-repo";
-
 import { AnnotationSet } from "../../core/src/annotation-set";
 import { defineAnnotationType } from "../../core/src/annotation-type";
 
@@ -74,7 +73,7 @@ describe("annotations context", () => {
       const module = await import("../src/index");
       annotations = module.annotations;
 
-      repo = new Repo();
+      repo = new Repo({} as any);
       handle = repo.create();
       handle.change((d: any) => {
         d.title = "Test Document";
@@ -284,7 +283,7 @@ describe("annotations context", () => {
       delete (window as any).annotationContext;
       vi.resetModules();
 
-      const repo = new Repo();
+      const repo = new Repo({} as any);
       const handle = repo.create();
       handle.change((d: any) => {
         d.content = "Document content";

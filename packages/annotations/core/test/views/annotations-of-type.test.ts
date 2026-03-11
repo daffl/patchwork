@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Repo, type DocHandle } from "@automerge/automerge-repo";
-
 import { AnnotationSet } from "../../src/annotation-set";
 import { defineAnnotationType } from "../../src/annotation-type";
 
@@ -9,7 +8,7 @@ describe("AnnotationsOfType", () => {
   let handle: DocHandle<any>;
 
   beforeEach(() => {
-    repo = new Repo();
+    repo = new Repo({} as any);
     handle = repo.create();
     handle.change((d: any) => {
       d.title = "Test Document";

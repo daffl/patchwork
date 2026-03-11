@@ -28,12 +28,17 @@ import {
   parseAutomergeUrl,
   Repo,
   stringifyAutomergeUrl,
-  WebSocketClientAdapter,
   type AutomergeUrl,
   type UrlHeads,
 } from "@automerge/vanillajs";
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
+import * as subductionModule from "@automerge/automerge-subduction";
+import { WebCryptoSigner, Subduction } from "@automerge/automerge-subduction";
+import {
+  initSubductionModule,
+  SubductionStorageBridge,
+} from "@automerge/automerge-repo-subduction-bridge";
 
 declare global {
   interface Window {
@@ -58,8 +63,17 @@ workerLogChannel.onmessage = (event) => {
   (console as any)[method](...args);
 };
 
+// Main-thread Subduction: hydrate from local IndexedDB only (no peer connections).
+// The shared worker owns the WebSocket connection to the sync server.
+initSubductionModule(subductionModule);
+const signer = await WebCryptoSigner.setup();
+const storage = new SubductionStorageBridge(
+  new IndexedDBStorageAdapter("patchwork")
+);
+const subduction = await Subduction.hydrate(signer, storage);
+
 const repo = new Repo({
-  storage: new IndexedDBStorageAdapter(),
+  subduction,
   async sharePolicy(peerId) {
     return peerId.includes("shared-worker");
   },
@@ -102,16 +116,17 @@ try {
 } catch (error) {
   console.error(error);
   console.error("Falling back to tab-only repo strategy");
-  repo.networkSubsystem.addNetworkAdapter(
-    new WebSocketClientAdapter("wss://sync3.automerge.org")
+  await subduction.connectDiscover(
+    new URL("wss://subduction.sync.inkandswitch.com"),
+    signer
   );
 }
 
 document.body.style.background = "#fffffe";
 
-await repo.networkSubsystem.adapters[0].whenReady();
-// if this helps then we are sad and confused but at least it helped
+await repo.networkSubsystem.adapters[0]?.whenReady();
 await new Promise((resolve) => setTimeout(resolve, 1000));
+
 window.repo = repo;
 window.Automerge = Automerge;
 window.AutomergeRepo = AutomergeRepo;
@@ -138,7 +153,9 @@ if (initialParams.has("frame")) {
   rootElement.setAttribute("tool-id", initialParams.get("frame")!);
   const docId = initialParams.get("doc");
   const docUrl = docId
-    ? stringifyAutomergeUrl({ documentId: docId as import("@automerge/automerge-repo").DocumentId })
+    ? stringifyAutomergeUrl({
+        documentId: docId as import("@automerge/automerge-repo").DocumentId,
+      })
     : accountDocHandle.url;
   rootElement.setAttribute("doc-url", docUrl);
 } else {
@@ -147,7 +164,7 @@ if (initialParams.has("frame")) {
 }
 
 const defaultToolsUrl =
-  "automerge:2LZBb891v37vggWYQPJRbYdyBGGE" as AutomergeUrl;
+  "automerge:2EXjvP4xrcC2zbH1kNpDCoxJiVp2" as AutomergeUrl;
 
 function onModuleLoaded(name: string, mod: any) {
   if (Array.isArray(mod.plugins)) {

@@ -72,19 +72,37 @@ self.onunhandledrejection = (event) => {
 };
 
 self.addEventListener("connect", (e: MessageEvent) => {
-  console.log("[automerge worker: CONNECTED] new client connected");
   configureRepoNetworkPort(e.ports[0]);
 });
 
 const repoPromise = (async () => {
-  console.log("[automerge worker: STARTING] creating repo");
   const { Repo } = await import("@automerge/automerge-repo");
-  const { IndexedDBStorageAdapter, WebSocketClientAdapter } =
-    await import("@automerge/vanillajs");
-  const network = new WebSocketClientAdapter("wss://sync3.automerge.org");
+  const { IndexedDBStorageAdapter } = await import("@automerge/vanillajs");
+  const subductionModule = await import("@automerge/automerge-subduction");
+  const { WebCryptoSigner, Subduction } = subductionModule;
+  const { initSubductionModule, SubductionStorageBridge } =
+    await import("@automerge/automerge-repo-subduction-bridge");
+
+  initSubductionModule(subductionModule);
+
+  const signer = await WebCryptoSigner.setup();
+  const storage = new SubductionStorageBridge(
+    new IndexedDBStorageAdapter("patchwork")
+  );
+  const subduction = await Subduction.hydrate(signer, storage);
+
+  try {
+    await subduction.connectDiscover(
+      new URL("wss://subduction.sync.inkandswitch.com"),
+      signer
+    );
+    console.log("[automerge worker: CONNECTED] websocket ready");
+  } catch (e) {
+    console.warn("Subduction sync server unavailable, running local-only", e);
+  }
+
   const repo = new Repo({
-    storage: new IndexedDBStorageAdapter(),
-    network: [network],
+    subduction,
     peerId: ("shared-worker-" +
       (Math.random() * 10000).toString(36).slice(2)) as PeerId,
     async sharePolicy(peerId) {
@@ -95,11 +113,7 @@ const repoPromise = (async () => {
   repo.subscribeToRemotes([
     "3760df37-a4c6-4f66-9ecd-732039a9385d" as import("@automerge/automerge-repo").StorageId,
   ]);
-  network.whenReady().then(() => {
-    console.log("[automerge worker: CONNECTED] websocket ready");
-  });
   console.log("[automerge worker: READY] repo created");
-  (self as any).repo = repo;
   return repo;
 })();
 

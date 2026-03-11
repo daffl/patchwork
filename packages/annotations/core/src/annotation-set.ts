@@ -487,11 +487,11 @@ export class AnnotationSet
   /**
    * Iterator for all unique refs that have annotations
    */
-  get refs(): Iterable<Ref<any>> {
+  get refs(): Iterable<Ref<unknown>> {
     const self = this;
     return {
       *[Symbol.iterator]() {
-        const seenRefs = new Set<Ref<any>>();
+        const seenRefs = new Set<Ref<unknown>>();
 
         // Yield refs from local storage
         for (const ref of self.#typeIdsByRef.keys()) {
@@ -518,7 +518,7 @@ export class AnnotationSet
    * Make the annotation set iterable
    * Iterates over own annotations and all sub-annotation sets
    */
-  *[Symbol.iterator](): Iterator<[Ref<any>, AnnotationValue<any>]> {
+  *[Symbol.iterator](): Iterator<[Ref<unknown>, AnnotationValue<any>]> {
     // Yield own annotations
     for (const [, annotationsByRef] of this.#annotationsByTypeId) {
       for (const [ref, annotations] of annotationsByRef) {

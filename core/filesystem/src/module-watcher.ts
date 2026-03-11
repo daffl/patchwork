@@ -136,7 +136,7 @@ export class ModuleWatcher {
     const promises = this.handles.map((handle) => {
       const doc = handle.doc();
       const { modules = [] } = doc;
-      return this.loadModules(modules);
+      return this.loadModules(modules.map(String));
     });
     await Promise.all(promises);
   }
