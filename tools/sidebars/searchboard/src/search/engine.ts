@@ -34,7 +34,6 @@ import type {
 
 const ENGINE_VERSION = 3;
 const DOC_LOAD_TIMEOUT_MS = 30_000;
-const INDEX_LOAD_CONCURRENCY = 8;
 const REINDEX_BATCH_SIZE = 5;
 const REINDEX_INTERVAL_MS = 30_000;
 
@@ -1025,14 +1024,7 @@ export class IndexEngine {
       onProgress?.(loaded, total);
     };
 
-    const inflight = new Set<Promise<void>>();
-    for (const entry of allPending) {
-      if (this.destroyed) break;
-      const p: Promise<void> = loadOne(entry).then(() => { inflight.delete(p); });
-      inflight.add(p);
-      if (inflight.size >= INDEX_LOAD_CONCURRENCY) await Promise.race(inflight);
-    }
-    await Promise.all(inflight);
+    await Promise.all(allPending.map(loadOne));
 
     if (total > 0)
       log(`  loadIndexDocs: ${total} total, ${failed} failed, ${versionMismatch} version-mismatch, slowest=${fmt(slowest)} (${slowestLabel})`);

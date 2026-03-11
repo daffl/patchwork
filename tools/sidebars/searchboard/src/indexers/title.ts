@@ -21,7 +21,7 @@ export const titleIndexer: Indexer<TitleData, TitleState> = {
   build(entries: Iterable<[AutomergeUrl, TitleData]>): TitleState {
     const state: TitleState = [];
     for (const [url, data] of entries) {
-      const title = data.title as unknown as string;
+      const title = String(data.title);
       state.push({ url, title, titleLower: title.toLowerCase() });
     }
     return state;
@@ -34,7 +34,7 @@ export const titleIndexer: Indexer<TitleData, TitleState> = {
   ): TitleState {
     const filtered = state.filter((e) => e.url !== docUrl);
     if (entry) {
-      const title = entry.title as unknown as string;
+      const title = String(entry.title);
       filtered.push({ url: docUrl, title, titleLower: title.toLowerCase() });
     }
     return filtered;

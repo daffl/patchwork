@@ -25,7 +25,7 @@ export const datatypeIndexer: Indexer<DatatypeData, DatatypeState> = {
   build(entries: Iterable<[AutomergeUrl, DatatypeData]>): DatatypeState {
     const state: DatatypeState = new Map();
     for (const [url, data] of entries) {
-      const type = data.type as unknown as string;
+      const type = String(data.type);
       let set = state.get(type);
       if (!set) {
         set = new Set();
@@ -45,7 +45,7 @@ export const datatypeIndexer: Indexer<DatatypeData, DatatypeState> = {
       set.delete(docUrl);
     }
     if (entry) {
-      const type = entry.type as unknown as string;
+      const type = String(entry.type);
       let set = state.get(type);
       if (!set) {
         set = new Set();
