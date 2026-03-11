@@ -39,6 +39,36 @@ function buildTermPositions(tokens: string[]): Record<string, number[]> {
   return positions;
 }
 
+function encodeVarints(nums: number[]): Uint8Array {
+  const buf: number[] = [];
+  for (const n of nums) {
+    let v = n;
+    while (v >= 0x80) {
+      buf.push((v & 0x7f) | 0x80);
+      v >>>= 7;
+    }
+    buf.push(v & 0x7f);
+  }
+  return new Uint8Array(buf);
+}
+
+function decodeVarints(buf: Uint8Array): number[] {
+  const nums: number[] = [];
+  let i = 0;
+  while (i < buf.length) {
+    let n = 0,
+      shift = 0;
+    while (i < buf.length) {
+      const b = buf[i++];
+      n |= (b & 0x7f) << shift;
+      if (!(b & 0x80)) break;
+      shift += 7;
+    }
+    nums.push(n >>> 0);
+  }
+  return nums;
+}
+
 function bm25Score(
   tf: number,
   df: number,
@@ -74,7 +104,7 @@ function hasConsecutivePositions(positionArrays: number[][]): boolean {
 
 export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
   {
-    version: 1,
+    version: 2,
 
     async index(doc: unknown, link: DocLink): Promise<FulltextData> {
       const text = extractText(doc, link.type);
@@ -100,7 +130,7 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
       const newTermSet: Record<string, true> = Object.create(null);
       for (const [term, positions] of Object.entries(entry.terms)) {
         if (!data.terms[term]) data.terms[term] = {};
-        data.terms[term][docUrl] = positions;
+        data.terms[term][docUrl] = encodeVarints(positions);
         newTermSet[term] = true;
       }
       data.docTerms[docUrl] = newTermSet;
@@ -135,10 +165,13 @@ export const fulltextIndexer: IndexImplementation<FulltextData, FulltextState> =
             index.set(term, postings);
           }
           for (const [url, positions] of Object.entries(
-            docs as Record<string, number[]>
+            docs as Record<string, unknown>
           )) {
-            if (Array.isArray(positions)) {
-              postings.push({ url: url as AutomergeUrl, positions });
+            if (positions instanceof Uint8Array) {
+              postings.push({
+                url: url as AutomergeUrl,
+                positions: decodeVarints(positions),
+              });
             }
           }
         }

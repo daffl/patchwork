@@ -31,7 +31,7 @@ const warn = (...args: unknown[]) =>
 // ── Constants ──
 
 const ENGINE_VERSION = 2;
-const DOC_LOAD_TIMEOUT_MS = 5000;
+const DOC_LOAD_TIMEOUT_MS = 30_000;
 
 // ── Shared utilities ──
 
