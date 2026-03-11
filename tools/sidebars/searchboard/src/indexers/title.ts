@@ -1,4 +1,5 @@
 import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { ImmutableString } from "@automerge/automerge";
 import type {
   Indexer,
   DocMeta,
@@ -6,25 +7,22 @@ import type {
   SearchResult,
 } from "../search/types.ts";
 
-type TitleData = { title: string };
+type TitleData = { title: ImmutableString };
 type TitleEntry = { url: AutomergeUrl; title: string; titleLower: string };
 type TitleState = TitleEntry[];
 
 export const titleIndexer: Indexer<TitleData, TitleState> = {
-  version: 1,
+  version: 2,
 
   async extract(_doc: unknown, meta: DocMeta): Promise<TitleData> {
-    return { title: meta.name };
+    return { title: new ImmutableString(meta.name) };
   },
 
   build(entries: Iterable<[AutomergeUrl, TitleData]>): TitleState {
     const state: TitleState = [];
     for (const [url, data] of entries) {
-      state.push({
-        url,
-        title: data.title,
-        titleLower: data.title.toLowerCase(),
-      });
+      const title = data.title as unknown as string;
+      state.push({ url, title, titleLower: title.toLowerCase() });
     }
     return state;
   },
@@ -36,11 +34,8 @@ export const titleIndexer: Indexer<TitleData, TitleState> = {
   ): TitleState {
     const filtered = state.filter((e) => e.url !== docUrl);
     if (entry) {
-      filtered.push({
-        url: docUrl,
-        title: entry.title,
-        titleLower: entry.title.toLowerCase(),
-      });
+      const title = entry.title as unknown as string;
+      filtered.push({ url: docUrl, title, titleLower: title.toLowerCase() });
     }
     return filtered;
   },

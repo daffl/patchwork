@@ -1,4 +1,5 @@
 import type { AutomergeUrl } from "@automerge/automerge-repo";
+import { ImmutableString } from "@automerge/automerge";
 import type {
   Indexer,
   DocMeta,
@@ -6,11 +7,11 @@ import type {
   SearchResult,
 } from "../search/types.ts";
 
-type DatatypeData = { type: string };
+type DatatypeData = { type: ImmutableString };
 type DatatypeState = Map<string, Set<AutomergeUrl>>;
 
 export const datatypeIndexer: Indexer<DatatypeData, DatatypeState> = {
-  version: 1,
+  version: 2,
 
   async extract(doc: unknown, meta: DocMeta): Promise<DatatypeData> {
     const patchwork = (doc as Record<string, unknown>)?.["@patchwork"] as
@@ -18,16 +19,17 @@ export const datatypeIndexer: Indexer<DatatypeData, DatatypeState> = {
       | undefined;
     const type =
       typeof patchwork?.type === "string" ? patchwork.type : meta.type;
-    return { type };
+    return { type: new ImmutableString(type) };
   },
 
   build(entries: Iterable<[AutomergeUrl, DatatypeData]>): DatatypeState {
     const state: DatatypeState = new Map();
     for (const [url, data] of entries) {
-      let set = state.get(data.type);
+      const type = data.type as unknown as string;
+      let set = state.get(type);
       if (!set) {
         set = new Set();
-        state.set(data.type, set);
+        state.set(type, set);
       }
       set.add(url);
     }
@@ -43,10 +45,11 @@ export const datatypeIndexer: Indexer<DatatypeData, DatatypeState> = {
       set.delete(docUrl);
     }
     if (entry) {
-      let set = state.get(entry.type);
+      const type = entry.type as unknown as string;
+      let set = state.get(type);
       if (!set) {
         set = new Set();
-        state.set(entry.type, set);
+        state.set(type, set);
       }
       set.add(docUrl);
     }
