@@ -1,42 +1,29 @@
 import type { AutomergeUrl } from "@automerge/automerge-repo";
-import type { DocLink, FolderDoc } from "@inkandswitch/patchwork-filesystem";
+import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 import type { PluginDescription } from "@inkandswitch/patchwork-plugins";
 
-export type IndexedFolderDoc = FolderDoc & {
-  "@patchwork": {
-    indexes?: {
-      "@engine-version"?: number;
-      [indexerId: string]: AutomergeUrl | number | undefined;
-    };
-    [key: string]: unknown;
-  };
-};
+// ── Public types ──
 
-export interface IndexDescription extends PluginDescription {
-  type: "patchwork:index";
-}
+export type DocMeta = { url: AutomergeUrl; name: string; type: string };
 
-export type IndexDocCompactStats = {
-  numOps: number;
-  numChanges: number;
-  savedBytes: number;
-};
-
-export type IndexImplementation<T, S = any> = {
+export type Indexer<T, S = unknown> = {
   version: number;
 
-  index(doc: unknown, link: DocLink, signal?: AbortSignal): Promise<T>;
-
-  writeData(data: any, docUrl: AutomergeUrl, entry: T): void;
-  removeData(data: any, docUrl: AutomergeUrl): void;
-
-  build(dataSections: any[]): S;
+  extract(
+    doc: unknown,
+    meta: DocMeta,
+    signal?: AbortSignal,
+  ): Promise<T | null>;
+  build(entries: Iterable<[AutomergeUrl, T]>): S;
   update(state: S, docUrl: AutomergeUrl, entry: T | null): S;
   search(query: ParsedQuery, state: S): Promise<SearchResult[]>;
 
-  describe?(state: S, docUrl: AutomergeUrl): Record<string, unknown> | undefined;
   filter?(query: ParsedQuery, state: S): Set<AutomergeUrl> | null;
-  shouldCompact?(stats: IndexDocCompactStats): boolean;
+  describe?(
+    state: S,
+    docUrl: AutomergeUrl,
+  ): Record<string, unknown> | undefined;
+  shouldCompact?(stats: CompactStats): boolean;
 };
 
 export type ParsedQuery = {
@@ -56,12 +43,86 @@ export type SearchMatch = {
   snippet?: string;
 };
 
+export type CompactStats = {
+  numOps: number;
+  numChanges: number;
+  savedBytes: number;
+};
+
+export type FailedIndex = {
+  indexerId: string;
+  url: AutomergeUrl;
+  error: string;
+};
+
+export type FolderStatus = {
+  indexed: boolean;
+  indexerIds: string[];
+  failedIndexes: FailedIndex[];
+  state: "normal" | "error";
+};
+
+export type EngineStats = {
+  folders: number;
+  indexedFolders: number;
+  unindexedFolders: number;
+  failedIndexCount: number;
+  indexers: number;
+  trackedDocs: number;
+  perIndexer: IndexerStats[];
+};
+
+export type IndexerStats = {
+  id: string;
+  version: number;
+  docsIndexed: number;
+  totalHeadsTracked: number;
+  indexDocCount: number;
+  totalSavedBytes: number;
+  totalOps: number;
+  totalChanges: number;
+  perFolder: IndexDocStats[];
+};
+
+export type IndexDocStats = {
+  folderUrl: AutomergeUrl;
+  docsIndexed: number;
+  headsTracked: number;
+  savedBytes: number;
+  numOps: number;
+  numChanges: number;
+};
+
+export type InitProgress = {
+  phase: "folders" | "indexes";
+  loaded: number;
+  total: number;
+};
+
+// ── Plugin registration ──
+
+export interface IndexDescription extends PluginDescription {
+  type: "patchwork:index";
+}
+
+// ── Internal types (used by engine.ts) ──
+
+export type IndexedFolderDoc = FolderDoc & {
+  "@patchwork": {
+    indexes?: {
+      "@engine-version"?: number;
+      [indexerId: string]: AutomergeUrl | number | undefined;
+    };
+    [key: string]: unknown;
+  };
+};
+
 export type IndexDoc = {
   "@patchwork": { type: "patchwork:index-data" };
-  indexerId: string; // "nomic-embed-1.5", "fulltext", "title", "datatype"
+  indexerId: string;
   indexerVersion: number;
   heads: Record<AutomergeUrl, HeadsEntry>;
-  data: unknown; // { 'markdown': {doc1: true,doc2: true,doc3: true} } or { 'url1': [...vector] } or { 'url1': 'Some Title' }
+  data: Record<AutomergeUrl, unknown>;
 };
 
 export type HeadsEntry = {

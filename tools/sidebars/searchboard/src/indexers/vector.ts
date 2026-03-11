@@ -1,13 +1,13 @@
 import type { AutomergeUrl } from "@automerge/automerge-repo";
-import type { DocLink } from "@inkandswitch/patchwork-filesystem";
 import type {
-  IndexImplementation,
+  Indexer,
+  DocMeta,
   ParsedQuery,
   SearchResult,
 } from "../search/types.ts";
 import { extractText } from "../search/text-extraction.ts";
 
-type VectorData = { vector: Uint8Array };
+type VectorData = { vector: Float32Array };
 type VectorState = Map<AutomergeUrl, Float32Array>;
 
 const MODEL_ID = "nomic-ai/nomic-embed-text-v1.5";
@@ -48,13 +48,13 @@ async function loadModel(): Promise<{ tokenizer: any; model: any }> {
           });
           activeDevice = attempt.device;
           console.log(
-            `[searchboard:vector] Model loaded on ${attempt.device} (${attempt.dtype})`
+            `[searchboard:vector] Model loaded on ${attempt.device} (${attempt.dtype})`,
           );
           break;
         } catch (e) {
           console.warn(
             `[searchboard:vector] Failed ${attempt.device}/${attempt.dtype}:`,
-            e
+            e,
           );
           if (attempt.device === "wasm") throw e;
         }
@@ -87,16 +87,6 @@ async function embed(text: string, prefix: string): Promise<Float32Array> {
   return new Float32Array(final.data as Float32Array);
 }
 
-function float32ToUint8(vec: Float32Array): Uint8Array {
-  return new Uint8Array(vec.buffer, vec.byteOffset, vec.byteLength);
-}
-
-function uint8ToFloat32(bytes: Uint8Array): Float32Array {
-  const aligned = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(aligned).set(bytes);
-  return new Float32Array(aligned);
-}
-
 function cosineSim(a: Float32Array, b: Float32Array): number {
   let dot = 0,
     normA = 0,
@@ -112,38 +102,22 @@ function cosineSim(a: Float32Array, b: Float32Array): number {
 
 const INDEXABLE_TYPES = new Set(["essay", "markdown", "tldraw"]);
 
-export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
+export const vectorIndexer: Indexer<VectorData, VectorState> = {
   version: 1,
 
-  async index(doc: unknown, link: DocLink): Promise<VectorData> {
-    if (!INDEXABLE_TYPES.has(link.type)) {
-      throw new Error(`Skipping vector indexing for type "${link.type}"`);
-    }
-    const text = extractText(doc, link.type);
-    if (!text.trim()) {
-      throw new Error("No text content to embed");
-    }
+  async extract(doc: unknown, meta: DocMeta): Promise<VectorData | null> {
+    if (!INDEXABLE_TYPES.has(meta.type)) return null;
+    const text = extractText(doc, meta.type);
+    if (!text.trim()) return null;
     const vec = await embed(text, TASK_PREFIX);
-    return { vector: float32ToUint8(vec) };
+    return { vector: vec };
   },
 
-  writeData(data: any, docUrl: AutomergeUrl, entry: VectorData): void {
-    data[docUrl] = entry;
-  },
-
-  removeData(data: any, docUrl: AutomergeUrl): void {
-    delete data[docUrl];
-  },
-
-  build(dataSections: any[]): VectorState {
+  build(entries: Iterable<[AutomergeUrl, VectorData]>): VectorState {
     const state: VectorState = new Map();
-    for (const section of dataSections) {
-      if (!section) continue;
-      for (const [url, entry] of Object.entries(section)) {
-        const data = entry as VectorData;
-        if (data?.vector) {
-          state.set(url as AutomergeUrl, uint8ToFloat32(data.vector));
-        }
+    for (const [url, data] of entries) {
+      if (data?.vector) {
+        state.set(url, data.vector instanceof Float32Array ? data.vector : new Float32Array(data.vector));
       }
     }
     return state;
@@ -152,10 +126,10 @@ export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
   update(
     state: VectorState,
     docUrl: AutomergeUrl,
-    entry: VectorData | null
+    entry: VectorData | null,
   ): VectorState {
     if (entry) {
-      state.set(docUrl, uint8ToFloat32(entry.vector));
+      state.set(docUrl, entry.vector instanceof Float32Array ? entry.vector : new Float32Array(entry.vector));
     } else {
       state.delete(docUrl);
     }
@@ -164,7 +138,7 @@ export const vectorIndexer: IndexImplementation<VectorData, VectorState> = {
 
   async search(
     query: ParsedQuery,
-    state: VectorState
+    state: VectorState,
   ): Promise<SearchResult[]> {
     if (!state) return [];
     if (query.terms.length === 0 && query.phrases.length === 0) return [];

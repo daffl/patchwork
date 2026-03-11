@@ -1,7 +1,7 @@
 import type { AutomergeUrl } from "@automerge/automerge-repo";
-import type { DocLink } from "@inkandswitch/patchwork-filesystem";
 import type {
-  IndexImplementation,
+  Indexer,
+  DocMeta,
   ParsedQuery,
   SearchResult,
 } from "../search/types.ts";
@@ -10,31 +10,16 @@ type TitleData = { title: string };
 type TitleEntry = { url: AutomergeUrl; title: string; titleLower: string };
 type TitleState = TitleEntry[];
 
-export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
+export const titleIndexer: Indexer<TitleData, TitleState> = {
   version: 1,
 
-  async index(_doc: unknown, link: DocLink): Promise<TitleData> {
-    return { title: link.name };
+  async extract(_doc: unknown, meta: DocMeta): Promise<TitleData> {
+    return { title: meta.name };
   },
 
-  writeData(data: any, docUrl: AutomergeUrl, entry: TitleData): void {
-    data[docUrl] = entry;
-  },
-
-  removeData(data: any, docUrl: AutomergeUrl): void {
-    delete data[docUrl];
-  },
-
-  build(dataSections: any[]): TitleState {
-    const all = new Map<AutomergeUrl, TitleData>();
-    for (const section of dataSections) {
-      if (!section) continue;
-      for (const [url, entry] of Object.entries(section)) {
-        all.set(url as AutomergeUrl, entry as TitleData);
-      }
-    }
+  build(entries: Iterable<[AutomergeUrl, TitleData]>): TitleState {
     const state: TitleState = [];
-    for (const [url, data] of all) {
+    for (const [url, data] of entries) {
       state.push({
         url,
         title: data.title,
@@ -47,7 +32,7 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
   update(
     state: TitleState,
     docUrl: AutomergeUrl,
-    entry: TitleData | null
+    entry: TitleData | null,
   ): TitleState {
     const filtered = state.filter((e) => e.url !== docUrl);
     if (entry) {
@@ -62,7 +47,7 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
 
   describe(
     state: TitleState,
-    docUrl: AutomergeUrl
+    docUrl: AutomergeUrl,
   ): Record<string, unknown> | undefined {
     if (!state) return undefined;
     const entry = state.find((e) => e.url === docUrl);
@@ -72,7 +57,7 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
 
   async search(
     query: ParsedQuery,
-    state: TitleState
+    state: TitleState,
   ): Promise<SearchResult[]> {
     if (!state) return [];
     if (query.terms.length === 0 && query.phrases.length === 0) return [];
@@ -81,12 +66,10 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
 
     for (const entry of state) {
       let score = 0;
-      const snippets: string[] = [];
 
       for (const term of query.terms) {
         if (entry.titleLower.includes(term)) {
           score += 0.5;
-          snippets.push(term);
           if (entry.titleLower.startsWith(term)) {
             score += 0.3;
           }
@@ -96,7 +79,6 @@ export const titleIndexer: IndexImplementation<TitleData, TitleState> = {
       for (const phrase of query.phrases) {
         if (entry.titleLower.includes(phrase.toLowerCase())) {
           score += 0.8;
-          snippets.push(phrase);
         }
       }
 

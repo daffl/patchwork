@@ -3,7 +3,7 @@ import { render } from "solid-js/web";
 import { type ToolImplementation } from "@inkandswitch/patchwork-plugins";
 import type { TinyPatchworkAccountDoc } from "./types.ts";
 import "solid-devtools/setup";
-import type { IndexImplementation } from "./search/types.ts";
+import type { Indexer } from "./search/types.ts";
 
 function addStyles(element: HTMLElement, textContent: string) {
   const id = "searchboard-styles";
@@ -44,7 +44,7 @@ export const plugins = [
     id: "datatype",
     type: "patchwork:index" as const,
     name: "Datatype",
-    async load(): Promise<IndexImplementation<any, any>> {
+    async load(): Promise<Indexer<any, any>> {
       const { datatypeIndexer } = await import("./indexers/datatype.ts");
       return datatypeIndexer;
     },
@@ -53,7 +53,7 @@ export const plugins = [
     id: "title",
     type: "patchwork:index" as const,
     name: "Title",
-    async load(): Promise<IndexImplementation<any, any>> {
+    async load(): Promise<Indexer<any, any>> {
       const { titleIndexer } = await import("./indexers/title.ts");
       return titleIndexer;
     },
@@ -62,7 +62,7 @@ export const plugins = [
     id: "fulltext",
     type: "patchwork:index" as const,
     name: "Fulltext",
-    async load(): Promise<IndexImplementation<any, any>> {
+    async load(): Promise<Indexer<any, any>> {
       const { fulltextIndexer } = await import("./indexers/fulltext.ts");
       return fulltextIndexer;
     },
@@ -71,7 +71,7 @@ export const plugins = [
     id: "nomic-embed-1.5",
     type: "patchwork:index" as const,
     name: "Vector Embeddings (nomic-embed-1.5)",
-    async load(): Promise<IndexImplementation<any, any>> {
+    async load(): Promise<Indexer<any, any>> {
       try {
         await import("@huggingface/transformers");
       } catch {

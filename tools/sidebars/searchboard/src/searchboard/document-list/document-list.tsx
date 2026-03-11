@@ -27,7 +27,7 @@ import Folder from "./folder.tsx";
 import Item from "./item.tsx";
 import { ItemName } from "./name.tsx";
 import { ShareModal } from "../share-modal.tsx";
-import type { FolderIndexStatus } from "../../search/engine.ts";
+import type { FolderStatus } from "../../search/types.ts";
 
 // TODO: Re-enable when secure copy feature is ready
 const MAKE_SECURE_COPY_ENABLED = false;
@@ -53,7 +53,7 @@ export interface DocumentListProps {
   element: PatchworkViewElement;
   rootFolderHandle: DocHandle<FolderDoc>;
   engineReady?: boolean;
-  getFolderIndexStatus?: (url: AutomergeUrl) => FolderIndexStatus | undefined;
+  getFolderIndexStatus?: (url: AutomergeUrl) => FolderStatus | undefined;
   onIndexFolder?: (url: AutomergeUrl) => void;
   onIndexFolderRecursive?: (url: AutomergeUrl) => void;
   onCompactFolder?: (url: AutomergeUrl) => void;

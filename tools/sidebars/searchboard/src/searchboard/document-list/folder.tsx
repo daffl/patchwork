@@ -19,7 +19,7 @@ import { DocumentList } from "./document-list.tsx";
 import Item from "./item.tsx";
 import { ItemName } from "./name.tsx";
 import { Chevron, BookIcon } from "../icons.tsx";
-import type { FolderIndexStatus } from "../../search/engine.ts";
+import type { FolderStatus } from "../../search/types.ts";
 import { DropdownMenu } from "@kobalte/core/dropdown-menu";
 import {
   dropTarget,
@@ -43,7 +43,7 @@ export default function Folder(props: {
   element: PatchworkViewElement;
   rootFolderHandle: DocHandle<FolderDoc>;
   engineReady?: boolean;
-  getFolderIndexStatus?: (url: AutomergeUrl) => FolderIndexStatus | undefined;
+  getFolderIndexStatus?: (url: AutomergeUrl) => FolderStatus | undefined;
   onIndexFolder?: (url: AutomergeUrl) => void;
   onIndexFolderRecursive?: (url: AutomergeUrl) => void;
   onCompactFolder?: (url: AutomergeUrl) => void;
@@ -57,7 +57,6 @@ export default function Folder(props: {
 
   const [folder, handle] = useDocument<FolderDoc>(() => props.url, props);
 
-  // Create a new Set with the current folder URL to prevent circular references
   const nextVisitedFolders = new Set(props.visitedFolders ?? []);
   nextVisitedFolders.add(props.url);
 
@@ -72,7 +71,6 @@ export default function Folder(props: {
     return filter();
   });
 
-  // lol @ this huge hack
   onMount(() => {
     setTimeout(() => {
       const has = !!ref()?.querySelector(
@@ -92,7 +90,6 @@ export default function Folder(props: {
   ) {
     log("Folder drop handler called for:", folderUrl);
 
-    // Handle file drops from OS - add to beginning of folder
     if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
       await handleFilesDrop(
         event.dataTransfer.files,
@@ -147,17 +144,13 @@ export default function Folder(props: {
         event.preventDefault();
         event.stopPropagation();
 
-        // Update drop effect based on copy mode
         const effect = copyMode() ? "copy" : "move";
         event.dataTransfer!.dropEffect = effect;
 
-        // Only set "inside" if we're not directly over an item element
-        // (If we're over an item, it will set its own above/below/inside position)
         const target = event.target as Element;
         const isOverItem = target.closest(".document-list-item");
 
         if (!isOverItem) {
-          // Dropping into folder empty space
           throttledSetDropTarget({ id: props.url, position: "inside" });
         }
       }}
@@ -172,8 +165,6 @@ export default function Folder(props: {
         event.preventDefault();
         event.stopPropagation();
 
-        // Check the drop position - only handle "inside" drops
-        // (The item handles its own "above" and "below" drops)
         const target = dropTarget();
 
         if (target?.position === "inside") {
@@ -236,7 +227,7 @@ export default function Folder(props: {
             };
             const hasIndex = () => {
               const s = status();
-              return s && (s.indexed || s.hasLegacyFormat);
+              return s && s.indexed;
             };
             const hasFailed = () => {
               const s = status();
@@ -244,12 +235,10 @@ export default function Folder(props: {
             };
             const iconClass = () => {
               const s = status();
-              if (!s || (!s.indexed && !s.hasLegacyFormat && !hasFailed()))
+              if (!s || (!s.indexed && !hasFailed()))
                 return "folder-index-icon folder-index-icon--none";
               if (hasFailed())
                 return "folder-index-icon folder-index-icon--error";
-              if (s.hasLegacyFormat || s.missingEngineVersion)
-                return "folder-index-icon folder-index-icon--stale";
               return "folder-index-icon folder-index-icon--active";
             };
             const progress = () => props.indexingProgress;
@@ -335,16 +324,6 @@ export default function Folder(props: {
                         const s = () => status()!;
                         return (
                           <>
-                            <Show when={s().hasLegacyFormat}>
-                              <div class="folder-index-detail__warning">
-                                Legacy format
-                              </div>
-                            </Show>
-                            <Show when={s().missingEngineVersion}>
-                              <div class="folder-index-detail__warning">
-                                Missing engine version
-                              </div>
-                            </Show>
                             <Show when={s().indexerIds.length > 0}>
                               <div class="folder-index-detail__indexers">
                                 <For each={s().indexerIds}>

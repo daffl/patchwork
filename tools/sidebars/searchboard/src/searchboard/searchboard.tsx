@@ -23,14 +23,9 @@ import { useSubscribe } from "@inkandswitch/subscribables-solid";
 import { $selectedDocUrls } from "@inkandswitch/annotations-selection";
 import { createSignal, createEffect, Show, For, onCleanup } from "solid-js";
 import { handleFilesDrop } from "./document-list/file-drop.ts";
-import {
-  createSearchEngine,
-  type SearchEngine,
-  type EngineStats,
-  type InitProgress,
-} from "../search/engine.ts";
+import { IndexEngine } from "../search/engine.ts";
 import { parseQuery, getQuerySpans, type QuerySpan } from "../search/query-parser.ts";
-import type { SearchResult } from "../search/types.ts";
+import type { SearchResult, EngineStats, InitProgress } from "../search/types.ts";
 
 export function Searchboard(
   props: PatchworkToolProps<TinyPatchworkAccountDoc | FolderDoc>
@@ -161,7 +156,7 @@ export function Searchboard(
 
 
   // engine lifecycle
-  let engine: SearchEngine | undefined;
+  let engine: IndexEngine | undefined;
   let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 
   createEffect(() => {
@@ -172,7 +167,7 @@ export function Searchboard(
 
     if (!rootUrl) return;
 
-    engine = createSearchEngine();
+    engine = new IndexEngine();
     engine
       .init(rootUrl, props.repo, (progress) => setInitProgress(progress))
       .then(() => {
@@ -320,9 +315,6 @@ export function Searchboard(
                   {stats().indexedFolders}/{stats().folders} folders &middot;{" "}
                   {stats().indexers} indexers &middot;{" "}
                   {stats().trackedDocs} docs
-                  <Show when={stats().malformedFolders > 0}>
-                    {" "}&middot; <span class="searchboard__panel-warning">{stats().malformedFolders} malformed</span>
-                  </Show>
                   <Show when={stats().failedIndexCount > 0}>
                     {" "}&middot; <span class="searchboard__panel-error">{stats().failedIndexCount} failed</span>
                   </Show>
@@ -346,22 +338,6 @@ export function Searchboard(
                 {indexingProgress()!.total}…
               </Show>
             </button>
-            <Show when={debugStats()?.malformedFolders}>
-              <button
-                class="searchboard__panel-button"
-                onClick={() => {
-                  const result = engine?.repairAllIndexes();
-                  if (result) {
-                    setIndexingStatus(`Repaired ${result.repaired} folders`);
-                    setTimeout(() => setIndexingStatus(""), 3000);
-                  }
-                  setDebugStats(engine?.stats() ?? null);
-                }}
-                disabled={isIndexing()}
-              >
-                Repair malformed
-              </button>
-            </Show>
             <Show when={debugStats()?.failedIndexCount}>
               <button
                 class="searchboard__panel-button searchboard__panel-button--danger"
@@ -377,9 +353,21 @@ export function Searchboard(
               </button>
             </Show>
             <button
+              class="searchboard__panel-button"
+              onClick={() => {
+                const n = engine?.compactAll() ?? 0;
+                setIndexingStatus(`Compacted ${n} index doc(s)`);
+                setTimeout(() => setIndexingStatus(""), 4000);
+                setDebugStats(engine?.stats() ?? null);
+              }}
+              disabled={isIndexing() || !engineReady()}
+            >
+              Compact all
+            </button>
+            <button
               class="searchboard__panel-button searchboard__panel-button--danger"
               onClick={() => {
-                engine?.clearIndexes();
+                engine?.clearAll();
                 setDebugStats(engine?.stats() ?? null);
               }}
               disabled={isIndexing()}
@@ -391,11 +379,11 @@ export function Searchboard(
               classList={{ "searchboard__panel-button--active": reindexLoopRunning() }}
               onClick={() => {
                 if (reindexLoopRunning()) {
-                  engine?.stopReindexLoop();
+                  engine?.reindexLoop.stop();
                 } else {
-                  engine?.startReindexLoop();
+                  engine?.reindexLoop.start();
                 }
-                setReindexLoopRunning(engine?.isReindexLoopRunning() ?? false);
+                setReindexLoopRunning(engine?.reindexLoop.isRunning() ?? false);
               }}
               disabled={isIndexing() || !engineReady()}
             >
@@ -494,17 +482,17 @@ export function Searchboard(
               element={props.element}
               rootFolderHandle={folderHandle.latest!}
               engineReady={engineReady()}
-              getFolderIndexStatus={engineReady() ? (url: AutomergeUrl) => engine?.folderIndexStatus(url) : undefined}
+              getFolderIndexStatus={engineReady() ? (url: AutomergeUrl) => engine?.folderStatus(url) : undefined}
               onIndexFolder={(url: AutomergeUrl) => handleIndexFolder(url, { recursive: false })}
               onIndexFolderRecursive={(url: AutomergeUrl) => handleIndexFolder(url, { recursive: true })}
-              onCompactFolder={engineReady() ? (url: AutomergeUrl) => engine?.compactFolderIndexes(url) : undefined}
+              onCompactFolder={engineReady() ? (url: AutomergeUrl) => engine?.compactFolder(url) : undefined}
               indexingProgress={indexingProgress()}
               onClearFolderIndexes={(url: AutomergeUrl) => {
-                engine?.clearFolderIndexes(url);
+                engine?.clearFolder(url);
                 setDebugStats(engine?.stats() ?? null);
               }}
               onRebuildFailedIndex={engineReady() ? (folderUrl: AutomergeUrl, indexerId: string) => {
-                engine?.rebuildFailedIndex(folderUrl, indexerId);
+                engine?.clearFailedIndex(folderUrl, indexerId);
                 setDebugStats(engine?.stats() ?? null);
               } : undefined}
             />
