@@ -9,7 +9,7 @@ import type { AutomergeUrl } from "@automerge/automerge-repo";
 import { annotations as globalAnnotations } from "@inkandswitch/annotations-context";
 import { AnnotationSet } from "@inkandswitch/annotations";
 import { IsSelected } from "@inkandswitch/annotations-selection";
-import { computed } from "@inkandswitch/subscribables";
+import { computed, type Store } from "nanostores";
 import {
   CommentThread,
   SerializedCommentThread,
@@ -314,7 +314,7 @@ const CommentView = ({
 };
 
 const $allActiveThreadRefs = computed(
-  globalAnnotations,
+  globalAnnotations as unknown as Store,
   () =>
     new Set(
       Array.from(globalAnnotations.entriesOfType(CommentThread)).map(
@@ -323,7 +323,7 @@ const $allActiveThreadRefs = computed(
     )
 );
 
-const $selectedRefs = computed(globalAnnotations, () => {
+const $selectedRefs = computed(globalAnnotations as unknown as Store, () => {
   return new Set(
     Array.from(globalAnnotations.entriesOfType(IsSelected)).map(
       ([ref, _annotation]) => ref

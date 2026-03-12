@@ -1,46 +1,19 @@
-import {
-  isSubscribableValue,
-  type Subscribable,
-  type SubscribableObject,
-  type SubscribableValue,
-} from "@inkandswitch/subscribables";
-import { from, onCleanup, type Accessor } from "solid-js";
-import { createStore, reconcile } from "solid-js/store";
+import { createSignal, onCleanup, type Accessor } from "solid-js";
 
-/**
- * Subscribes to a Subscribable and returns a reactive accessor.
- *
- * For SubscribableObject: Uses Solid's `from` to convert the subscribable to a Solid signal.
- * For SubscribableValue: Uses a store with `reconcile` for efficient deep updates.
- */
-export function useSubscribe<T extends object>(
-  subscribable: SubscribableObject<T>
-): Accessor<T>;
-export function useSubscribe<T>(
-  subscribable: SubscribableValue<T>
-): Accessor<T>;
-export function useSubscribe<T>(subscribable: Subscribable<T>): Accessor<T>;
-export function useSubscribe<T>(
-  subscribable: Subscribable<T> | undefined
-): Accessor<T | undefined>;
-export function useSubscribe<T>(
-  subscribable: Subscribable<T>
-): Accessor<T | undefined> {
-  if (isSubscribableValue(subscribable)) {
-    // For SubscribableValue: use createStore with reconcile for granular updates
-    const [store, setStore] = createStore<{ value: T }>({
-      value: subscribable.value,
-    });
+interface Listenable<T> {
+  get(): T;
+  listen(callback: (value: T) => void): () => void;
+}
 
-    const unsubscribe = subscribable.subscribe((newValue) => {
-      setStore(reconcile({ value: newValue }));
-    });
+export function useSubscribe<T>(store: Listenable<T>): Accessor<T>;
+export function useSubscribe<T>(store?: Listenable<T>): Accessor<T | undefined>;
+export function useSubscribe<T>(store?: Listenable<T>): Accessor<T | undefined> {
+  if (!store) return () => undefined;
 
-    onCleanup(unsubscribe);
-
-    return () => store.value;
-  }
-
-  // For SubscribableObject: use Solid's `from` to convert to a Solid signal
-  return from<T>(subscribable, subscribable) as Accessor<T>;
+  // equals: false because annotation objects return the same reference from .get()
+  // but their contents change — we need Solid to always propagate the update
+  const [value, setValue] = createSignal<T>(store.get(), { equals: false });
+  const unsub = store.listen((v) => setValue(() => v));
+  onCleanup(unsub);
+  return value;
 }

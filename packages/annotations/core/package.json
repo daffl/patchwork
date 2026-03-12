@@ -28,7 +28,6 @@
   },
   "dependencies": {
     "@automerge/automerge-repo": "catalog:",
-    "@inkandswitch/subscribables": "workspace:*",
     "eventemitter3": "^5.0.1"
   }
 }

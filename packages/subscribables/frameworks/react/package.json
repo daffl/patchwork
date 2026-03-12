@@ -17,9 +17,7 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "dependencies": {
-    "@inkandswitch/subscribables": "workspace:^"
-  },
+  "dependencies": {},
   "peerDependencies": {
     "react": "^18.0.0"
   },

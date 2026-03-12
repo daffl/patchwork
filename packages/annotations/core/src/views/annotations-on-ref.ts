@@ -1,4 +1,3 @@
-import { SubscribableObject, SubscriberSet } from "@inkandswitch/subscribables";
 import { type Ref } from "@automerge/automerge-repo";
 import EventEmitter from "eventemitter3";
 import { AnnotationType, AnnotationValue } from "../annotation-type";
@@ -24,11 +23,11 @@ const viewCleanupRegistry = new FinalizationRegistry<() => void>((cleanup) =>
  */
 export class AnnotationsOnRef<T = unknown>
   extends EventEmitter<AnnotationEvents>
-  implements AnnotationSource<T>, SubscribableObject<AnnotationsOnRef<T>>
+  implements AnnotationSource<T>
 {
   #source: AnnotationSource;
   #ref: Ref<T>;
-  #subscriberSet = new SubscriberSet<AnnotationsOnRef<T>>();
+  #listeners = new Set<(value: AnnotationsOnRef<T>) => void>();
 
   constructor(source: AnnotationSource, ref: Ref<T>) {
     super();
@@ -38,8 +37,35 @@ export class AnnotationsOnRef<T = unknown>
     viewCleanupRegistry.register(this, unsubscribe);
   }
 
+  get value(): AnnotationsOnRef<T> {
+    return this;
+  }
+
+  get lc(): number {
+    return this.#listeners.size;
+  }
+
+  get(): AnnotationsOnRef<T> {
+    return this;
+  }
+
+  listen(callback: (value: AnnotationsOnRef<T>) => void): () => void {
+    this.#listeners.add(callback);
+    return () => {
+      this.#listeners.delete(callback);
+    };
+  }
+
   subscribe(callback: (value: AnnotationsOnRef<T>) => void): () => void {
-    return this.#subscriberSet.add(callback);
+    const unsub = this.listen(callback);
+    callback(this);
+    return unsub;
+  }
+
+  notify(): void {
+    for (const cb of this.#listeners) {
+      cb(this);
+    }
   }
 
   #setupSubscription(): () => void {
@@ -49,7 +75,7 @@ export class AnnotationsOnRef<T = unknown>
       );
       if (!isChangeEmpty(filteredChange)) {
         this.emit("change", filteredChange);
-        this.#subscriberSet.notify(this);
+        this.notify();
       }
     };
 

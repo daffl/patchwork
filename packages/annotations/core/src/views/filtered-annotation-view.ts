@@ -1,4 +1,3 @@
-import { SubscribableObject, SubscriberSet } from "@inkandswitch/subscribables";
 import { type Ref } from "@automerge/automerge-repo";
 import EventEmitter from "eventemitter3";
 import { AnnotationType, AnnotationValue } from "../annotation-type";
@@ -27,11 +26,11 @@ const viewCleanupRegistry = new FinalizationRegistry<() => void>((cleanup) =>
  */
 export class FilteredAnnotationView
   extends EventEmitter<AnnotationEvents>
-  implements AnnotationSource, SubscribableObject<FilteredAnnotationView>
+  implements AnnotationSource
 {
   #source: AnnotationSource;
   #filter: AnnotationFilter;
-  #subscriberSet = new SubscriberSet<FilteredAnnotationView>();
+  #listeners = new Set<(value: FilteredAnnotationView) => void>();
 
   constructor(source: AnnotationSource, filter: AnnotationFilter) {
     super();
@@ -41,22 +40,49 @@ export class FilteredAnnotationView
     viewCleanupRegistry.register(this, unsubscribe);
   }
 
+  get value(): FilteredAnnotationView {
+    return this;
+  }
+
+  get lc(): number {
+    return this.#listeners.size;
+  }
+
+  get(): FilteredAnnotationView {
+    return this;
+  }
+
+  listen(callback: (value: FilteredAnnotationView) => void): () => void {
+    this.#listeners.add(callback);
+    return () => {
+      this.#listeners.delete(callback);
+    };
+  }
+
+  subscribe(callback: (value: FilteredAnnotationView) => void): () => void {
+    const unsub = this.listen(callback);
+    callback(this);
+    return unsub;
+  }
+
+  notify(): void {
+    for (const cb of this.#listeners) {
+      cb(this);
+    }
+  }
+
   #setupSubscription(): () => void {
     const handleChange = (change: AnnotationChange) => {
       const filteredChange = filterAnnotationChange(change, this.#filter);
 
       if (!isChangeEmpty(filteredChange)) {
         this.emit("change", filteredChange);
-        this.#subscriberSet.notify(this);
+        this.notify();
       }
     };
 
     this.#source.on("change", handleChange);
     return () => this.#source.off("change", handleChange);
-  }
-
-  subscribe(callback: (value: FilteredAnnotationView) => void): () => void {
-    return this.#subscriberSet.add(callback);
   }
 
   /**

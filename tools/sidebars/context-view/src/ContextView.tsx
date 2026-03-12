@@ -1,13 +1,13 @@
 import { DocHandle } from "@automerge/automerge-repo";
 import { annotations as globalAnnotations } from "@inkandswitch/annotations-context";
-import { computed } from "@inkandswitch/subscribables";
+import { computed, type Store } from "nanostores";
 import { useSubscribe } from "@inkandswitch/subscribables-react";
 import type { Ref } from "@automerge/automerge-repo";
 import { useRefValue } from "@inkandswitch/patchwork-refs-react";
 import { Fragment } from "react/jsx-runtime";
 import "./styles.css";
 
-const $sortedRefs = computed(globalAnnotations, () =>
+const $sortedRefs = computed(globalAnnotations as unknown as Store, () =>
   Array.from(
     new Set(
       Array.from(globalAnnotations.refs).sort((a, b) =>

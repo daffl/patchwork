@@ -22,8 +22,7 @@
     "@automerge/automerge": "catalog:",
     "@automerge/automerge-repo": "catalog:",
     "@inkandswitch/annotations": "workspace:*",
-    "@inkandswitch/annotations-context": "workspace:*",
-    "@inkandswitch/subscribables": "workspace:*"
+    "@inkandswitch/annotations-context": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.9.2"

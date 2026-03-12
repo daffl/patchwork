@@ -1,6 +1,6 @@
 import { defineAnnotationType } from "@inkandswitch/annotations";
 import { annotations } from "@inkandswitch/annotations-context";
-import { computed, Subscribable } from "@inkandswitch/subscribables";
+import { computed, type ReadableAtom, type Store } from "nanostores";
 import type { Ref } from "@automerge/automerge-repo";
 
 /**
@@ -22,8 +22,8 @@ export const IsSelected = defineAnnotationType<boolean>("patchwork/isSelected");
 /**
  * Computed observable that returns all refs that are currently selected.
  */
-export const $selectedRefs: Subscribable<Ref[]> = computed(
-  annotations.ofType(IsSelected),
+export const $selectedRefs: ReadableAtom<Ref[]> = computed(
+  annotations.ofType(IsSelected) as unknown as Store,
   (isSelectedAnnotations) => {
     const result: Ref[] = [];
     for (const [ref, annotation] of isSelectedAnnotations) {
@@ -38,7 +38,7 @@ export const $selectedRefs: Subscribable<Ref[]> = computed(
 /**
  * Computed observable that returns whether a specific ref is selected.
  */
-export function isSelected(ref: Ref): Subscribable<boolean> {
+export function isSelected(ref: Ref): ReadableAtom<boolean> {
   return computed($selectedRefs, (selectedRefs) =>
     selectedRefs.some(
       (otherRef) => otherRef.overlaps(ref) || otherRef.isEquivalent(ref)

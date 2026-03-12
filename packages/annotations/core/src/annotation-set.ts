@@ -1,4 +1,3 @@
-import { SubscribableObject, SubscriberSet } from "@inkandswitch/subscribables";
 import { type Ref } from "@automerge/automerge-repo";
 import EventEmitter from "eventemitter3";
 import type {
@@ -28,12 +27,39 @@ import { FilteredAnnotationView } from "./views/filtered-annotation-view";
  */
 export class AnnotationSet
   extends EventEmitter<AnnotationEvents>
-  implements SubscribableObject<AnnotationSet>, AnnotationSource
+  implements AnnotationSource
 {
-  #subscriberSet = new SubscriberSet<AnnotationSet>();
+  #listeners = new Set<(value: AnnotationSet) => void>();
+
+  get value(): AnnotationSet {
+    return this;
+  }
+
+  get lc(): number {
+    return this.#listeners.size;
+  }
+
+  get(): AnnotationSet {
+    return this;
+  }
+
+  listen(callback: (value: AnnotationSet) => void): () => void {
+    this.#listeners.add(callback);
+    return () => {
+      this.#listeners.delete(callback);
+    };
+  }
 
   subscribe(callback: (value: AnnotationSet) => void): () => void {
-    return this.#subscriberSet.add(callback);
+    const unsub = this.listen(callback);
+    callback(this);
+    return unsub;
+  }
+
+  notify(): void {
+    for (const cb of this.#listeners) {
+      cb(this);
+    }
   }
   // stores for each annotation type a map of refs to the annotations
   #annotationsByTypeId: Map<
@@ -72,7 +98,7 @@ export class AnnotationSet
 
       if (change && (change.added.length > 0 || change.removed.length > 0)) {
         this.emit("change", change);
-        this.#subscriberSet.notify(this);
+        this.notify();
       }
     }
   }
@@ -87,7 +113,7 @@ export class AnnotationSet
     } else {
       if (change.added.length > 0 || change.removed.length > 0) {
         this.emit("change", change);
-        this.#subscriberSet.notify(this);
+        this.notify();
       }
     }
   }
