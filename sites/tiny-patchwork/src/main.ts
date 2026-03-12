@@ -2,6 +2,7 @@ import "./global.css";
 
 import {
   registerPatchworkViewElement,
+  registerPatchworkBoxElement,
   openDocument,
 } from "@inkandswitch/patchwork-elements";
 import {
@@ -129,6 +130,12 @@ const accountDocHandle = await getOrCreateLayoutDocHandle(repo);
 window.accountDocHandle = accountDocHandle;
 
 registerPatchworkViewElement({ repo });
+registerPatchworkBoxElement({
+  repo,
+  RepoConstructor: Repo as any,
+  MessageChannelNetworkAdapter,
+  parseAutomergeUrl,
+});
 
 const rootElement = document.getElementById("root")!;
 rootElement.style.visibility = "hidden";
