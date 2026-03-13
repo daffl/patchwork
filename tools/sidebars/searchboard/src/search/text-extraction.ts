@@ -84,7 +84,7 @@ function extractAllStrings(obj: unknown, minLen = 5): string[] {
 
   function walk(val: unknown) {
     if (typeof val === "string") {
-      if (val.length >= minLen) results.push(val);
+      if (val.length >= minLen && !val.startsWith("data:")) results.push(val);
     } else if (Array.isArray(val)) {
       for (const item of val) walk(item);
     } else if (val && typeof val === "object") {

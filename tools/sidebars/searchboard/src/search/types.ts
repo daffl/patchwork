@@ -16,8 +16,14 @@ export type Indexer<T, S = unknown> = {
   ): Promise<T | null>;
   build(entries: Iterable<[AutomergeUrl, T]>): S;
   update(state: S, docUrl: AutomergeUrl, entry: T | null): S;
-  search(query: ParsedQuery, state: S): Promise<SearchResult[]>;
+  search(
+    query: ParsedQuery,
+    state: S,
+    allowedDocs?: Set<AutomergeUrl> | null,
+  ): Promise<SearchResult[]>;
 
+  /** Surgical Automerge write: mutate `stored` proxy to match `fresh`. Skips wholesale replacement. */
+  write?(stored: any, fresh: T): void;
   filter?(query: ParsedQuery, state: S): Set<AutomergeUrl> | null;
   describe?(
     state: S,

@@ -129,6 +129,8 @@ export function Searchboard(
     return html;
   }
 
+  let filterDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+
   function handleSearchInput() {
     const el = searchEl;
     if (!el) return;
@@ -136,11 +138,12 @@ export function Searchboard(
     const offset = getCursorOffset(el);
 
     setSearchQuery(text);
-    setFilter(text.toLowerCase());
+
+    if (filterDebounceTimer) clearTimeout(filterDebounceTimer);
+    filterDebounceTimer = setTimeout(() => setFilter(text.toLowerCase()), 80);
 
     const spans = getQuerySpans(text);
     el.innerHTML = buildHighlightHTML(text, spans);
-
     if (offset >= 0) setCursorOffset(el, offset);
   }
 
@@ -157,7 +160,6 @@ export function Searchboard(
 
   // engine lifecycle
   let engine: IndexEngine | undefined;
-  let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 
   createEffect(() => {
     const rootUrl =
@@ -167,14 +169,19 @@ export function Searchboard(
 
     if (!rootUrl) return;
 
-    engine = new IndexEngine();
-    engine
-      .init(rootUrl, props.repo, (progress) => setInitProgress(progress))
+    const currentEngine = new IndexEngine();
+    engine = currentEngine;
+    currentEngine
+      .init(rootUrl, props.repo, (progress) => {
+        if (engine !== currentEngine) return;
+        setInitProgress(progress);
+      })
       .then(() => {
+        if (engine !== currentEngine) return;
         setEngineReady(true);
         setInitProgress(null);
-        setVersionWarning(engine?.versionWarning ?? null);
-        setDebugStats(engine?.stats() ?? null);
+        setVersionWarning(currentEngine.versionWarning ?? null);
+        setDebugStats(currentEngine.stats() ?? null);
       });
 
     onCleanup(() => {
@@ -184,22 +191,16 @@ export function Searchboard(
     });
   });
 
-  // debounced search
-  createEffect(() => {
+  createEffect(async () => {
     const q = searchQuery();
-    if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-
     if (!q.trim()) {
       setSearchResults([]);
       return;
     }
-
-    searchDebounceTimer = setTimeout(async () => {
-      if (!engine) return;
-      const parsed = parseQuery(q);
-      const results = await engine.search(parsed);
-      setSearchResults(results);
-    }, 150);
+    if (!engine) return;
+    const parsed = parseQuery(q);
+    const results = await engine.search(parsed);
+    setSearchResults(results);
   });
 
   // listen for patchwork:open-document to trigger indexDoc

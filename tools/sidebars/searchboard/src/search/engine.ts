@@ -5,6 +5,7 @@ import {
 } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import * as Automerge from "@automerge/automerge";
+import { ImmutableString } from "@automerge/automerge";
 import type { DocLink } from "@inkandswitch/patchwork-filesystem";
 import {
   getRegistry,
@@ -156,6 +157,8 @@ function dataUnchanged(oldVal: unknown, newVal: unknown): boolean {
   }
 }
 
+
+
 // ── Index document management ──
 
 function shouldProceedWithIndexing(
@@ -173,6 +176,18 @@ function shouldProceedWithIndexing(
     headsEntry.current,
   ) as unknown as Automerge.Heads;
   return Automerge.hasHeads(doc, storedCurrent);
+}
+
+function headsMatchCurrent(
+  headsEntry: HeadsEntry | undefined,
+  heads: string[],
+): boolean {
+  if (!headsEntry?.current) return false;
+  const currentKeys = Object.keys(headsEntry.current);
+  return (
+    currentKeys.length === heads.length &&
+    heads.every((h) => headsEntry.current[h])
+  );
 }
 
 function applyHeadsUpdate(
@@ -195,10 +210,16 @@ function applyHeadsUpdate(
     if (!entry.past[h]) entry.past[h] = true;
   }
 
-  // Replace current with the new heads
-  const newCurrent: Record<string, true> = {};
-  for (const h of heads) newCurrent[h] = true;
-  entry.current = newCurrent;
+  // Replace current only if heads actually changed
+  const currentKeys = entry.current ? Object.keys(entry.current) : [];
+  const currentMatches =
+    currentKeys.length === heads.length &&
+    heads.every((h) => entry.current?.[h]);
+  if (!currentMatches) {
+    const newCurrent: Record<string, true> = {};
+    for (const h of heads) newCurrent[h] = true;
+    entry.current = newCurrent;
+  }
 }
 
 function recordSeenHeads(
@@ -275,6 +296,7 @@ export class IndexEngine {
       timings.workerRepo = performance.now() - t;
 
       onProgress?.({ phase: "folders", loaded: 0, total: 0 });
+      await yieldToMain();
       t = performance.now();
       await this.walkFolderTree(rootUrl, new Set());
       timings.walkFolders = performance.now() - t;
@@ -334,15 +356,6 @@ export class IndexEngine {
       Object.keys(parsed.filters).length > 0;
     if (!hasContent) return [];
 
-    const allResults: SearchResult[][] = await Promise.all(
-      this.indexers.map((ix) =>
-        ix.impl.search(parsed, ix.state).catch((e) => {
-          warn(`Indexer ${ix.id} search failed`, e);
-          return [] as SearchResult[];
-        }),
-      ),
-    );
-
     let allowedDocs: Set<AutomergeUrl> | null = null;
     for (const ix of this.indexers) {
       if (!ix.impl.filter) continue;
@@ -361,13 +374,21 @@ export class IndexEngine {
       }
     }
 
+    const allResults: SearchResult[][] = await Promise.all(
+      this.indexers.map((ix) =>
+        ix.impl.search(parsed, ix.state, allowedDocs).catch((e) => {
+          warn(`Indexer ${ix.id} search failed`, e);
+          return [] as SearchResult[];
+        }),
+      ),
+    );
+
     const merged = new Map<
       AutomergeUrl,
       { score: number; matches: SearchMatch[] }
     >();
     for (const results of allResults) {
       for (const result of results) {
-        if (allowedDocs && !allowedDocs.has(result.docUrl)) continue;
         const existing = merged.get(result.docUrl);
         if (existing) {
           existing.score += result.score;
@@ -555,18 +576,31 @@ export class IndexEngine {
 
           t = performance.now();
           let dataChanged = false;
+          const existing = indexHandle.doc()?.data?.[meta.url];
+          const unchanged = data === null || dataUnchanged(existing, data);
+          const headsMatch = headsMatchCurrent(headsEntry, docHeads);
+
+          if (unchanged && headsMatch) {
+            if (timings) timings.write += performance.now() - t;
+            continue;
+          }
+
           indexHandle.change((d: any) => {
             if (!d.heads) d.heads = {};
             if (!d.data) d.data = {};
-            if (data !== null && !dataUnchanged(d.data[meta.url], data)) {
-              d.data[meta.url] = data;
+            if (data !== null && !unchanged) {
+              if (d.data[meta.url] && indexer.impl.write) {
+                indexer.impl.write(d.data[meta.url], data);
+              } else {
+                d.data[meta.url] = data;
+              }
               dataChanged = true;
             }
             applyHeadsUpdate(d.heads, meta.url, docHeads);
           });
           if (timings) timings.write += performance.now() - t;
 
-          if (dataChanged) {
+          if (dataChanged && indexer.state !== null) {
             indexer.state = indexer.impl.update(indexer.state, meta.url, data!);
           }
           anyIndexed = true;
@@ -811,21 +845,35 @@ export class IndexEngine {
       indexer.state = indexer.impl.build(this.collectEntries(indexer.id));
   }
 
-  private scheduleRebuild(): void {
+  private rebuildIndexer(indexerId: string): void {
+    const indexer = this.indexers.find((ix) => ix.id === indexerId);
+    if (indexer) indexer.state = indexer.impl.build(this.collectEntries(indexer.id));
+  }
+
+  private dirtyIndexers = new Set<string>();
+
+  private scheduleRebuild(indexerId?: string): void {
+    if (indexerId) this.dirtyIndexers.add(indexerId);
     if (this.rebuildTimer) return;
     this.rebuildTimer = setTimeout(() => {
       this.rebuildTimer = undefined;
-      if (!this.destroyed) this.rebuildAllStates();
+      if (this.destroyed) return;
+      if (this.dirtyIndexers.size > 0 && this.dirtyIndexers.size < this.indexers.length) {
+        for (const id of this.dirtyIndexers) this.rebuildIndexer(id);
+      } else {
+        this.rebuildAllStates();
+      }
+      this.dirtyIndexers.clear();
     }, 500);
   }
 
-  // AUTOMERGE-FUTURE: subscribeToHandle currently triggers a full rebuildAllStates
+  // AUTOMERGE-FUTURE: subscribeToHandle currently triggers a rebuild
   // on every change event. A lightweight heads-only notification API would let us
   // detect whether the change is relevant before doing expensive state re-hydration.
-  private subscribeToHandle(handle: DocHandle<any>): void {
+  private subscribeToHandle(handle: DocHandle<any>, indexerId?: string): void {
     const unsub = handle.on("change", () => {
       if (this.destroyed) return;
-      this.scheduleRebuild();
+      this.scheduleRebuild(indexerId);
     });
     this.cleanups.push(() => handle.off("change", unsub as any));
   }
@@ -882,7 +930,7 @@ export class IndexEngine {
     let handle: DocHandle<IndexedFolderDoc>;
     try {
       handle = await withTimeout(
-        this.readRepo.find<IndexedFolderDoc>(rootUrl),
+        this.repo.find<IndexedFolderDoc>(rootUrl),
         DOC_LOAD_TIMEOUT_MS,
         `folder ${rootUrl}`,
       );
@@ -927,15 +975,13 @@ export class IndexEngine {
         for (const [key, value] of Object.entries(indexes)) {
           if (key === "@engine-version") continue;
           if (!this.indexers.some((ix) => ix.id === key)) continue;
-          folderInfo.pendingIndexes.push({ indexerId: key, url: value as AutomergeUrl });
+          folderInfo.pendingIndexes.push({ indexerId: key, url: String(value) as AutomergeUrl });
         }
       }
     }
 
-    for (const link of doc.docs) {
-      if (this.destroyed) return;
-      if (link.type === "folder") await this.walkFolderTree(link.url, visited);
-    }
+    const subfolders = doc.docs.filter((l) => l.type === "folder");
+    await Promise.all(subfolders.map((l) => this.walkFolderTree(l.url, visited)));
   }
 
   private collectAllDocLinks(
@@ -1009,7 +1055,7 @@ export class IndexEngine {
         }
 
         folder.indexHandles.set(pending.indexerId, indexHandle);
-        this.subscribeToHandle(indexHandle);
+        this.subscribeToHandle(indexHandle, pending.indexerId);
       } catch (e) {
         failed++;
         folder.failedIndexes.push({
@@ -1041,7 +1087,7 @@ export class IndexEngine {
       const indexDocHandle = this.repo.create<IndexDoc>();
       indexDocHandle.change((d: any) => {
         d[PW] = { type: "patchwork:index-data" };
-        d.indexerId = indexer.id;
+        d.indexerId = new ImmutableString(indexer.id);
         d.indexerVersion = indexer.impl.version;
         d.heads = {};
         d.data = {};
@@ -1050,11 +1096,11 @@ export class IndexEngine {
       folderInfo.handle.change((f: any) => {
         const ix = ensureIndexes(f);
         ix["@engine-version"] = ENGINE_VERSION;
-        ix[indexer.id] = indexDocHandle.url;
+        ix[indexer.id] = new ImmutableString(indexDocHandle.url);
       });
 
       folderInfo.indexHandles.set(indexer.id, indexDocHandle);
-      this.subscribeToHandle(indexDocHandle);
+      this.subscribeToHandle(indexDocHandle, indexer.id);
     }
     folderInfo.indexed = true;
   }
@@ -1080,8 +1126,10 @@ export class IndexEngine {
         indexHandle.change((d: any) => {
           for (const url of orphaned) { delete d.heads[url]; delete d.data[url]; }
         });
-        for (const url of orphaned) {
-          indexer.state = indexer.impl.update(indexer.state, url as AutomergeUrl, null);
+        if (indexer.state !== null) {
+          for (const url of orphaned) {
+            indexer.state = indexer.impl.update(indexer.state, url as AutomergeUrl, null);
+          }
         }
       }
     }
@@ -1100,11 +1148,11 @@ export class IndexEngine {
 
     folder.handle.change((f: any) => {
       const ix = getIndexes(f);
-      if (ix) ix[indexerId] = newHandle.url;
+      if (ix) ix[indexerId] = new ImmutableString(newHandle.url);
     });
 
     folder.indexHandles.set(indexerId, newHandle);
-    this.subscribeToHandle(newHandle);
+    this.subscribeToHandle(newHandle, indexerId);
     return true;
   }
 
