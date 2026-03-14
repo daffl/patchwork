@@ -147,9 +147,6 @@ export default function CreateNew(props: CreateNewProps) {
       <DropdownMenu.Trigger
         class="create-new-button"
         aria-label="create new"
-        on:click={(event: MouseEvent) => {
-          event.stopPropagation();
-        }}
       >
         <PlusIcon class="create-new-button__icon" />{" "}
         <span class="create-new-button__text">Create new</span>
