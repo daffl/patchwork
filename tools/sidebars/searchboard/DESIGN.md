@@ -139,9 +139,9 @@ class IndexEngine {
 
 1. Load indexer plugins from registry
 2. Walk folder tree from root — discover folders, build reverse lookup (docUrl -> folderUrls)
-4. Load pending index documents (parallel, with timeout)
-5. Check engine version and indexer versions, destroy stale indexes
-6. Hydrate in-memory state: `indexer.build(collectEntries())` for each indexer
+3. Load pending index documents (parallel, with timeout)
+4. Check engine version and indexer versions, destroy stale indexes
+5. Hydrate in-memory state: `indexer.build(collectEntries())` for each indexer
 
 ### Search
 
@@ -219,9 +219,7 @@ Understanding Automerge's cost model is essential for index design decisions.
 - Never store large serialized blobs (JSON strings, base64) thinking "it's one op" — the history cost is proportional to blob size, not op count
 - Keep individual index docs small enough to sync reliably (<1MB is a good target)
 
-## Future Directions
-
-### The Problem with the Current Architecture
+## V1 Limitations
 
 The current system has three fundamental limitations:
 
@@ -231,109 +229,370 @@ The current system has three fundamental limitations:
 
 3. **No sharing of indexing work between peers.** Each client independently indexes every document. If one device already computed an embedding, other devices redo the same work. There's no mechanism to share derived index data.
 
-### Per-User Forward Index + Set Reconciliation
+4. **Too many doc handles.** ~100 folders × 3 indexers = ~400 Automerge DocHandles. Each handle carries in-memory CRDT state, event listeners, sync state, and storage backend registration. This overhead is unbounded.
 
-An alternative to the current per-folder model and to merging inverted indexes (term → docs) is a **per-user forward index** (doc → all index data). Each user maintains a flat map:
+---
+
+## V2 Design — Per-Account Forward Index
+
+### Design Goals
+
+- **Better on all metrics**: initial load time, search speed, in-memory size, network traffic, Automerge doc history size
+- **Set and forget**: no browser refreshes, correct reactivity, background maintenance
+- **Peer sharing**: one device indexes, all your devices (and optionally peers) benefit
+- **Progressive enhancement**: always have something, improve with more data
+- **Keyhive compatible**: per-doc access control, no information leakage via indexes
+- **Simple indexer interface**: the engine handles complexity, indexers stay focused
+
+### Non-Goals (for now)
+
+- Full phrase search (requires positional inverted indexes — deferred)
+- Corpus-level inverted indexes shared across peers (deferred, see "Forward vs Inverted" analysis)
+- Optimal set reconciliation protocols (start simple, optimize later)
+
+### Architecture Overview
 
 ```
-UserIndex = {
-  [docUrl]: {
-    heads: <version indexed>,
-    title, type,
-    terms: { "lasagna": [0, 47, 203], ... },  // positional for phrase search
-    embedding: [0.12, -0.34, ...],
-  }
-}
+┌───────────────────────────────────────────────────────────┐
+│  Per-Account Index (private Automerge docs, per-device)   │
+│                                                           │
+│  Per partition:                                           │
+│    Manifest doc  — { [docUrl]: {heads, status} }  (slow)  │
+│    Bloom doc     — { [docUrl]: Uint8Array }        (med)  │
+│    Indexer docs  — { [docUrl]: indexer data }      (lazy) │
+└──────────────────────┬────────────────────────────────────┘
+                       │ local read/write
+┌──────────────────────┴────────────────────────────────────┐
+│  Index Engine                                             │
+│  - Extract, build, search (indexers manage own state)     │
+│  - Dynamic partition management                           │
+│  - Bloom filter construction from indexer tokens          │
+│  - Background re-index loop                               │
+│  - Peer reconciliation protocol                           │
+└──────────────────────┬────────────────────────────────────┘
+                       │ presence channel (Uint8Array)
+┌──────────────────────┴────────────────────────────────────┐
+│  Peer Exchange                                            │
+│  1. Reconcile: exchange (docUrl, heads) sets              │
+│  2. Optionally invert missing entries for compact wire    │
+│  3. Transfer via presence channel                         │
+│  4. Receiver integrates into local index                  │
+└───────────────────────────────────────────────────────────┘
 ```
 
-At query time, the inverted index is built in-memory from whichever forward entries you have (yours + received from peers). Collection statistics (IDF, avg doc length) are computed from the merged set.
+### Key Design Decisions
 
-**Why forward instead of inverted?** Storing terms as map keys means 1000 keys per user with full CRDT history per key — expensive (see "Automerge Scaling Characteristics" above). A forward index stores one entry per doc, and the per-doc entry is a self-contained blob that can live outside Automerge entirely (IndexedDB, SQLite, a custom sync layer). The inverted structure only exists in memory, where it's cheap.
+#### Per-account, not per-folder
 
-**Set reconciliation between peers.** Each user's index is a set of `(docUrl, heads)` pairs. Two peers can efficiently find what needs syncing:
+The index is a flat map keyed by docUrl, scoped to the account holder. A document appears exactly once regardless of how many folders it is in. No folder tree traversal at init. No duplication of indexing work.
 
-1. **Discover overlap** — exchange Bloom filters of docUrls. Each side locally computes the probable intersection. Cost: O(n) bits, 1 round trip. For 775 docs at 1% false positive rate, ~1KB each.
-2. **Reconcile the overlap** — run key-value reconciliation (Negentropy/IBLT) only on the intersection, comparing heads. Cost: O(d_stale \* log(|intersection|)) where d_stale is the number of stale entries.
-3. **Exchange data** — transfer the actual index entries for stale/missing docs.
+The account's doc list (or folder tree) is consulted only during the **indexing pass** to discover new docs, not during init. Init loads the index docs directly.
 
-This means expensive work (vector embeddings, text extraction) is shared across the network — one person indexes, everyone benefits. The reconciliation payload is just forward index entries, not full Automerge documents with their history.
+#### Private to the account holder
 
-**No folders as index boundary.** The index is per-user, not per-folder. A document appears once regardless of how many folders it's in. The "collection" is simply "all docs this user has access to." The account doc (or equivalent) defines the scope.
+Index docs are Automerge documents but are not shared with peers. With Keyhive, read access is restricted to the account holder's own devices. This means:
 
-**Privacy.** Your index only contains entries for docs you have access to. Reconciliation only exchanges entries for mutually-known docs (the Bloom filter intersection). Merging never leaks private documents.
+- **Single writer**: no concurrent modifications, no CRDT conflict resolution needed for derived data
+- **Free compaction**: no URL coordination — nobody else references these docs
+- **No information leakage**: your index never reveals which docs you have or what they contain
+- **Multi-device sync**: your index is available on all your devices via Automerge sync to your own account, without needing peers online
 
-**This data maybe doesn't belong in Automerge.** Index entries are derived data — deterministically computable from source docs. You don't need CRDT conflict resolution for derived data; you need efficient bulk storage + a purpose-built sync protocol. Automerge's per-key CRDT metadata and change history are overhead with no benefit here.
+Peers exchange index data via explicit reconciliation over the presence channel, not by sharing index docs.
+
+#### Why Automerge for private local index?
+
+Even though the index is derived data and single-writer, Automerge provides value:
+
+- **Multi-device availability**: your index syncs to your phone, laptop, desktop via your account doc. You don't need peers online — your own devices share the index like any other Automerge document.
+- **Existing infrastructure**: Repo, DocHandle, persistence, and the sync layer are already built.
+- **Compaction resets history**: since index docs are private, compaction (rewrite without history → new URL) has no coordination cost.
+
+### Storage Layout
+
+The storage is organized into partitions. Each partition covers a subset of docs and contains three layers with different change frequencies:
+
+#### Manifest doc (loads first, slow-changing)
+
+```typescript
+type ManifestDoc = {
+  "@patchwork": { type: "patchwork:index-manifest" };
+  engineVersion: number;
+  docs: {
+    [docUrl: AutomergeUrl]: {
+      heads: HeadsEntry;       // current + past heads (see "Heads Tracking")
+      indexerStatus: {
+        [indexerId: string]: "ok" | "failed" | "stale";
+      };
+    };
+  };
+};
+```
+
+The manifest is the first thing loaded at init. At ~100 bytes per entry (heads + status), a manifest covering 500 docs is ~50KB. Manifests change only when a doc is first indexed, re-indexed at a new version, or removed. This keeps history growth minimal.
+
+Heads are stored once per doc, not per-indexer — eliminating the duplication in v1 (where heads were per folder per indexer). The heads model retains the `current` + `past` structure from v1 for correctness (see "Heads Tracking" below).
+
+#### Bloom doc (loaded second, medium change frequency)
+
+```typescript
+type BloomDoc = {
+  "@patchwork": { type: "patchwork:index-bloom" };
+  blooms: { [docUrl: AutomergeUrl]: Uint8Array };  // ~1.2KB per doc
+};
+```
+
+Bloom filters are stored separately from the manifest because they change whenever a doc's content changes significantly. Keeping them out of the manifest avoids polluting the manifest's history with ~1.2KB replacements on every re-index.
+
+The bloom doc loads after the manifest and enables immediate approximate search before any indexer data has loaded. A bloom doc covering 500 docs is ~600KB.
+
+#### Per-indexer data docs (loaded lazily, or never)
+
+```typescript
+type IndexerDataDoc = {
+  "@patchwork": { type: "patchwork:index-data" };
+  indexerId: string;
+  indexerVersion: number;
+  data: { [docUrl: AutomergeUrl]: unknown };
+};
+```
+
+Each indexer gets one or more data docs per partition. These docs don't _need_ to be loaded at all if the bloom filter is sufficient or device memory is constrained. When loaded, they enable BM25 ranking and precise queries.
+
+#### Dynamic Partitioning
+
+Because index docs are private, the partition structure is purely a local implementation detail. No peer needs to agree on partition boundaries.
+
+The engine manages partitioning transparently:
+
+1. Start with one partition (one manifest + one bloom doc + one doc per indexer).
+2. When a partition's docs exceed a size threshold, split by hash prefix of docUrl.
+3. Splits are local: create new docs, move entries, update a local partition table.
+4. Merges happen when partitions shrink (e.g., docs removed due to access revocation).
+
+Indexers are unaware of partitioning. The engine presents a flat `Map<AutomergeUrl, T>` to indexers regardless of how many underlying docs store the data.
+
+#### Heads Tracking
+
+Staleness detection in a CRDT system is non-trivial. When the index syncs across the account holder's devices independently from source docs, the stored heads can be **ahead** of the local source doc (e.g., device A indexed a newer version, the manifest synced to device B, but the source doc hasn't synced yet). A simple "heads differ → re-index" would downgrade the index by re-extracting from an older local doc.
+
+The v1 heads model (`current` + `past`) handles this correctly and is retained:
+
+- `current`: the heads at the time of last indexing
+- `past`: all heads ever seen
+
+The staleness check (`shouldProceedWithIndexing`):
+1. If all current doc heads are in the `past` set → already processed, skip
+2. If the stored `current` heads are in the doc's history (`hasHeads`) → doc moved forward, re-index
+3. Otherwise → stored heads are ahead of or concurrent with local doc, don't re-index
+
+The v2 improvement: heads are stored once per doc in the manifest, not duplicated across indexers and folders. The staleness logic is the same; the storage is deduplicated.
+
+**Known limitations**: the `past` set grows without bound. Checking staleness requires Automerge APIs that currently need full doc materialization (see `AUTOMERGE-FUTURE` comments in v1 source). Future Automerge APIs for cheap heads access would significantly improve the background re-index loop's efficiency.
+
+### Bloom Filters
+
+#### Every indexer contributes tokens to a single per-doc Bloom filter
+
+When a document is indexed, each indexer contributes searchable tokens to a single Bloom filter stored in the bloom doc:
+
+- Fulltext indexer contributes terms: `"lasagna"`, `"cheese"`, `"sauce"`, ...
+- Datatype indexer contributes: `"type:recipe"` (namespaced)
+- Title indexer contributes: `"title:grandmas"`, `"title:lasagna"` (namespaced)
+
+Namespacing prevents cross-indexer collision (the word "recipe" in body text shouldn't match a `type:recipe` filter query).
+
+#### Bloom filter properties
+
+A Bloom filter is a bit array (stored as `Uint8Array`) that supports set membership queries:
+
+- **No false negatives**: if a term was inserted, the filter always says YES. Every relevant document is found.
+- **Some false positives**: the filter may say YES for a term that was never inserted (~1% probability at standard sizing). A few irrelevant docs may be included as candidates.
+
+For search, this means: **you find every document you should find, plus occasionally a few you shouldn't.** False matches are filtered out when full index data is available, or shown as unranked candidates on constrained devices.
+
+#### Sizing
+
+| Terms per doc | False positive rate | Bytes (Uint8Array) | Hash functions |
+| ------------- | ------------------- | ------------------ | -------------- |
+| 500           | 1%                  | 600                | 7              |
+| 1,000         | 1%                  | 1,200              | 7              |
+| 1,000         | 0.1%                | 1,797              | 10             |
+
+At 1% FPR with 1,000 terms: ~1.2KB per doc. For 10,000 docs: ~12MB total.
+
+#### Bloom filters and progressive enhancement
+
+Bloom filters are cheap enough that every device can hold them for every doc. They are the baseline capability tier:
+
+| Device              | Data held                          | Search capability                                            |
+| ------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| Phone / constrained | Manifest + bloom docs only         | Candidate filtering, metadata search, unranked results       |
+| Laptop / normal     | Manifest + bloom + indexer data    | BM25 ranking for locally-indexed docs, candidates for remote |
+| Full / server       | Everything                         | Full ranking, all query types                                |
+
+### Peer Exchange via Set Reconciliation
+
+Set reconciliation is an **optimization**, not a requirement. Every client can build its own indexes locally from whatever docs it has access to. Reconciliation lets peers skip redundant work by sharing already-computed index data.
+
+#### Protocol walkthrough
+
+**Setup**: Peer A has indexed docs {D1, D2, D3, D4, D5}. Peer B has indexed docs {D3, D4, D5, D6, D7}.
+
+**Step 1 — Reconcile.** Exchange `(docUrl, heads)` sets to discover the symmetric difference. Both peers learn:
+
+- A has {D1, D2} that B doesn't
+- B has {D6, D7} that A doesn't
+- D3-D5 are common (compare heads to detect stale entries)
+
+For the near term, exchange the full list of `(docUrl, headsHash)` pairs. For 1,000 docs at ~50 bytes each, ~50KB. For 10,000 docs, ~500KB. Optimize later with Negentropy or [Rateless IBLT](https://arxiv.org/abs/2402.02668) if scale demands it.
+
+**Step 2 — Exchange index data.** Send the missing entries to the peer. The baseline is sending forward entries directly. As an optional optimization, the sender can **invert** the batch from forward form (per-doc) into inverted form (per-term) before sending — this deduplicates term strings and saves 50-60% bandwidth for fulltext data.
+
+**Bandwidth savings from inversion (optional optimization):**
+
+For a batch of D docs, v unique terms per doc, V unique terms across the batch:
+
+```
+S_forward  = D × 37 + D × v × (t + c)     // t ≈ 8 bytes avg term, c ≈ 2 bytes count
+S_inverted = D × 37 + V × t + D × v × (r + c)  // r = doc-index ref size
+```
+
+With 1-byte doc references (batch ≤ 255 docs):
+
+| Batch size | Forward | Inverted (r=1) | Savings |
+| ---------- | ------- | -------------- | ------- |
+| 10 docs    | 53KB    | 37KB           | 30%     |
+| 100 docs   | 504KB   | 218KB          | 57%     |
+| 1,000 docs | 5.0MB   | 2.2MB          | 56%     |
+
+Savings improve with batch size because vocabulary overlap increases (Heaps' law: unique terms grow as ~N^0.5 while total term occurrences grow as ~N).
+
+When inverting, the doc-index lookup is implicit: both peers derived the same sorted list of docUrls from the reconciliation result. Position in the sorted list IS the integer index. No lookup table is sent.
+
+**Step 3 — Integrate.** Receiver updates their local forward index docs and rebuilds in-memory state.
+
+### Indexer Interface (v2)
+
+```typescript
+type Indexer<T, S = unknown> = {
+  version: number;
+
+  // Extract data from a document — the forward index entry
+  extract(doc: unknown, meta: DocMeta, signal?: AbortSignal): Promise<T | null>;
+
+  // Contribute tokens for the per-doc Bloom filter (optional)
+  tokens?(data: T): string[];
+
+  // Hydrate in-memory state from all stored entries
+  build(entries: Iterable<[AutomergeUrl, T]>): S;
+
+  // Incremental in-memory update (null = doc removed)
+  update(state: S, docUrl: AutomergeUrl, entry: T | null): S;
+
+  // Query in-memory state
+  search(query: ParsedQuery, state: S): Promise<SearchResult[]>;
+
+  // Per-doc metadata for UI display (optional)
+  describe?(state: S, docUrl: AutomergeUrl): Record<string, unknown> | undefined;
+
+  // Filter constraint for search (optional)
+  filter?(query: ParsedQuery, state: S): Set<AutomergeUrl> | null;
+};
+```
+
+Compared to v1:
+
+- `write()` is removed — the engine handles storage uniformly (no surgical writes needed; the engine manages private docs and can compact freely)
+- `shouldCompact()` is removed — the engine compacts its private docs as needed
+- `tokens()` is new — contribute searchable tokens to the per-doc Bloom filter
+- `build()` / `update()` / `search()` are retained — indexers manage their own in-memory query state (e.g., the fulltext indexer builds an inverted index in `build()` and queries it in `search()`; the engine shouldn't need to understand indexer-specific data structures)
+
+Indexer IDs still come from the plugin registry.
+
+### Forward vs Inverted: Analysis
+
+The forward index (doc → data) and inverted index (term → docs) are two representations of the same information. They have different strengths:
+
+| Property                | Forward                             | Inverted                                           |
+| ----------------------- | ----------------------------------- | -------------------------------------------------- |
+| **Production**          | Natural (index one doc at a time)   | Unnatural (must update many posting lists per doc) |
+| **Per-doc sharing**     | Natural (self-contained entry)      | Unnatural (data scattered across posting lists)    |
+| **Query lookup**        | Scan all docs: O(N)                 | Direct term lookup: O(1)                           |
+| **Storage compactness** | Term strings duplicated across docs | Term strings stored once                           |
+| **Corpus statistics**   | Must compute at query time          | Fall out of posting list lengths                   |
+| **Phrase search**       | O(N × doc_length)                   | O(min posting list) — improves as corpus grows     |
+
+**V2 uses forward storage with query-time inversion.** Forward entries are stored in Automerge (per-doc atoms, easy to produce and share). At query time, the engine builds an in-memory inverted index from the forward entries — this is identical to what v1's `build()` already does. The inverted structure exists only in memory, where map keys are free.
+
+For peer exchange, forward entries are **inverted before sending** to reduce wire size (term string deduplication). The wire format is inverted; the storage format is forward. Each representation is used where it's strongest.
+
+**Deferred**: corpus-level inverted indexes, phrase search with positional data. These would require either a shared inverted index structure (with CRDT overhead concerns) or a more sophisticated sync protocol. The v2 forward-with-query-time-inversion approach covers term search, metadata filtering, and title matching well.
 
 ### Relation to PVH's Merged-Inverted-Index Proposal
 
-Peter's proposal stores an inverted index directly as an Automerge doc (`{ "lasagna": [cursor1, cursor2, ...] }`) and merges users' indexes via Automerge merge. This is elegant — Automerge's list merge gives union-of-postings naturally, and using Automerge cursors for positions means they survive edits to the source document.
+Peter's proposal: store an inverted index as an Automerge doc (`{ "lasagna": [docId1, docId2, ...] }`) and merge users' indexes via `repo.merge()`. Automerge's map/list merge gives union-of-postings naturally.
 
-The forward index approach differs in where the merge happens: Peter merges at the storage level (Automerge merge of inverted index docs), the forward approach merges at query time (combine forward entries from multiple users, build inverted index in-memory). The tradeoff:
+This is elegant but has practical issues:
 
-- Peter's: merge once, query many times. But term-key CRDT overhead is high, and collection statistics (IDF) don't merge meaningfully.
-- Forward: build at query time, lighter storage. But every query pays the build cost (mitigated by caching / incremental update, which we already do).
+- **CRDT overhead per term key**: 1000 terms = 1000 map keys with actor IDs, timestamps, tombstone tracking
+- **Deletion resurrection**: removing a doc from a collection and merging with a peer who still has it will resurrect the entry
+- **Collection statistics don't merge**: BM25 IDF depends on the collection, not individual postings. Two merged indexes have correct postings but incorrect IDF values — you'd need to recompute at query time anyway
 
-The cursor/ref idea from Peter's proposal is independently valuable — it could be used within the forward index's positional data to make positions edit-surviving.
+V2 differs in where merge happens: Peter merges at storage level (Automerge merge of inverted docs), v2 merges at query time (combine forward entries, build inverted index in memory). The cursor/ref idea from Peter's proposal remains independently valuable for future positional indexing.
 
-### Progressive Refinement / Best-Effort Local Search
+### BM25 and Collection Statistics
 
-The system should not require the full index to be useful. A spectrum of index fidelity:
+BM25 scoring requires corpus-level statistics:
 
-```
-Most compact                                              Most precise
-    |                                                          |
-    v                                                          v
- Bloom filter    →  Top-K terms    →  Full term counts  →  Positional index
- "probably has       "BM25 for          "BM25 for any       "phrase search"
-  this term"          common queries"    query"
- ~1KB/doc            ~2-5KB/doc         ~10-50KB/doc         ~50-200KB/doc
-```
+- `df(t)` — document frequency (how many docs contain term t)
+- `N` — total documents
+- `avgdl` — average document length
 
-Each level requires more data but gives better answers. Design goal: the compact representation is small enough to keep locally for every doc (offline search on a plane), with richer data fetched on demand.
+In v2, these are computed from whatever forward entries exist locally. This means two users with different entry sets compute different IDF values.
 
-**Candidate compact representations:**
+**When this matters**: if a term is common corpus-wide but rare in your local sample, your IDF overestimates its importance. Example: "sauce" in 400/1000 docs globally but 8/200 locally → local IDF is ~3.2 vs true IDF of ~0.47. Rankings are distorted.
 
-- **Bloom filters** (~1KB/doc at 1% false positive): answers "does this doc probably contain term X?" for any term. Very compact, CRDT-friendly (union = bitwise OR). Can't do scoring, but can rapidly narrow candidates.
-- **Count-Min Sketch** (~2-4KB/doc): like a Bloom filter but for approximate counts. Enables approximate BM25 scoring locally. Bounded error, no false negatives.
-- **Top-K terms**: store only the 50-100 most distinctive terms per doc. Good for common queries, falls off for rare terms.
+**When it doesn't matter**: IDF is logarithmic in df, so moderate sampling errors produce small ranking effects. For small-to-medium workspaces where you have most docs indexed, rankings are approximately correct.
 
-### HAMT-Based Lazy-Loading
+**Mitigation** (future): peers could exchange compact collection statistics (e.g., a Count-Min Sketch of df values) separately from full index data. This would improve IDF estimates without requiring full forward entries from peers.
 
-A Hash Array Mapped Trie (HAMT) could distribute index data across many small documents, enabling on-demand loading:
+### Comparison to V1
 
-```
-                    ┌─────────────┐
-                    │  Root HAMT  │
-                    │  (prefixes) │
-                    └──────┬──────┘
-                ┌──────────┼──────────┐
-                ▼          ▼          ▼
-          ┌─────────┐┌─────────┐┌─────────┐
-          │ a-f ...  ││ g-m ... ││ n-z ... │
-          │ (leaf)   ││ (leaf)  ││ (leaf)  │
-          └─────────┘└─────────┘└─────────┘
-```
+For a workspace with 1,000 docs and 3 indexers:
 
-Each leaf contains index entries for terms in its prefix range. To search for "hello", load only the "h" leaf. Documents never queried are never loaded. Init becomes near-instant regardless of workspace size. Could work with or without Automerge as the leaf storage format.
-
-### Bitemporal Indexing
-
-Index entries have two relevant time dimensions: the **document time** (which version of the source doc was indexed) and the **index time** (when the index entry was computed). These diverge when a document is edited but not yet re-indexed, or when a peer's index entry was computed at a different document version than what you currently have. A bitemporal model would let the system reason about index freshness, prioritize re-indexing, and answer questions like "show me results as of last Tuesday."
+| Metric                         | V1 (current)                                          | V2 (proposed)                                                |
+| ------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------ |
+| **Doc handles at init**        | ~400 (folders × indexers)                             | ~5 per partition (manifest + bloom + indexer docs)           |
+| **Init load time**             | Sequential folder walk + parallel index loads (~2-5s) | Load manifests first (small), bloom + data lazily            |
+| **Search speed**               | ~1ms (in-memory inverted index)                       | ~1ms (same approach)                                         |
+| **Duplication**                | Doc in 5 folders → indexed 5×                         | Each doc indexed once                                        |
+| **Heads storage**              | Per folder × per indexer (duplicated)                 | Once per doc in manifest                                     |
+| **Automerge ops per re-index** | ~1600 per doc (per-term map keys for fulltext)        | ~5-10 per doc (surgical map updates, same as now)            |
+| **Peer sharing**               | None (each client re-indexes independently)           | Set reconciliation + batch exchange via presence             |
+| **Progressive enhancement**    | None (full index or nothing)                          | Bloom filter tier → full index (indexer data can never load) |
+| **Privacy / Keyhive**          | Shared folder indexes may leak doc existence          | Private per-account, explicit peer exchange                  |
 
 ### Prior Art & References
 
 - **Positional inverted indexes**: Manning, Raghavan, Schütze, [_Introduction to Information Retrieval_](https://nlp.stanford.edu/IR-book/), Ch. 2.4
-- **Set reconciliation**: [Negentropy](https://github.com/hoytech/negentropy) (range-based, used by Nostr); Eppstein et al., [Difference Digests](https://dl.acm.org/doi/10.1145/2018436.2018462) (IBLTs)
+- **BM25**: Robertson & Zaragoza, [_The Probabilistic Relevance Framework: BM25 and Beyond_](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf)
+- **Bloom filters**: Bloom, [_Space/Time Trade-offs in Hash Coding with Allowable Errors_](https://dl.acm.org/doi/10.1145/362686.362692), 1970
+- **Count-Min Sketch**: Cormode & Muthukrishnan, [_An Improved Data Stream Summary_](https://dl.acm.org/doi/10.1016/j.jalgor.2003.12.001), 2005
+- **Set reconciliation**: [Negentropy](https://github.com/hoytech/negentropy) (range-based, used by Nostr); Eppstein et al., [Difference Digests](https://dl.acm.org/doi/10.1145/2018436.2018462) (IBLTs); Yang et al., [Rateless IBLT](https://arxiv.org/abs/2402.02668) (SIGCOMM 2024)
+- **Prolly trees**: content-defined B-trees for deterministic structure (used by [Dolt](https://www.dolthub.com/blog/2024-03-08-prolly-trees/))
 - **P2P search**: Cuenca-Acuna et al., [PlanetP](https://dl.acm.org/doi/10.1145/776985.776995) (gossip + Bloom filter summaries)
 - **Federated search**: CORI algorithm for merging ranked results from independent indexes
-- **Mergeable data types**: Kaki et al., [MRDTs](https://dl.acm.org/doi/10.1145/3360580) (formal framework for merge semantics)
 - **CouchDB views**: Map/reduce views over documents, incrementally maintained — conceptually similar to `extract()` → forward index entry
+- **Heaps' law**: vocabulary size grows as ~N^β (β ≈ 0.4–0.6) — explains why inverted batch deduplication improves with batch size
 
 ### Open Questions
 
+- **Doc topology**: the three-layer-per-partition structure (manifest / bloom / indexer data) is conceptually clean but the concrete partitioning heuristics need working out. What size threshold triggers a split? How do we avoid thrashing near the threshold?
+- **Past heads growth**: the `past` heads set grows without bound. Is this acceptable, or do we need a bounded replacement (LRU, periodic reset)? For expensive indexers (future: embeddings), an extraction cache keyed by `(docUrl, heads)` might be better than unbounded past heads.
+- **Automerge heads API**: efficient staleness checking depends on future Automerge APIs for getting heads without full doc materialization. The design assumes this will exist.
+- **Reactivity**: without folder doc subscriptions, how does the engine detect source doc changes? Options: background polling loop (already exists in v1), UI-layer notification for actively-viewed docs, repo-level change events. Needs concrete design.
+- **Collection statistics sharing**: can peers exchange compact df approximations (Count-Min Sketch) separately from full index data to improve BM25 ranking?
 - **Trust**: if you receive a peer's index entry, how do you verify it was computed correctly?
-- **Collection statistics**: BM25 IDF values depend on which entries you've merged. Two users with different merged views rank differently. Is that acceptable?
-- **Index types bundling**: do all index types (fulltext + embedding + title) ship together per doc, or can you receive just embeddings from one peer and fulltext from another?
 - **GC**: how are index entries for deleted or revoked-access documents cleaned up?
-- **Cursors vs integers**: could Automerge cursors replace integer positions for edit-surviving phrase search? What's the cost?
-- **Storage backend**: if index data leaves Automerge, what replaces it? IndexedDB? SQLite via OPFS? A custom binary format?
+- **Reconciliation protocol scaling**: at what corpus size does exchanging full `(docUrl, heads)` lists become too expensive, requiring Negentropy or Rateless IBLT?
+- **Keyhive integration**: how does the reconciliation protocol verify that a peer has read access to a doc before sharing its index entry? Can Keyhive capabilities be used for this?
