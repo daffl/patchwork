@@ -138,8 +138,7 @@ class IndexEngine {
 ### Initialization
 
 1. Load indexer plugins from registry
-2. Create storage-less worker repo (connected to shared worker via MessageChannel)
-3. Walk folder tree from root — discover folders, build reverse lookup (docUrl -> folderUrls)
+2. Walk folder tree from root — discover folders, build reverse lookup (docUrl -> folderUrls)
 4. Load pending index documents (parallel, with timeout)
 5. Check engine version and indexer versions, destroy stale indexes
 6. Hydrate in-memory state: `indexer.build(collectEntries())` for each indexer
@@ -177,7 +176,6 @@ Each entry in `indexDoc.heads[docUrl]` stores:
 
 ## Performance Architecture
 
-- **Worker repo**: A storage-less Automerge Repo connected to the shared worker via MessageChannelNetworkAdapter. Used for all read operations. Moves IndexedDB I/O and WASM decoding off the main thread.
 - **Surgical writes**: Indexers can implement `write()` to diff old vs new data and apply only granular Automerge mutations, dramatically reducing op count (e.g., ~5-10 ops for a minor edit vs ~1600 for wholesale replacement).
 - **No-op skipping**: If extracted data is unchanged and heads match, the `change()` call is skipped entirely — zero ops.
 - **Heads dedup**: `applyHeadsUpdate` only replaces `entry.current` when heads actually differ.

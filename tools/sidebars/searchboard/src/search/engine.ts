@@ -3,7 +3,6 @@ import {
   type DocHandle,
   Repo,
 } from "@automerge/automerge-repo";
-import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import * as Automerge from "@automerge/automerge";
 import { ImmutableString } from "@automerge/automerge";
 import type { DocLink } from "@inkandswitch/patchwork-filesystem";
@@ -121,23 +120,6 @@ function observeLongTasks(): {
   };
 }
 
-function createWorkerRepo(): Repo | null {
-  try {
-    const getRepoChannel = (window as any).getRepoChannel as
-      | (() => MessagePort)
-      | undefined;
-    if (!getRepoChannel) return null;
-    const port = getRepoChannel();
-    const workerRepo = new Repo({
-      network: [new MessageChannelNetworkAdapter(port)],
-      peerId: `searchboard-${Math.random().toString(36).slice(2)}` as any,
-      enableRemoteHeadsGossiping: true,
-    });
-    return workerRepo;
-  } catch {
-    return null;
-  }
-}
 
 function shuffleArray<T>(arr: T[]): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -250,7 +232,6 @@ function getIndexDocStats(handle: DocHandle<IndexDoc>): CompactStats | null {
 
 export class IndexEngine {
   private repo!: Repo;
-  private readRepo!: Repo;
   private indexers: IndexerEntry[] = [];
   private folders = new Map<AutomergeUrl, FolderInfo>();
   private reverseLookup = new Map<AutomergeUrl, Set<AutomergeUrl>>();
@@ -289,11 +270,6 @@ export class IndexEngine {
       let t = performance.now();
       await this.loadIndexerPlugins();
       timings.plugins = performance.now() - t;
-
-      t = performance.now();
-      const workerRepo = createWorkerRepo();
-      this.readRepo = workerRepo ?? repo;
-      timings.workerRepo = performance.now() - t;
 
       onProgress?.({ phase: "folders", loaded: 0, total: 0 });
       await yieldToMain();
@@ -1035,7 +1011,7 @@ export class IndexEngine {
       const t0 = performance.now();
       try {
         const indexHandle = await withTimeout(
-          this.readRepo.find<IndexDoc>(pending.url), DOC_LOAD_TIMEOUT_MS, `index ${pending.indexerId}`,
+          this.repo.find<IndexDoc>(pending.url), DOC_LOAD_TIMEOUT_MS, `index ${pending.indexerId}`,
         );
         if (this.destroyed) return;
 
