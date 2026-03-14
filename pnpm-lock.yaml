@@ -131,6 +131,12 @@ importers:
       debug:
         specifier: ^4.4.3
         version: 4.4.3
+      solid-element:
+        specifier: ^1.9.1
+        version: 1.9.1(solid-js@1.9.10)
+      solid-js:
+        specifier: ^1.9.0
+        version: 1.9.10
     devDependencies:
       '@automerge/automerge-repo-keyhive':
         specifier: 'catalog:'
@@ -141,6 +147,15 @@ importers:
       '@types/node':
         specifier: ^20.19.9
         version: 20.19.22
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      vite-plugin-solid:
+        specifier: ^2.11.6
+        version: 2.11.10(@testing-library/jest-dom@6.9.1)(solid-js@1.9.10)(vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0))
+      vitest:
+        specifier: ^3.2.1
+        version: 3.2.4(@types/debug@4.1.12)(@types/node@20.19.22)(@vitest/ui@3.2.4)(jiti@2.6.1)(jsdom@26.1.0)(lightningcss@1.30.2)(terser@5.44.0)
 
   core/filesystem:
     dependencies:
@@ -6252,6 +6267,9 @@ packages:
     resolution: {integrity: sha512-r1To31BQD5060QdkC+Iheai7gHwoSZobzunqkf2/kQ6xIAfJyrKNAFUwdKvkK7Qgu7pVTKQEa7ok7Ed3ycAJgg==}
     engines: {node: '>= 6'}
 
+  component-register@0.8.8:
+    resolution: {integrity: sha512-djhwcxjY+X9dacaYUEOkOm7tda8uOEDiMDigWysu3xv54M8o6XDlsjR1qt5Y8QLGiKg51fqXFIR2HUTmt9ys0Q==}
+
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
@@ -7544,6 +7562,11 @@ packages:
     peerDependenciesMeta:
       vite:
         optional: true
+
+  solid-element@1.9.1:
+    resolution: {integrity: sha512-baJy6Qz27oAUgkPlqOf3Y+7RsBiuVQrS51Nrh1ddDbrqrNPvJbIvehpUsTzLNFb2ZHIoHuNnDg330go/ZKcRdg==}
+    peerDependencies:
+      solid-js: ^1.9.3
 
   solid-js@1.9.10:
     resolution: {integrity: sha512-Coz956cos/EPDlhs6+jsdTxKuJDPT7B5SVIWgABwROyxjY7Xbr8wkzD68Et+NxnV7DLJ3nJdAC2r9InuV/4Jew==}
@@ -12366,6 +12389,14 @@ snapshots:
     optionalDependencies:
       vite: 5.4.21(@types/node@24.9.1)(lightningcss@1.30.2)(terser@5.44.0)
 
+  '@vitest/mocker@3.2.4(vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0))':
+    dependencies:
+      '@vitest/spy': 3.2.4
+      estree-walker: 3.0.3
+      magic-string: 0.30.21
+    optionalDependencies:
+      vite: 7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)
+
   '@vitest/mocker@3.2.4(vite@7.2.6(@types/node@24.9.1)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0))':
     dependencies:
       '@vitest/spy': 3.2.4
@@ -12699,6 +12730,8 @@ snapshots:
       array-timsort: 1.0.3
       core-util-is: 1.0.3
       esprima: 4.0.1
+
+  component-register@0.8.8: {}
 
   concat-map@0.0.1: {}
 
@@ -14086,6 +14119,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  solid-element@1.9.1(solid-js@1.9.10):
+    dependencies:
+      component-register: 0.8.8
+      solid-js: 1.9.10
+
   solid-js@1.9.10:
     dependencies:
       csstype: 3.2.3
@@ -14454,6 +14492,27 @@ snapshots:
       - supports-color
       - terser
 
+  vite-node@3.2.4(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0):
+    dependencies:
+      cac: 6.7.14
+      debug: 4.4.3
+      es-module-lexer: 1.7.0
+      pathe: 2.0.3
+      vite: 7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)
+    transitivePeerDependencies:
+      - '@types/node'
+      - jiti
+      - less
+      - lightningcss
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
+
   vite-node@3.2.4(@types/node@24.9.1)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0):
     dependencies:
       cac: 6.7.14
@@ -14495,6 +14554,21 @@ snapshots:
       solid-refresh: 0.6.3(solid-js@1.9.9)
       vite: rolldown-vite@7.2.7(@types/node@24.9.1)(esbuild@0.25.12)(jiti@2.6.1)(terser@5.44.0)
       vitefu: 1.1.1(rolldown-vite@7.2.7(@types/node@24.9.1)(esbuild@0.25.12)(jiti@2.6.1)(terser@5.44.0))
+    optionalDependencies:
+      '@testing-library/jest-dom': 6.9.1
+    transitivePeerDependencies:
+      - supports-color
+
+  vite-plugin-solid@2.11.10(@testing-library/jest-dom@6.9.1)(solid-js@1.9.10)(vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)):
+    dependencies:
+      '@babel/core': 7.28.4
+      '@types/babel__core': 7.20.5
+      babel-preset-solid: 1.9.9(@babel/core@7.28.4)(solid-js@1.9.10)
+      merge-anything: 5.1.7
+      solid-js: 1.9.10
+      solid-refresh: 0.6.3(solid-js@1.9.10)
+      vite: 7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)
+      vitefu: 1.1.1(vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0))
     optionalDependencies:
       '@testing-library/jest-dom': 6.9.1
     transitivePeerDependencies:
@@ -14586,6 +14660,21 @@ snapshots:
       lightningcss: 1.30.2
       terser: 5.44.0
 
+  vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0):
+    dependencies:
+      esbuild: 0.25.12
+      fdir: 6.5.0(picomatch@4.0.3)
+      picomatch: 4.0.3
+      postcss: 8.5.6
+      rollup: 4.53.3
+      tinyglobby: 0.2.15
+    optionalDependencies:
+      '@types/node': 20.19.22
+      fsevents: 2.3.3
+      jiti: 2.6.1
+      lightningcss: 1.30.2
+      terser: 5.44.0
+
   vite@7.2.6(@types/node@24.9.1)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0):
     dependencies:
       esbuild: 0.25.12
@@ -14604,6 +14693,10 @@ snapshots:
   vitefu@1.1.1(rolldown-vite@7.2.7(@types/node@24.9.1)(esbuild@0.25.12)(jiti@2.6.1)(terser@5.44.0)):
     optionalDependencies:
       vite: rolldown-vite@7.2.7(@types/node@24.9.1)(esbuild@0.25.12)(jiti@2.6.1)(terser@5.44.0)
+
+  vitefu@1.1.1(vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)):
+    optionalDependencies:
+      vite: 7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)
 
   vitefu@1.1.1(vite@7.2.6(@types/node@24.9.1)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)):
     optionalDependencies:
@@ -14645,6 +14738,50 @@ snapshots:
       - sugarss
       - supports-color
       - terser
+
+  vitest@3.2.4(@types/debug@4.1.12)(@types/node@20.19.22)(@vitest/ui@3.2.4)(jiti@2.6.1)(jsdom@26.1.0)(lightningcss@1.30.2)(terser@5.44.0):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/expect': 3.2.4
+      '@vitest/mocker': 3.2.4(vite@7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0))
+      '@vitest/pretty-format': 3.2.4
+      '@vitest/runner': 3.2.4
+      '@vitest/snapshot': 3.2.4
+      '@vitest/spy': 3.2.4
+      '@vitest/utils': 3.2.4
+      chai: 5.3.3
+      debug: 4.4.3
+      expect-type: 1.2.2
+      magic-string: 0.30.21
+      pathe: 2.0.3
+      picomatch: 4.0.3
+      std-env: 3.10.0
+      tinybench: 2.9.0
+      tinyexec: 0.3.2
+      tinyglobby: 0.2.15
+      tinypool: 1.1.1
+      tinyrainbow: 2.0.0
+      vite: 7.2.6(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)
+      vite-node: 3.2.4(@types/node@20.19.22)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)
+      why-is-node-running: 2.3.0
+    optionalDependencies:
+      '@types/debug': 4.1.12
+      '@types/node': 20.19.22
+      '@vitest/ui': 3.2.4(vitest@3.2.4)
+      jsdom: 26.1.0
+    transitivePeerDependencies:
+      - jiti
+      - less
+      - lightningcss
+      - msw
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - supports-color
+      - terser
+      - tsx
+      - yaml
 
   vitest@3.2.4(@types/debug@4.1.12)(@types/node@24.9.1)(@vitest/ui@3.2.4)(jiti@2.6.1)(jsdom@26.1.0)(lightningcss@1.30.2)(terser@5.44.0):
     dependencies:

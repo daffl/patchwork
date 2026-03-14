@@ -6,9 +6,12 @@
     "outDir": "dist",
     "declaration": true,
     "lib": ["ESNext", "DOM"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
     "strict": true,
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.*"]
 }
