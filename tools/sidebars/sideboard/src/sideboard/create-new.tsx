@@ -148,7 +148,6 @@ export default function CreateNew(props: CreateNewProps) {
         class="create-new-button"
         aria-label="create new"
         on:click={(event: MouseEvent) => {
-          event.stopImmediatePropagation();
           event.stopPropagation();
         }}
       >
