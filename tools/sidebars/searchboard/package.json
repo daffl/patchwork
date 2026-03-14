@@ -26,20 +26,20 @@
   },
   "dependencies": {
     "@automerge/automerge-repo-solid-primitives": "2.5.2",
-    "@kobalte/core": "^0.13.11",
+    "@huggingface/transformers": "^3.8.1",
     "@inkandswitch/patchwork-bootloader": "workspace:^",
     "@inkandswitch/patchwork-elements": "workspace:^",
+    "@kobalte/core": "^0.13.11",
     "@types/debug": "^4.1.12",
     "debug": "^4.4.3",
-    "solid-js": "^1.9.9",
-    "minisearch": "^7.1.1",
-    "@huggingface/transformers": "^3.8.1"
+    "eventemitter3": "^5.0.1",
+    "solid-js": "^1.9.9"
   },
   "devDependencies": {
     "@automerge/automerge": "catalog:",
     "@automerge/automerge-repo": "catalog:",
-    "@automerge/automerge-repo-network-messagechannel": "2.5.3",
     "@automerge/automerge-repo-keyhive": "catalog:",
+    "@automerge/automerge-repo-network-messagechannel": "2.5.3",
     "@babel/core": "7.28.4",
     "@babel/parser": "7.28.4",
     "@inkandswitch/annotations-context": "workspace:^",

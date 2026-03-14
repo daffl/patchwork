@@ -7,16 +7,15 @@ export type QuerySpan = {
 };
 
 /**
- * Parse a search string into structured terms, phrases, and filters.
+ * Parse a search string into terms and filters.
  *
  * Syntax:
- *   bare words       -> terms (split on whitespace)
- *   "quoted strings"  -> phrases (exact match)
+ *   bare words       -> terms (split on whitespace, lowercased)
+ *   "quoted strings"  -> tokenized into terms (quotes are visual-only)
  *   key:value         -> filters (e.g. type:markdown)
  */
 export function parseQuery(input: string): ParsedQuery {
   const terms: string[] = [];
-  const phrases: string[] = [];
   const filters: Record<string, string> = {};
 
   let i = 0;
@@ -36,8 +35,9 @@ export function parseQuery(input: string): ParsedQuery {
         i++;
       }
       if (i < len) i++;
-      const trimmed = phrase.trim();
-      if (trimmed) phrases.push(trimmed);
+      for (const w of phrase.toLowerCase().split(/\s+/)) {
+        if (w) terms.push(w);
+      }
       continue;
     }
 
@@ -68,7 +68,7 @@ export function parseQuery(input: string): ParsedQuery {
     }
   }
 
-  return { terms, phrases, filters };
+  return { terms, filters };
 }
 
 /**

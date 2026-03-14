@@ -7,92 +7,56 @@ import type {
   SearchResult,
 } from "../search/types.ts";
 
-type TitleEntry = { title: string; titleLower: string };
-type TitleState = Map<AutomergeUrl, TitleEntry>;
+type TitleState = Map<AutomergeUrl, string>;
 
 export const titleIndexer: Indexer<ImmutableString, TitleState> = {
-  version: 3,
+  version: 4,
 
   async extract(_doc: unknown, meta: DocMeta): Promise<ImmutableString> {
     return new ImmutableString(meta.name);
   },
 
-  build(entries: Iterable<[AutomergeUrl, ImmutableString]>): TitleState {
-    const state: TitleState = new Map();
-    for (const [url, data] of entries) {
-      const title = String(data);
-      state.set(url, { title, titleLower: title.toLowerCase() });
-    }
-    return state;
+  init(): TitleState {
+    return new Map();
   },
 
-  update(
+  apply(
     state: TitleState,
     docUrl: AutomergeUrl,
-    entry: ImmutableString | null,
+    data: ImmutableString | null,
   ): TitleState {
-    if (entry) {
-      const title = String(entry);
-      state.set(docUrl, { title, titleLower: title.toLowerCase() });
-    } else {
-      state.delete(docUrl);
-    }
+    if (data) state.set(docUrl, String(data).toLowerCase());
+    else state.delete(docUrl);
     return state;
   },
 
-  describe(
+  async query(
+    q: ParsedQuery,
     state: TitleState,
-    docUrl: AutomergeUrl,
-  ): Record<string, unknown> | undefined {
-    if (!state) return undefined;
-    const entry = state.get(docUrl);
-    if (entry) return { title: entry.title };
-    return undefined;
-  },
-
-  async search(
-    query: ParsedQuery,
-    state: TitleState,
-    allowedDocs?: Set<AutomergeUrl> | null,
+    urlSet?: Set<AutomergeUrl> | null,
   ): Promise<SearchResult[]> {
-    if (!state) return [];
-    if (query.terms.length === 0 && query.phrases.length === 0) return [];
+    if (q.terms.length === 0) return [];
 
     const results: SearchResult[] = [];
 
-    for (const [url, entry] of state) {
-      if (allowedDocs && !allowedDocs.has(url)) continue;
+    for (const [url, titleLower] of state) {
+      if (urlSet && !urlSet.has(url)) continue;
 
       let score = 0;
-
-      for (const term of query.terms) {
-        if (entry.titleLower.includes(term)) {
+      let hits = 0;
+      for (const term of q.terms) {
+        if (titleLower.includes(term)) {
+          hits++;
           score += 0.5;
-          if (entry.titleLower.startsWith(term)) {
-            score += 0.3;
-          }
+          if (titleLower.startsWith(term)) score += 0.3;
         }
       }
 
-      for (const phrase of query.phrases) {
-        if (entry.titleLower.includes(phrase.toLowerCase())) {
-          score += 0.8;
-        }
-      }
-
-      if (score > 0) {
-        results.push({
-          docUrl: url,
-          score,
-          matches: [{ field: "title", snippet: entry.title }],
-        });
+      if (hits === q.terms.length && score > 0) {
+        results.push({ docUrl: url, score });
       }
     }
 
     return results;
-  },
-
-  shouldCompact(stats) {
-    return stats.numOps > 50_000;
   },
 };

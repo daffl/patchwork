@@ -103,7 +103,7 @@ function cosineSim(a: Float32Array, b: Float32Array): number {
 const INDEXABLE_TYPES = new Set(["essay", "markdown", "tldraw"]);
 
 export const vectorIndexer: Indexer<VectorData, VectorState> = {
-  version: 1,
+  version: 2,
 
   async extract(doc: unknown, meta: DocMeta): Promise<VectorData | null> {
     if (!INDEXABLE_TYPES.has(meta.type)) return null;
@@ -113,37 +113,36 @@ export const vectorIndexer: Indexer<VectorData, VectorState> = {
     return { vector: vec };
   },
 
-  build(entries: Iterable<[AutomergeUrl, VectorData]>): VectorState {
-    const state: VectorState = new Map();
-    for (const [url, data] of entries) {
-      if (data?.vector) {
-        state.set(url, data.vector instanceof Float32Array ? data.vector : new Float32Array(data.vector));
-      }
-    }
-    return state;
+  init(): VectorState {
+    return new Map();
   },
 
-  update(
+  apply(
     state: VectorState,
     docUrl: AutomergeUrl,
-    entry: VectorData | null,
+    data: VectorData | null,
   ): VectorState {
-    if (entry) {
-      state.set(docUrl, entry.vector instanceof Float32Array ? entry.vector : new Float32Array(entry.vector));
+    if (data) {
+      state.set(
+        docUrl,
+        data.vector instanceof Float32Array
+          ? data.vector
+          : new Float32Array(data.vector),
+      );
     } else {
       state.delete(docUrl);
     }
     return state;
   },
 
-  async search(
-    query: ParsedQuery,
+  async query(
+    q: ParsedQuery,
     state: VectorState,
+    urlSet?: Set<AutomergeUrl> | null,
   ): Promise<SearchResult[]> {
-    if (!state) return [];
-    if (query.terms.length === 0 && query.phrases.length === 0) return [];
+    if (q.terms.length === 0) return [];
 
-    const queryText = [...query.terms, ...query.phrases].join(" ");
+    const queryText = q.terms.join(" ");
     if (!queryText.trim()) return [];
 
     let queryVec: Float32Array;
@@ -156,25 +155,13 @@ export const vectorIndexer: Indexer<VectorData, VectorState> = {
 
     const results: SearchResult[] = [];
     for (const [url, vec] of state) {
+      if (urlSet && !urlSet.has(url)) continue;
       const sim = cosineSim(queryVec, vec);
       if (sim > 0.3) {
-        results.push({
-          docUrl: url,
-          score: sim,
-          matches: [
-            {
-              field: "semantic",
-              snippet: `${(sim * 100).toFixed(0)}% similar`,
-            },
-          ],
-        });
+        results.push({ docUrl: url, score: sim });
       }
     }
 
     return results.sort((a, b) => b.score - a.score).slice(0, 20);
-  },
-
-  shouldCompact(stats) {
-    return stats.numOps > 100_000;
   },
 };

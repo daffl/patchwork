@@ -316,9 +316,6 @@ export function Searchboard(
                   {stats().indexedFolders}/{stats().folders} folders &middot;{" "}
                   {stats().indexers} indexers &middot;{" "}
                   {stats().trackedDocs} docs
-                  <Show when={stats().failedIndexCount > 0}>
-                    {" "}&middot; <span class="searchboard__panel-error">{stats().failedIndexCount} failed</span>
-                  </Show>
                 </span>
               )}
             </Show>
@@ -339,20 +336,6 @@ export function Searchboard(
                 {indexingProgress()!.total}…
               </Show>
             </button>
-            <Show when={debugStats()?.failedIndexCount}>
-              <button
-                class="searchboard__panel-button searchboard__panel-button--danger"
-                onClick={() => {
-                  const cleared = engine?.clearAllFailedIndexes() ?? 0;
-                  setIndexingStatus(`Cleared ${cleared} failed index(es) — reindex to rebuild`);
-                  setTimeout(() => setIndexingStatus(""), 4000);
-                  setDebugStats(engine?.stats() ?? null);
-                }}
-                disabled={isIndexing()}
-              >
-                Clear {debugStats()!.failedIndexCount} failed index{debugStats()!.failedIndexCount !== 1 ? "es" : ""}
-              </button>
-            </Show>
             <button
               class="searchboard__panel-button"
               onClick={() => {
@@ -483,19 +466,9 @@ export function Searchboard(
               element={props.element}
               rootFolderHandle={folderHandle.latest!}
               engineReady={engineReady()}
-              getFolderIndexStatus={engineReady() ? (url: AutomergeUrl) => engine?.folderStatus(url) : undefined}
               onIndexFolder={(url: AutomergeUrl) => handleIndexFolder(url, { recursive: false })}
               onIndexFolderRecursive={(url: AutomergeUrl) => handleIndexFolder(url, { recursive: true })}
-              onCompactFolder={engineReady() ? (url: AutomergeUrl) => engine?.compactFolder(url) : undefined}
               indexingProgress={indexingProgress()}
-              onClearFolderIndexes={(url: AutomergeUrl) => {
-                engine?.clearFolder(url);
-                setDebugStats(engine?.stats() ?? null);
-              }}
-              onRebuildFailedIndex={engineReady() ? (folderUrl: AutomergeUrl, indexerId: string) => {
-                engine?.clearFailedIndex(folderUrl, indexerId);
-                setDebugStats(engine?.stats() ?? null);
-              } : undefined}
             />
           </nav>
         }
@@ -507,10 +480,13 @@ export function Searchboard(
           </div>
           <For each={searchResults()}>
             {(result) => {
-              const described = () => engine?.describe(result.docUrl) ?? {};
-              const title = () => (described().title as string) || result.docUrl.slice(0, 16) + "...";
-              const type = () => described().type as string | undefined;
-              const snippets = () => result.matches.filter((m) => m.field !== "type" && m.snippet).slice(0, 2);
+              const title = () =>
+                String(engine?.stored("title", result.docUrl) ?? "") ||
+                result.docUrl.slice(0, 16) + "...";
+              const type = () => {
+                const t = engine?.stored("type", result.docUrl);
+                return t ? String(t) : undefined;
+              };
               return (
                 <div
                   class="searchboard__result-item"
@@ -531,17 +507,6 @@ export function Searchboard(
                       {result.score.toFixed(2)}
                     </span>
                   </div>
-                  <Show when={snippets().length > 0}>
-                    <div class="searchboard__result-matches">
-                      <For each={snippets()}>
-                        {(match) => (
-                          <span class="searchboard__result-match">
-                            {match.snippet}
-                          </span>
-                        )}
-                      </For>
-                    </div>
-                  </Show>
                 </div>
               );
             }}

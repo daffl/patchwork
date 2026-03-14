@@ -41,12 +41,12 @@ export const plugins = [
     },
   },
   {
-    id: "datatype",
+    id: "type",
     type: "patchwork:index" as const,
-    name: "Datatype",
+    name: "Type",
     async load(): Promise<Indexer<any, any>> {
-      const { datatypeIndexer } = await import("./indexers/datatype.ts");
-      return datatypeIndexer;
+      const { typeIndexer } = await import("./indexers/type.ts");
+      return typeIndexer;
     },
   },
   {

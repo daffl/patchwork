@@ -12,14 +12,13 @@ import type {
 } from "@inkandswitch/patchwork-elements";
 import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 import { handleFilesDrop } from "./file-drop.ts";
-import { createEffect, createSignal, onMount, Show, For } from "solid-js";
+import { createEffect, createSignal, onMount, Show } from "solid-js";
 import CreateNew from "../create-new.tsx";
 import { filter, filterMatches, setRenaming } from "../state.ts";
 import { DocumentList } from "./document-list.tsx";
 import Item from "./item.tsx";
 import { ItemName } from "./name.tsx";
 import { Chevron, BookIcon } from "../icons.tsx";
-import type { FolderStatus } from "../../search/types.ts";
 import { DropdownMenu } from "@kobalte/core/dropdown-menu";
 import {
   dropTarget,
@@ -43,13 +42,9 @@ export default function Folder(props: {
   element: PatchworkViewElement;
   rootFolderHandle: DocHandle<FolderDoc>;
   engineReady?: boolean;
-  getFolderIndexStatus?: (url: AutomergeUrl) => FolderStatus | undefined;
   onIndexFolder?: (url: AutomergeUrl) => void;
   onIndexFolderRecursive?: (url: AutomergeUrl) => void;
-  onCompactFolder?: (url: AutomergeUrl) => void;
   indexingProgress?: { current: number; total: number } | null;
-  onClearFolderIndexes?: (url: AutomergeUrl) => void;
-  onRebuildFailedIndex?: (folderUrl: AutomergeUrl, indexerId: string) => void;
 }) {
   const [ref, setRef] = createSignal<HTMLElement>();
   const [expanded, setExpanded] = createSignal(false);
@@ -64,11 +59,18 @@ export default function Folder(props: {
   const depthStyle = () => ({ "--depth": depth() + 1 });
   const folderDepthStyle = () => ({ "--depth": depth() });
 
-  createEffect((last) => {
-    if (!last && filter() && filterMatches(folder()!?.title ?? props.name)) {
-      setExpanded(true);
+  let expandedBeforeFilter: boolean | undefined;
+
+  createEffect((lastFilter: string | undefined) => {
+    const f = filter();
+    if (!lastFilter && f) {
+      expandedBeforeFilter = expanded();
     }
-    return filter();
+    if (lastFilter && !f && expandedBeforeFilter !== undefined) {
+      setExpanded(expandedBeforeFilter);
+      expandedBeforeFilter = undefined;
+    }
+    return f;
   });
 
   onMount(() => {
@@ -219,28 +221,8 @@ export default function Folder(props: {
           id={props.url}
           rename={rename}
         />
-        <Show when={props.getFolderIndexStatus}>
+        <Show when={props.onIndexFolder}>
           {(() => {
-            const status = () => {
-              void props.engineReady;
-              return props.getFolderIndexStatus!(props.url);
-            };
-            const hasIndex = () => {
-              const s = status();
-              return s && s.indexed;
-            };
-            const hasFailed = () => {
-              const s = status();
-              return s && s.failedIndexes && s.failedIndexes.length > 0;
-            };
-            const iconClass = () => {
-              const s = status();
-              if (!s || (!s.indexed && !hasFailed()))
-                return "folder-index-icon folder-index-icon--none";
-              if (hasFailed())
-                return "folder-index-icon folder-index-icon--error";
-              return "folder-index-icon folder-index-icon--active";
-            };
             const progress = () => props.indexingProgress;
             return (
               <DropdownMenu
@@ -248,8 +230,8 @@ export default function Folder(props: {
                 onOpenChange={setShowIndexDetail}
               >
                 <DropdownMenu.Trigger
-                  class={iconClass()}
-                  title={hasIndex() ? "Index status" : "No index"}
+                  class="folder-index-icon"
+                  title="Index folder"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -271,99 +253,21 @@ export default function Folder(props: {
                         </div>
                       )}
                     </Show>
-                    <Show when={hasFailed()}>
-                      <div class="folder-index-detail__failed">
-                        <For each={status()!.failedIndexes}>
-                          {(fi) => (
-                            <div class="folder-index-detail__failed-item">
-                              <span class="folder-index-detail__failed-label">
-                                {fi.indexerId}: {fi.error}
-                              </span>
-                              <Show when={props.onRebuildFailedIndex}>
-                                <button
-                                  class="folder-index-detail__failed-action"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    props.onRebuildFailedIndex!(props.url, fi.indexerId);
-                                  }}
-                                >
-                                  Clear &amp; rebuild
-                                </button>
-                              </Show>
-                            </div>
-                          )}
-                        </For>
-                      </div>
-                    </Show>
-                    <Show
-                      when={hasIndex()}
-                      fallback={
-                        <div class="folder-index-detail__actions">
-                          <Show when={props.onIndexFolder}>
-                            <DropdownMenu.Item
-                              class="popmenu__item"
-                              onSelect={() => props.onIndexFolder!(props.url)}
-                              disabled={!!progress()}
-                            >
-                              Index folder
-                            </DropdownMenu.Item>
-                          </Show>
-                          <Show when={props.onIndexFolderRecursive}>
-                            <DropdownMenu.Item
-                              class="popmenu__item"
-                              onSelect={() => props.onIndexFolderRecursive!(props.url)}
-                              disabled={!!progress()}
-                            >
-                              Index recursive
-                            </DropdownMenu.Item>
-                          </Show>
-                        </div>
-                      }
+                    <DropdownMenu.Item
+                      class="popmenu__item"
+                      onSelect={() => props.onIndexFolder!(props.url)}
+                      disabled={!!progress()}
                     >
-                      {(() => {
-                        const s = () => status()!;
-                        return (
-                          <>
-                            <Show when={s().indexerIds.length > 0}>
-                              <div class="folder-index-detail__indexers">
-                                <For each={s().indexerIds}>
-                                  {(id) => <span class="folder-index-detail__tag">{id}</span>}
-                                </For>
-                              </div>
-                            </Show>
-                            <DropdownMenu.Item
-                              class="popmenu__item"
-                              onSelect={() => props.onIndexFolder?.(props.url)}
-                              disabled={!!progress()}
-                            >
-                              Rebuild
-                            </DropdownMenu.Item>
-                            <DropdownMenu.Item
-                              class="popmenu__item"
-                              onSelect={() => props.onIndexFolderRecursive?.(props.url)}
-                              disabled={!!progress()}
-                            >
-                              Rebuild recursive
-                            </DropdownMenu.Item>
-                            <Show when={props.onCompactFolder}>
-                              <DropdownMenu.Item
-                                class="popmenu__item"
-                                onSelect={() => props.onCompactFolder!(props.url)}
-                                disabled={!!progress()}
-                              >
-                                Compact
-                              </DropdownMenu.Item>
-                            </Show>
-                            <DropdownMenu.Item
-                              class="popmenu__item popmenu__item--danger"
-                              onSelect={() => props.onClearFolderIndexes?.(props.url)}
-                              disabled={!!progress()}
-                            >
-                              Remove index
-                            </DropdownMenu.Item>
-                          </>
-                        );
-                      })()}
+                      Index folder
+                    </DropdownMenu.Item>
+                    <Show when={props.onIndexFolderRecursive}>
+                      <DropdownMenu.Item
+                        class="popmenu__item"
+                        onSelect={() => props.onIndexFolderRecursive!(props.url)}
+                        disabled={!!progress()}
+                      >
+                        Index recursive
+                      </DropdownMenu.Item>
                     </Show>
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
@@ -399,13 +303,9 @@ export default function Folder(props: {
           element={props.element}
           rootFolderHandle={props.rootFolderHandle}
           engineReady={props.engineReady}
-          getFolderIndexStatus={props.getFolderIndexStatus}
           onIndexFolder={props.onIndexFolder}
           onIndexFolderRecursive={props.onIndexFolderRecursive}
-          onCompactFolder={props.onCompactFolder}
           indexingProgress={props.indexingProgress}
-          onClearFolderIndexes={props.onClearFolderIndexes}
-          onRebuildFailedIndex={props.onRebuildFailedIndex}
         />
       </div>
     </div>
