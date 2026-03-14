@@ -4,6 +4,7 @@ import { type ToolImplementation } from "@inkandswitch/patchwork-plugins";
 import type { TinyPatchworkAccountDoc } from "./types.ts";
 import "solid-devtools/setup";
 import type { Indexer } from "./search/types.ts";
+import type { FolderDoc } from "@inkandswitch/patchwork-filesystem";
 
 function addStyles(element: HTMLElement, textContent: string) {
   const id = "searchboard-styles";
@@ -41,6 +42,23 @@ export const plugins = [
     },
   },
   {
+    id: "graph-vis",
+    type: "patchwork:tool" as const,
+    tags: ["sidebar"],
+    name: "Graph",
+    supportedDatatypes: ["folder"],
+    icon: "Network",
+    async load(): Promise<ToolImplementation<FolderDoc>> {
+      const { GraphVis } = await import("./graph-vis/graph-vis.tsx");
+      return (handle, element) => {
+        return render(
+          () => <GraphVis handle={handle} element={element} />,
+          element,
+        );
+      };
+    },
+  },
+  {
     id: "type",
     type: "patchwork:index" as const,
     name: "Type",
@@ -65,6 +83,15 @@ export const plugins = [
     async load(): Promise<Indexer<any, any>> {
       const { fulltextIndexer } = await import("./indexers/fulltext.ts");
       return fulltextIndexer;
+    },
+  },
+  {
+    id: "graph",
+    type: "patchwork:index" as const,
+    name: "Graph (Links)",
+    async load(): Promise<Indexer<any, any>> {
+      const { graphIndexer } = await import("./indexers/graph.ts");
+      return graphIndexer;
     },
   },
   {

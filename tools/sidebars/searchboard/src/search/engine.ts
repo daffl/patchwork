@@ -397,6 +397,36 @@ export class IndexEngine extends EventEmitter<EngineEvents> {
     log("Cleared all indexes");
   }
 
+  async reindexAll(opts?: {
+    indexerId?: string;
+    onProgress?: (current: number, total: number) => void;
+  }): Promise<void> {
+    const folders = [...this.folders.values()].filter((f) => f.indexed);
+    const allLinks: { fi: FolderInfo; meta: DocMeta }[] = [];
+    for (const fi of folders) {
+      const links = this.collectDocLinks(fi.url, false);
+      for (const l of links) {
+        const folderFi = this.folders.get(l.folderUrl);
+        if (folderFi) allLinks.push({ fi: folderFi, meta: l.meta });
+      }
+    }
+
+    const total = allLinks.length;
+    let current = 0;
+    opts?.onProgress?.(0, total);
+    const cache: ExtractCache = new Map();
+
+    for (const { fi, meta } of allLinks) {
+      if (this.destroyed) return;
+      this.ensureIndexHandles(fi);
+      await this.indexOneDoc(fi, meta, cache, opts?.indexerId);
+      current++;
+      opts?.onProgress?.(current, total);
+      await yieldToMain();
+    }
+    log(`reindexAll done (${opts?.indexerId ?? "all"}, ${total} docs)`);
+  }
+
   // ── Reindex loop (pausable, for debugging) ──
 
   reindexLoop = {
@@ -713,7 +743,8 @@ export class IndexEngine extends EventEmitter<EngineEvents> {
   private async indexOneDoc(
     fi: FolderInfo,
     meta: DocMeta,
-    cache?: ExtractCache
+    cache?: ExtractCache,
+    onlyIndexerId?: string,
   ): Promise<void> {
     let docHandle: DocHandle<unknown>;
     try {
@@ -733,7 +764,11 @@ export class IndexEngine extends EventEmitter<EngineEvents> {
     const docHeads = Automerge.getHeads(rawDoc);
     let anyIndexed = false;
 
-    for (const ix of this.indexers) {
+    const targetIndexers = onlyIndexerId
+      ? this.indexers.filter((ix) => ix.id === onlyIndexerId)
+      : this.indexers;
+
+    for (const ix of targetIndexers) {
       const indexHandle = fi.indexHandles.get(ix.id);
       if (!indexHandle) continue;
 

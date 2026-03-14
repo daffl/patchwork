@@ -10,22 +10,20 @@ import { extractText } from "../search/text-extraction.ts";
 
 const MAX_TEXT_BYTES = 100_000;
 const MAX_UNIQUE_TERMS = 1000;
-const MAX_TOKEN_LENGTH = 25;
+const MAX_TOKEN_LENGTH = 40;
 
 type FulltextData = Record<string, number>;
 
-function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .replace(/[^\w\s]/g, " ")
-    .split(/\s+/)
-    .filter((t) => t.length > 1 && t.length <= MAX_TOKEN_LENGTH);
-}
+const msTokenize = MiniSearch.getDefault("tokenize") as (text: string) => string[];
+const msProcessTerm = MiniSearch.getDefault("processTerm") as (term: string) => string | null;
 
-function buildTermCounts(tokens: string[]): FulltextData {
+function buildTermCounts(text: string): FulltextData {
+  const raw = msTokenize(text);
   const counts: FulltextData = Object.create(null);
   let unique = 0;
-  for (const term of tokens) {
+  for (const rawTerm of raw) {
+    const term = msProcessTerm(rawTerm);
+    if (!term || term.length < 2 || term.length > MAX_TOKEN_LENGTH) continue;
     if (counts[term]) {
       counts[term]++;
     } else {
@@ -50,12 +48,12 @@ function createMiniSearch(): MiniSearch {
 }
 
 export const fulltextIndexer: Indexer<FulltextData, MiniSearch> = {
-  version: 7,
+  version: 8,
 
   async extract(doc: unknown, meta: DocMeta): Promise<FulltextData> {
     let text = extractText(doc, meta.type);
     if (text.length > MAX_TEXT_BYTES) text = text.slice(0, MAX_TEXT_BYTES);
-    return buildTermCounts(tokenize(text));
+    return buildTermCounts(text);
   },
 
   init(): MiniSearch {

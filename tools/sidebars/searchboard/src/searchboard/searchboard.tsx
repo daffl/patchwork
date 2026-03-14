@@ -24,6 +24,7 @@ import { $selectedDocUrls } from "@inkandswitch/annotations-selection";
 import { createSignal, createEffect, Show, For, onCleanup } from "solid-js";
 import { handleFilesDrop } from "./document-list/file-drop.ts";
 import { IndexEngine } from "../search/engine.ts";
+import { setSharedEngine } from "../search/engine-instance.ts";
 import { parseQuery, getQuerySpans, type QuerySpan } from "../search/query-parser.ts";
 import type { SearchResult, EngineStats, InitProgress } from "../search/types.ts";
 
@@ -62,6 +63,7 @@ export function Searchboard(
   );
   const [showIndexPanel, setShowIndexPanel] = createSignal(false);
   const [debugStats, setDebugStats] = createSignal<EngineStats | null>(null);
+  const [reindexTarget, setReindexTarget] = createSignal<string>("");
 
   const isAccount = () => "rootFolderUrl" in doc;
   const isSearchMode = () => searchQuery().trim().length > 0;
@@ -178,6 +180,7 @@ export function Searchboard(
       })
       .then(() => {
         if (engine !== currentEngine) return;
+        setSharedEngine(currentEngine);
         setEngineReady(true);
         setInitProgress(null);
         setVersionWarning(currentEngine.versionWarning ?? null);
@@ -185,6 +188,7 @@ export function Searchboard(
       });
 
     onCleanup(() => {
+      setSharedEngine(null);
       engine?.destroy();
       engine = undefined;
       setEngineReady(false);
@@ -239,6 +243,29 @@ export function Searchboard(
     try {
       await engine.indexFolder(url, {
         recursive,
+        onProgress: (current, total) => {
+          setIndexingProgress({ current, total });
+        },
+      });
+      setIndexingProgress(null);
+      setIndexingStatus("Done!");
+      setDebugStats(engine?.stats() ?? null);
+      setTimeout(() => setIndexingStatus(""), 2000);
+    } catch (e) {
+      setIndexingProgress(null);
+      setIndexingStatus(`Error: ${e}`);
+      setTimeout(() => setIndexingStatus(""), 5000);
+    }
+  }
+
+  async function handleReindexAll() {
+    if (!engine || isIndexing()) return;
+    const target = reindexTarget() || undefined;
+    setIndexingProgress({ current: 0, total: 0 });
+    setIndexingStatus(target ? `Reindexing ${target}…` : "Reindexing all…");
+    try {
+      await engine.reindexAll({
+        indexerId: target,
         onProgress: (current, total) => {
           setIndexingProgress({ current, total });
         },
@@ -326,16 +353,28 @@ export function Searchboard(
             </div>
           </Show>
           <div class="searchboard__panel-actions">
-            <button
-              class="searchboard__panel-button"
-              onClick={() => handleIndexFolder()}
-              disabled={isIndexing() || !!versionWarning()}
-            >
-              <Show when={isIndexing()} fallback="Reindex All">
-                Reindexing {indexingProgress()!.current}/
-                {indexingProgress()!.total}…
-              </Show>
-            </button>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <select
+                class="searchboard__panel-select"
+                value={reindexTarget()}
+                onChange={(e) => setReindexTarget(e.target.value)}
+                disabled={isIndexing()}
+              >
+                <option value="">All indexers</option>
+                <For each={debugStats()?.perIndexer ?? []}>
+                  {(ix) => <option value={ix.id}>{ix.id}</option>}
+                </For>
+              </select>
+              <button
+                class="searchboard__panel-button"
+                onClick={() => handleReindexAll()}
+                disabled={isIndexing() || !!versionWarning()}
+              >
+                <Show when={isIndexing()} fallback={reindexTarget() ? `Reindex ${reindexTarget()}` : "Reindex All"}>
+                  {indexingProgress()!.current}/{indexingProgress()!.total}…
+                </Show>
+              </button>
+            </div>
             <button
               class="searchboard__panel-button"
               onClick={() => {
