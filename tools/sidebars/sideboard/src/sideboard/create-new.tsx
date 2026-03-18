@@ -100,7 +100,7 @@ export default function CreateNew(props: CreateNewProps) {
     if (!isValidAutomergeUrl(trimmed)) return;
     const docLink = await addByUrl(props.repo, trimmed as AutomergeUrl);
     props.changeFolder((doc) => {
-      doc.docs.push(docLink);
+      doc.docs.unshift(docLink);
     });
     props.open(docLink);
     setQuery("");
@@ -125,7 +125,7 @@ export default function CreateNew(props: CreateNewProps) {
   async function selectDatatype(datatype: Plugin<DatatypeDescription>) {
     const freshy = await createNew(props.repo, datatype, props.hive);
     props.changeFolder(async (doc) => {
-      doc.docs.push(freshy);
+      doc.docs.unshift(freshy);
     });
     props.open(freshy);
   }

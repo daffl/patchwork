@@ -1,0 +1,49 @@
+name: pushwork sync
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  pushwork:
+    name: build and sync tools
+    runs-on: ubuntu-latest
+    environment: Patchwork
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@v3
+
+      - name: install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: install javascript
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: install dependencies
+        run: pnpm install
+
+      - name: build everything
+        run: pnpm build
+
+      - name: track and sync pushwork packages
+        run: |
+          for pkg_json in $(find . -name 'package.json' -not -path '*/node_modules/*'); do
+            url=$(jq -r '.pushwork.url // empty' "$pkg_json")
+            if [ -n "$url" ]; then
+              dir=$(dirname "$pkg_json")
+              echo "tracking $dir → $url"
+              npx pushwork track "$url" "$dir"
+            fi
+          done
+          npx pushwork sync
+        env:
+          PUSHWORK_AUTH_TOKEN: ${{ secrets.PUSHWORK_AUTH_TOKEN }}
