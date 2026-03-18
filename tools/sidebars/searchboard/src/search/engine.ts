@@ -91,6 +91,12 @@ function shuffleArray<T>(arr: T[]): T[] {
   return arr;
 }
 
+function formatBytes(b: number): string {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function isPlainObject(v: unknown): v is Record<string, any> {
   if (!v || typeof v !== "object") return false;
   const p = Object.getPrototypeOf(v);
@@ -208,6 +214,7 @@ export class IndexEngine extends EventEmitter<EngineEvents> {
           `${this.folders.size} folders (${indexed} indexed), ` +
           `${this.indexers.length} indexers, ${this.reverseLookup.size} docs`
       );
+      this.logStats();
     } catch (e) {
       warn("Init failed", e);
     }
@@ -299,6 +306,25 @@ export class IndexEngine extends EventEmitter<EngineEvents> {
       trackedDocs: this.reverseLookup.size,
       perIndexer: this.indexers.map((ix) => this.gatherIndexerStat(ix)),
     };
+  }
+
+  logStats(): void {
+    const s = this.stats();
+    log(
+      `${s.folders} folders (${s.indexedFolders} indexed), ` +
+        `${s.trackedDocs} tracked docs, ${s.indexers} indexers`
+    );
+    const rows = s.perIndexer.map((ix) => ({
+      indexer: ix.id,
+      version: ix.version,
+      docs: ix.docsIndexed,
+      heads: ix.totalHeadsTracked,
+      "index docs": ix.indexDocCount,
+      size: formatBytes(ix.totalSavedBytes),
+      ops: ix.totalOps,
+      changes: ix.totalChanges,
+    }));
+    console.table(rows);
   }
 
   // ── Indexing ──
@@ -425,6 +451,7 @@ export class IndexEngine extends EventEmitter<EngineEvents> {
       await yieldToMain();
     }
     log(`reindexAll done (${opts?.indexerId ?? "all"}, ${total} docs)`);
+    this.logStats();
   }
 
   // ── Reindex loop (pausable, for debugging) ──

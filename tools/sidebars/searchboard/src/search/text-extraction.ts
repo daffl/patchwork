@@ -79,12 +79,24 @@ function evaluateSimpleJsonPath(obj: unknown, path: string): unknown[] {
   return current;
 }
 
-function extractAllStrings(obj: unknown, minLen = 5): string[] {
+// Skip data URIs ("data:image/png;base64,...")
+const DATA_URI_RE = /^data:/;
+// Skip inline SVG markup ("<svg ..." or "<svg>...")
+const SVG_RE = /^<svg[\s>]/i;
+
+function isJunkString(s: string): boolean {
+  if (s.length < 5) return true;
+  if (DATA_URI_RE.test(s)) return true;
+  if (SVG_RE.test(s)) return true;
+  return false;
+}
+
+function extractAllStrings(obj: unknown): string[] {
   const results: string[] = [];
 
   function walk(val: unknown) {
     if (typeof val === "string") {
-      if (val.length >= minLen && !val.startsWith("data:")) results.push(val);
+      if (!isJunkString(val)) results.push(val);
     } else if (Array.isArray(val)) {
       for (const item of val) walk(item);
     } else if (val && typeof val === "object") {

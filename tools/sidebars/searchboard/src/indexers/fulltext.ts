@@ -10,12 +10,21 @@ import { extractText } from "../search/text-extraction.ts";
 
 const MAX_TEXT_BYTES = 100_000;
 const MAX_UNIQUE_TERMS = 1000;
-const MAX_TOKEN_LENGTH = 40;
+const MAX_TOKEN_LENGTH = 25;
 
 type FulltextData = Record<string, number>;
 
 const msTokenize = MiniSearch.getDefault("tokenize") as (text: string) => string[];
 const msProcessTerm = MiniSearch.getDefault("processTerm") as (term: string) => string | null;
+
+// Pure digit strings over 8 chars are almost certainly IDs/timestamps, not
+// search-worthy prose. Short numbers ("2024", "404") are kept.
+const LONG_DIGITS_RE = /^\d{9,}$/;
+
+function isJunkTerm(t: string): boolean {
+  if (LONG_DIGITS_RE.test(t)) return true;
+  return false;
+}
 
 function buildTermCounts(text: string): FulltextData {
   const raw = msTokenize(text);
@@ -24,6 +33,7 @@ function buildTermCounts(text: string): FulltextData {
   for (const rawTerm of raw) {
     const term = msProcessTerm(rawTerm);
     if (!term || term.length < 2 || term.length > MAX_TOKEN_LENGTH) continue;
+    if (isJunkTerm(term)) continue;
     if (counts[term]) {
       counts[term]++;
     } else {
