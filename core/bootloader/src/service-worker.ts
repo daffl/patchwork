@@ -30,6 +30,7 @@ import {
 // Small adapters — bundled directly into the SW
 import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
+import { WebSocketClientAdapter } from "@automerge/automerge-repo-network-websocket";
 
 // TEMPORARY: enable debug npm module in SW context (no localStorage available)
 let cachename = "default";
@@ -135,6 +136,7 @@ function getRepo() {
       const repo = new Repo({
         storage: new IndexedDBStorageAdapter(),
         signer,
+        network: [new WebSocketClientAdapter("wss://sync3.automerge.org")],
         peerId: ("service-worker-" +
           (Math.random() * 10000).toString(36).slice(2)) as PeerId,
         async sharePolicy(peerId) {
