@@ -9,7 +9,8 @@ export const defaultImportConditions = ["patchwork", "browser", "import"];
 export async function importModuleFromFolderDocUrl(
   folderDocUrl: AutomergeUrl,
   subpath: string = ".",
-  conditions: string[] = defaultImportConditions
+  conditions: string[] = defaultImportConditions,
+  cacheBust?: string
 ) {
   log(
     `Importing module from folder doc url ${folderDocUrl} (subpath: ${subpath})`
@@ -28,9 +29,8 @@ export async function importModuleFromFolderDocUrl(
   log(`Importing module from entry point url ${entryPointUrl}`);
 
   try {
-    // Try importing with a stable URL so successful loads are cached
-    // and module side effects don't re-execute on subsequent calls.
-    return await import(/* @vite-ignore */ entryPointUrl);
+    const url = cacheBust ? `${entryPointUrl}?${cacheBust}` : entryPointUrl;
+    return await import(/* @vite-ignore */ url);
   } catch {
     // Cache-bust on retry: browsers cache failed dynamic import() results
     // by URL. A unique query parameter forces a fresh request.
