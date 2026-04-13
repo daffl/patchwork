@@ -99,11 +99,31 @@ export default async function setupServiceWorker(
     });
   }
 
+  // Tell the SW which Subduction endpoints to use and wait for it to be ready.
+  // getRepoHive() in the SW blocks until it receives this message.
+  const endpoints = options?.subductionEndpoints ?? [
+    "wss://subduction.sync.inkandswitch.com",
+  ];
+  const moduleSettingsUrls = options?.moduleSettingsUrls ?? [];
+  const { port1: ackPort, port2: ackRemote } = new MessageChannel();
+  await new Promise<void>((resolve) => {
+    ackPort.onmessage = () => {
+      ackPort.close();
+      resolve();
+    };
+    navigator.serviceWorker.controller!.postMessage(
+      {
+        type: "set-subduction-endpoints",
+        urls: endpoints,
+        moduleSettingsUrls,
+        siteName: options?.siteName,
+      },
+      [ackRemote]
+    );
+  });
+
   // Send a MessagePort so the SW's repo can sync with clients, and wait for
-  // the SW to confirm its repo is constructed before returning. The
-  // MessageChannel adapter's whenReady() force-resolves after 100ms regardless
-  // of the other end's state, so it can't be used as a real readiness signal
-  // on first install (when the SW still has to fetch wasm and build its repo).
+  // the SW to confirm its repo is constructed before returning.
   const { port1, port2 } = new MessageChannel();
   const swReady = new Promise<void>((resolve, reject) => {
     let timeout: ReturnType<typeof setTimeout>;
@@ -139,7 +159,7 @@ export default async function setupServiceWorker(
     );
   }
 
-  // Keepalive — Chromium idles out service workers after ~30s of inactivity,
+  // Keepalive. Chromium idles out service workers after ~30s of inactivity,
   // which tears down the in-memory Repo and forces a cold restart on the next
   // fetch. Send a ping every 20s while the page is visible to keep it warm.
   setInterval(() => {

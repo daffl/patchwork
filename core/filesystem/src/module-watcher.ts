@@ -45,6 +45,8 @@ export class ModuleWatcher {
   onLoad: (name: string, mod: any) => void;
   onUnload?: (name: string) => void;
 
+  private failedModuleNames: Set<string> = new Set();
+
   constructor(
     repo: Repo,
     urls: Record<string, AutomergeUrl>,
@@ -62,10 +64,31 @@ export class ModuleWatcher {
 
   private async init() {
     const entries = Object.entries(this.urls);
+    const SETTINGS_TIMEOUT_MS = 30_000;
     const settled = await Promise.allSettled(
       entries.map(async ([name, url]) => {
-        const handle = await this.repo.find<ModuleSettingsDoc>(url);
-        return [name, handle] as const;
+        const progress = this.repo.findWithProgress<ModuleSettingsDoc>(url);
+        const current = progress.peek();
+
+        if (current.state === "ready") {
+          return [name, current.handle] as const;
+        }
+
+        return new Promise<readonly [string, DocHandle<ModuleSettingsDoc>]>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            unsubscribe();
+            console.warn(`[ModuleWatcher] settings URL timed out: ${url}`);
+            reject(new Error(`settings URL timed out: ${url}`));
+          }, SETTINGS_TIMEOUT_MS);
+
+          const unsubscribe = progress.subscribe((state) => {
+            if (state.state === "ready") {
+              clearTimeout(timer);
+              unsubscribe();
+              resolve([name, state.handle] as const);
+            }
+          });
+        });
       })
     );
 
@@ -209,7 +232,22 @@ export class ModuleWatcher {
 
   private async announce(importName: string) {
     const mod = await this.importModuleSafe(importName);
-    mod && this.onLoad(importName, mod);
+    if (mod) {
+      this.failedModuleNames.delete(importName);
+      this.onLoad(importName, mod);
+    } else {
+      this.failedModuleNames.add(importName);
+    }
+  }
+
+  /** Re-attempt failed module loads. Call when the network becomes
+   *  available (e.g., on keyhive ingest-remote). */
+  resetRetries() {
+    if (this.failedModuleNames.size === 0) return;
+    const retryNames = [...this.failedModuleNames];
+    for (const name of retryNames) {
+      this.announce(name).catch(() => {});
+    }
   }
 
   // TODO: This is a bit janky and relies on a bunch of heuristics.

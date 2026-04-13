@@ -14,7 +14,6 @@
 import {
   type DocHandle,
   IndexedDBStorageAdapter,
-  initializeWasm,
   isValidAutomergeUrl,
   isValidDocumentId,
   MessageChannelNetworkAdapter,
@@ -25,12 +24,16 @@ import {
   type DocumentId,
   type StorageId,
   type UrlHeads,
-} from "@automerge/vanillajs/slim";
-import * as Automerge from "@automerge/automerge/slim";
-import * as AutomergeRepo from "@automerge/automerge-repo/slim";
-// eslint-disable-next-line
-// @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
-import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
+} from "@automerge/vanillajs";
+import * as Automerge from "@automerge/automerge";
+import * as AutomergeRepo from "@automerge/automerge-repo";
+import type { AutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
+
+// Side-effect import: initializes the Subduction Wasm module (via initSync)
+// before the Repo constructor accesses it. Sites alias this specifier in their
+// Vite config so it resolves to the same underlying module as
+// @automerge/automerge-subduction/slim.
+import "@automerge/automerge-subduction";
 
 import { ModuleWatcher } from "@inkandswitch/patchwork-filesystem";
 import {
@@ -59,6 +62,7 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     AutomergeRepo: typeof import("@automerge/automerge-repo");
     repo: Repo;
+    hive?: AutomergeRepoKeyhive;
     getRepoChannel: () => MessagePort;
     patchwork: {
       repo: Repo;
@@ -77,42 +81,36 @@ declare global {
 }
 
 export interface SiteConfig {
-  /**
-   * Automerge URL of the site's default module-settings document — the bundle
-   * of tools every user of this site gets out of the box. Must contribute at
-   * least a `patchwork:datatype` registration for `"account"` (typically the
-   * one supplied by `@inkandswitch/patchwork-frame`).
-   *
-   * Can be overridden at runtime by setting `localStorage.defaultToolsUrl` to
-   * another automerge: URL — useful for local development against an
-   * unpublished tool set.
-   */
   defaultModulesUrl: AutomergeUrl;
-
-  /**
-   * `localStorage` key under which this site remembers which account document
-   * belongs to the current user. Sites sharing an origin MUST use distinct
-   * keys so they do not clobber each other's accounts.
-   */
   accountStorageKey: string;
-
-  /**
-   * Brand word appended to the document title as `"<doc> | <titleSuffix>"`
-   * when a document is open. The separator is provided for you.
-   */
   titleSuffix: string;
-
-  /**
-   * DOM id of the `<patchwork-view>` element that will host the root tool.
-   * Defaults to `"root"`.
-   */
   rootElementId?: string;
+  remoteStorageIds?: StorageId[];
 
   /**
-   * Storage IDs to subscribe to for remote-heads gossiping. Defaults to
-   * Ink & Switch's production Subduction storage.
+   * Subduction WebSocket endpoints, forwarded to the service worker. Defaults
+   * to Ink & Switch's production endpoint (see {@link setupServiceWorker}).
+   *
+   * Ignored when {@link hive} is provided. Keyhive-enabled sites call
+   * {@link setupServiceWorker} themselves (to obtain the port they hand to
+   * `initializeAutomergeRepoKeyhive`) and pass endpoints at that call site.
    */
-  remoteStorageIds?: StorageId[];
+  subductionEndpoints?: string[];
+
+  /**
+   * Optional keyhive instance. When provided, `bootPatchworkSite` skips its
+   * internal `setupServiceWorker` call (the caller has already done it to
+   * obtain the port for hive construction) and constructs the Repo with
+   * keyhive's network adapter, peerId, and idFactory instead of a
+   * sharePolicy.
+   */
+  hive?: AutomergeRepoKeyhive;
+
+  /**
+   * Optional `localStorage` key for tracking URLs this site has replaced
+   * (identity-change recovery). See `resolveAccountHandle`.
+   */
+  previousUrlsStorageKey?: string;
 }
 
 export interface BootResult {
@@ -133,15 +131,6 @@ const [automergeWasm, subductionWasm] = await Promise.all([
   fetch("/subduction.wasm").then((r) => r.bytes()),
 ]);
 
-/**
- * Boot a Patchwork browser site.
- *
- * Performs the full application-shell setup: service worker + port, Repo,
- * plugin/module loading, account resolution, URL-hash routing, and dev-console
- * globals (`window.repo`, `window.patchwork`, `window.uncache`). Returns the
- * constructed Repo, ModuleWatcher and account handle for sites that want to
- * do additional wiring after boot.
- */
 export async function bootPatchworkSite(
   config: SiteConfig
 ): Promise<BootResult> {
@@ -151,33 +140,51 @@ export async function bootPatchworkSite(
   await initializeWasm(automergeWasm);
   initSubductionSync(subductionWasm);
 
-  const repo = new Repo({
-    storage: new IndexedDBStorageAdapter(),
-    async sharePolicy(peerId) {
-      return peerId.includes("service-worker");
-    },
-    enableRemoteHeadsGossiping: true,
-    peerId:
-      `${config.titleSuffix}-tab-${crypto.randomUUID()}` as AutomergeRepo.PeerId,
-  });
+  const { hive } = config;
 
+  const repo = hive
+    ? new Repo({
+        storage: new IndexedDBStorageAdapter(),
+        enableRemoteHeadsGossiping: true,
+        network: [hive.networkAdapter],
+        peerId: hive.peerId,
+        idFactory: hive.idFactory,
+      })
+    : new Repo({
+        storage: new IndexedDBStorageAdapter(),
+        async sharePolicy(peerId) {
+          return peerId.includes("service-worker");
+        },
+        enableRemoteHeadsGossiping: true,
+        peerId:
+          `${config.titleSuffix}-tab-${crypto.randomUUID()}` as AutomergeRepo.PeerId,
+      });
   repo.subscribeToRemotes(
     config.remoteStorageIds ?? [DEFAULT_REMOTE_STORAGE_ID]
   );
 
-  const sw = await setupServiceWorker();
-  if (!sw) throw new Error("Failed to set up service worker");
-  const net = new MessageChannelNetworkAdapter(sw.port);
-  repo.networkSubsystem.addNetworkAdapter(net);
-  await net.whenReady();
+  if (!hive) {
+    const sw = await setupServiceWorker({
+      moduleSettingsUrls: [defaultModulesUrl],
+      subductionEndpoints: config.subductionEndpoints,
+    });
+    if (!sw) throw new Error("Failed to set up service worker");
+    const net = new MessageChannelNetworkAdapter(sw.port);
+    repo.networkSubsystem.addNetworkAdapter(net);
+    await net.whenReady();
+  }
 
-  installDevConsoleGlobals(repo);
-  registerPatchworkViewElement({ repo });
+  if (hive) {
+    await Promise.race([
+      repo.networkSubsystem.whenReady(),
+      new Promise((resolve) => setTimeout(resolve, 10_000)),
+    ]);
+    (hive.networkAdapter as any).syncKeyhive?.();
+  }
 
-  // The watcher is started with the site's default-tools bundle alone so that
-  // `resolveAccountHandle` below has something to await on (the `account`
-  // datatype lives in that bundle today). The user's own module-settings URL
-  // is added lazily once it appears on the account doc — see below.
+  installDevConsoleGlobals(repo, hive);
+  registerPatchworkViewElement(hive ? { repo, hive } : { repo });
+
   const moduleWatcher = new ModuleWatcher(
     repo,
     { system: defaultModulesUrl },
@@ -185,8 +192,16 @@ export async function bootPatchworkSite(
     unregisterPlugins
   );
 
+  if (hive) {
+    (hive.networkAdapter as any).on("ingest-remote", () => {
+      moduleWatcher.resetRetries();
+    });
+  }
+
   const accountDocHandle = await resolveAccountHandle(repo, {
     storageKey: config.accountStorageKey,
+    previousUrlsStorageKey: config.previousUrlsStorageKey,
+    hive,
   });
 
   window.accountDocHandle = accountDocHandle;
@@ -242,10 +257,16 @@ function resolveDefaultModulesUrl(builtin: AutomergeUrl): AutomergeUrl {
   return builtin;
 }
 
-function installDevConsoleGlobals(repo: Repo): void {
+function installDevConsoleGlobals(
+  repo: Repo,
+  hive: AutomergeRepoKeyhive | undefined
+): void {
   window.repo = repo;
   window.Automerge = Automerge;
   window.AutomergeRepo = AutomergeRepo;
+  if (hive) {
+    window.hive = hive;
+  }
   window.getRepoChannel = () => {
     const { port1, port2 } = new MessageChannel();
     navigator.serviceWorker.controller!.postMessage({ type: "port" }, [port2]);
@@ -268,11 +289,6 @@ function onModuleLoaded(name: string, mod: any): void {
   }
 }
 
-/**
- * The frame lazy-creates `moduleSettingsUrl` on first mount. Watch for it to
- * appear on the account doc and feed it into the ModuleWatcher so the user's
- * own tool bundle loads alongside the site default. Idempotent.
- */
 function wireModuleSettingsWhenReady(
   accountDocHandle: DocHandle<AccountDoc>,
   moduleWatcher: ModuleWatcher
@@ -289,11 +305,6 @@ function wireModuleSettingsWhenReady(
   }
 }
 
-/**
- * Set initial `tool-id` / `doc-url` attributes on the root `<patchwork-view>`
- * based on the URL hash (if it specifies a frame override) or the account
- * doc's configured frame tool + the account doc itself.
- */
 function primeRootElement(
   rootElement: HTMLElement,
   accountDocHandle: DocHandle<AccountDoc>
@@ -485,13 +496,9 @@ function installHashRouting(params: HashRoutingParams): void {
     if (event.target !== rootElement) return;
     console.info("root element mounted");
     reveal();
-    // Re-resolve routing after a beat so deep-links from freshly-loaded tools
-    // get a second chance to render.
     setTimeout(handleHashChange, 1000);
   });
 
-  // Failsafe: if nothing ever mounts, reveal the element anyway after 12s so
-  // the user sees *something* rather than a blank page.
   setTimeout(reveal, 12_000);
 
   const handleHashChange = async () => {

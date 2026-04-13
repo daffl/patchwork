@@ -12,13 +12,14 @@ import { initializeWasm, hasHeads } from "@automerge/automerge/slim";
 // eslint-disable-next-line
 // @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
 import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
-import { WebCryptoSigner } from "@automerge/automerge-subduction/slim";
+import { MemorySigner } from "@automerge/automerge-subduction/slim";
 
 import {
   Repo,
   isValidAutomergeUrl,
   parseAutomergeUrl,
   stringifyAutomergeUrl,
+  type AutomergeUrl,
   type PeerId,
 } from "@automerge/automerge-repo/slim";
 import { resolvePath } from "@inkandswitch/patchwork-filesystem";
@@ -27,18 +28,18 @@ import { resolvePath } from "@inkandswitch/patchwork-filesystem";
 import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { WebSocketClientAdapter } from "@automerge/automerge-repo-network-websocket";
+import {
+  initializeAutomergeRepoKeyhive,
+  initKeyhiveWasm,
+  verifyingKeyPeerIdWithoutSuffix,
+} from "@automerge/automerge-repo-keyhive";
 
 // TEMPORARY: enable debug npm module in SW context (no localStorage available)
 let cachename = "default";
 let debugging = false;
 
-const SUBDUCTION_ENDPOINTS = ["wss://subduction.sync.inkandswitch.com"];
 const RESOLVE_TIMEOUT_MS = 30_000;
-
 // ── Persistent logger ───────────────────────────────────────────────────
-// Initialized eagerly so it's available for the entire SW lifetime.
-// Access from the SW inspector console via self.printLogs(), self.tailLogs(),
-// self.exportLogs(), self.clearLogs().
 const slog = SwLogger.open().then((logger) => {
   (self as any).slog = logger;
 
@@ -63,6 +64,14 @@ const slog = SwLogger.open().then((logger) => {
   return logger;
 });
 
+// Resolves when the main thread tells us the Subduction endpoint(s)
+let resolveSubductionConfig: () => void;
+let subductionEndpoints: string[] = [];
+let siteName = "tiny-patchwork";
+const subductionConfigReady = new Promise<void>((resolve) => {
+  resolveSubductionConfig = resolve;
+});
+
 const cacheableStatuses = [200, 203, 204, 206];
 
 function log(...args: any[]) {
@@ -75,6 +84,22 @@ function log(...args: any[]) {
     ...args
   );
 }
+
+self.onerror = (event: any, source: any, lineno: any, colno: any, error: any) => {
+  console.error("[service worker: ERROR]", {
+    event,
+    source,
+    lineno,
+    colno,
+    error: error?.message,
+    stack: error?.stack,
+  });
+};
+
+self.addEventListener("unhandledrejection", (event) => {
+  console.error("[service worker: UNHANDLED REJECTION]", String(event.reason));
+  event.preventDefault();
+});
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -94,11 +119,14 @@ self.addEventListener("activate", async () => {
   clients.claim();
 });
 
-let repoPromise: Promise<Repo> | null = null;
+let repoHivePromise: Promise<{
+  repo: Repo;
+  hive: any;
+}> | null = null;
 
-function getRepo() {
-  if (!repoPromise) {
-    const p: Promise<Repo> = (async () => {
+function getRepoHive() {
+  if (!repoHivePromise) {
+    repoHivePromise = (async () => {
       const logger = await slog;
       logger.info("getRepo: starting");
 
@@ -111,58 +139,209 @@ function getRepo() {
       await initializeWasm(new Uint8Array(amWasmBuf));
       logger.info("wasm initialized");
 
-      const signer = await WebCryptoSigner.setup();
+      initKeyhiveWasm();
+
+      // Wait for the main thread to tell us the Subduction endpoint(s).
+      logger.info("waiting for subduction config from main thread");
+      await subductionConfigReady;
+      logger.info("subduction config received", {
+        endpoints: subductionEndpoints,
+      });
+
+      const serverUrl = subductionEndpoints[0];
+      const keyhiveStorage = new IndexedDBStorageAdapter(
+        `${siteName}-keyhive`
+      );
+      const keyhiveNetwork = new WebSocketClientAdapter(serverUrl);
+
+      const hive = await initializeAutomergeRepoKeyhive({
+        storage: keyhiveStorage,
+        peerIdSuffix:
+          `${siteName}-worker` + Math.random().toString(36).slice(2),
+        networkAdapter: keyhiveNetwork,
+        automaticArchiveIngestion: true,
+        cachingMode: "periodic",
+        onlyShareWithHardcodedServerPeerId: true,
+      });
+
+      const keyPair = hive.active.keyPair;
+      const privateJwk = await crypto.subtle.exportKey("jwk", keyPair.privateKey);
+      const secretKeyBytes = new Uint8Array(
+        atob(privateJwk.d!.replace(/-/g, '+').replace(/_/g, '/'))
+          .split('').map(c => c.charCodeAt(0))
+      );
+      const signer = MemorySigner.fromBytes(secretKeyBytes);
 
       const repo = new Repo({
         storage: new IndexedDBStorageAdapter(),
         signer,
-        peerId: ("service-worker-" +
-          (Math.random() * 10000).toString(36).slice(2)) as PeerId,
-        async sharePolicy(peerId) {
-          return peerId.includes("storage-server");
-        },
+        network: [],
+        subductionAdapters: [{
+          adapter: hive.networkAdapter,
+          serviceName: serverUrl,
+          role: "connect",
+        }],
+        peerId: hive.peerId,
         enableRemoteHeadsGossiping: true,
-        subductionWebsocketEndpoints: SUBDUCTION_ENDPOINTS,
-        //network: [new WebSocketClientAdapter("wss://sync3.automerge.org")],
+        idFactory: hive.idFactory,
       });
 
+      hive.linkRepo(repo);
+
       (self as any).repo = repo;
+      (self as any).hive = hive;
       logger.info("repo constructed, waiting for network subsystem");
 
-      // Don't block getRepo() on whenReady() — the network subsystem starts
-      // with only the subduction adapter, and the MessageChannel adapter is
-      // added later via connectPort (which awaits getRepo). Blocking here
-      // would deadlock that path and starve the fetch handler.
+      // Don't block on whenReady(). The network subsystem starts with only
+      // the subduction adapter, and the MessageChannel adapter is added later
+      // via connectPort (which awaits getRepoHive). Blocking here would
+      // deadlock that path and starve the fetch handler.
       repo.networkSubsystem.whenReady().then(() => {
         logger.info("repo network subsystem ready");
       });
 
-      return repo;
+      // Track unavailable documents for retry
+      const unavailableDocs = new Map<string, string>();
+
+      function retryUnavailableDocs() {
+        for (const [documentId, url] of unavailableDocs) {
+          unavailableDocs.delete(documentId);
+          repo.findWithProgress(url as AutomergeUrl);
+        }
+        repo.shareConfigChanged();
+      }
+
+      function trackUnavailable(handle: any) {
+        unavailableDocs.set(handle.documentId, handle.url);
+        schedulePeriodicRetry();
+      }
+
+      repo.on("document", ({ handle }: { handle: any }) => {
+        if (handle.state === "unavailable") {
+          trackUnavailable(handle);
+        } else {
+          handle.whenReady(["ready", "unavailable"]).then(() => {
+            if (handle.state === "unavailable") {
+              trackUnavailable(handle);
+            }
+          }).catch(() => {});
+        }
+      });
+
+      let ingestRetryTimer: ReturnType<typeof setTimeout> | null = null;
+      let lastIngestRetryRun = 0;
+      const INGEST_RETRY_DEBOUNCE_MS = 500;
+      const INGEST_RETRY_MAX_DELAY_MS = 1000;
+
+      function debouncedRetryUnavailableDocs() {
+        const now = Date.now();
+        const elapsed = now - lastIngestRetryRun;
+
+        if (elapsed >= INGEST_RETRY_MAX_DELAY_MS) {
+          if (ingestRetryTimer !== null) {
+            clearTimeout(ingestRetryTimer);
+            ingestRetryTimer = null;
+          }
+          lastIngestRetryRun = now;
+          retryUnavailableDocs();
+          return;
+        }
+
+        if (ingestRetryTimer !== null) {
+          clearTimeout(ingestRetryTimer);
+        }
+        const delay = Math.min(INGEST_RETRY_DEBOUNCE_MS, INGEST_RETRY_MAX_DELAY_MS - elapsed);
+        ingestRetryTimer = setTimeout(() => {
+          ingestRetryTimer = null;
+          lastIngestRetryRun = Date.now();
+          retryUnavailableDocs();
+        }, delay);
+      }
+
+      (hive.networkAdapter as any).on("ingest-remote", debouncedRetryUnavailableDocs);
+
+      hive.networkAdapter.on("peer-candidate", () => {
+        if (unavailableDocs.size > 0) {
+          periodicRetryCount = 0;
+          retryUnavailableDocs();
+          schedulePeriodicRetry();
+        }
+      });
+
+      const PERIODIC_RETRY_INTERVAL_MS = 1000;
+      const MAX_PERIODIC_RETRIES = 60;
+      let periodicRetryCount = 0;
+      let periodicRetryScheduled = false;
+
+      function schedulePeriodicRetry() {
+        if (periodicRetryScheduled) return;
+        if (periodicRetryCount >= MAX_PERIODIC_RETRIES) {
+          if (unavailableDocs.size > 0) {
+            console.warn(`[service worker] max retries reached, ${unavailableDocs.size} docs still unavailable`);
+          }
+          return;
+        }
+        if (unavailableDocs.size === 0) return;
+        periodicRetryScheduled = true;
+        setTimeout(() => {
+          periodicRetryScheduled = false;
+          periodicRetryCount++;
+          retryUnavailableDocs();
+          schedulePeriodicRetry();
+        }, PERIODIC_RETRY_INTERVAL_MS);
+      }
+
+      hive.networkAdapter.whenReady().then(() => {
+        (hive.networkAdapter as any).syncKeyhive();
+      });
+
+      return { hive, repo };
     })();
     // If construction fails (e.g. wasm fetch errors out because the SW was
     // terminated mid-flight), don't permanently cache the rejection — clear
     // the slot so the next caller can retry from scratch.
     p.catch(() => {
-      if (repoPromise === p) repoPromise = null;
+      if (repoHivePromise === p) repoHivePromise = null;
     });
-    repoPromise = p;
+    repoHivePromise = p;
   }
-  return repoPromise;
+  return repoHivePromise;
 }
 
-// Connect client MessagePorts to the repo for sync
+async function getRepo() {
+  const { repo } = await getRepoHive();
+  return repo;
+}
+
+// Connect client MessagePorts to the repo via keyhive
 async function connectPort(port: MessagePort) {
-  const repo = await getRepo();
-  repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(port, { useWeakRef: true })
-  );
+  const { hive, repo } = await getRepoHive();
+  const networkAdapter = new MessageChannelNetworkAdapter(port, { useWeakRef: true });
+  const onlyShareWithHardcodedServerPeerId = false;
+  const periodicallyRequestKeyhiveSync = false;
+  const keyhiveNetworkAdapter = hive.createKeyhiveNetworkAdapter(networkAdapter, onlyShareWithHardcodedServerPeerId, periodicallyRequestKeyhiveSync, 2000);
+
+  keyhiveNetworkAdapter.on("message", async (msg: any) => {
+    if ((msg.type === "sync" || msg.type === "request") && msg.documentId) {
+      const handle = repo.handles[msg.documentId];
+      if (!handle || handle.state === "unavailable") {
+        const url = `automerge:${msg.documentId}` as AutomergeUrl;
+        repo.findWithProgress(url);
+        repo.shareConfigChanged();
+      }
+    }
+  });
+
+  keyhiveNetworkAdapter.on("ingest-remote", () => {
+    (hive.networkAdapter as any).syncKeyhive?.();
+    repo.shareConfigChanged();
+  });
+
+  repo.networkSubsystem.addNetworkAdapter(keyhiveNetworkAdapter);
 }
 
 self.addEventListener("message", async (event) => {
   if (event.data.type == "ping") {
-    // Keepalive — Chromium idles out service workers after ~30s of inactivity.
-    // Reply via the provided port if any; the message event itself also resets
-    // the idle timer.
     const [pongPort] = event.ports;
     log("ping");
     if (pongPort) {
@@ -203,6 +382,20 @@ self.addEventListener("message", async (event) => {
   } else if (event.data.type == "debug") {
     debugging = event.data.debug;
     log("serviceworker debugging enabled");
+  } else if (event.data.type == "set-subduction-endpoints") {
+    const urls: string[] = event.data.urls;
+    subductionEndpoints = urls;
+    if (typeof event.data.siteName === "string" && event.data.siteName) {
+      siteName = event.data.siteName;
+    }
+    resolveSubductionConfig();
+    await getRepo();
+    const [ackPort] = event.ports;
+    if (ackPort) {
+      ackPort.postMessage("ready");
+      ackPort.close();
+    }
+    log(`set subduction endpoints: ${urls.join(", ")}`);
   }
 });
 
@@ -352,8 +545,13 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
           error instanceof Error
             ? `${error.message}\n\n${error.stack}`
             : String(error);
-        console.error(
-          `service worker error resolving ${request.url}${specialURL ? ` (for: ${specialURL})` : ""}.\n${message}`
+        const logger = await slog;
+        logger.error(
+          `fetch handler threw resolving ${request.url}${specialURL ? ` (for: ${specialURL})` : ""}`,
+          {
+            message: error instanceof Error ? error.message : String(error),
+            stack: error instanceof Error ? error.stack : undefined,
+          }
         );
         if (match) return match;
 
