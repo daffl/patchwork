@@ -17,4 +17,11 @@ export type SetupServiceWorkerOptions = {
    * arrives.
    */
   moduleSettingsUrls?: string[];
+  /**
+   * Short identifier used by the service worker to namespace keyhive-side
+   * state (IndexedDB database name, peer-id suffix). Sites sharing an
+   * origin MUST pass distinct values so their keyhive archives don't
+   * clobber each other. Defaults to `"tiny-patchwork"` in the SW if unset.
+   */
+  siteName?: string;
 };

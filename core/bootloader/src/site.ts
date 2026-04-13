@@ -27,6 +27,7 @@ import {
 } from "@automerge/vanillajs";
 import * as Automerge from "@automerge/automerge";
 import * as AutomergeRepo from "@automerge/automerge-repo";
+import type { AutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
 
 // Side-effect import: initializes the Subduction Wasm module (via initSync)
 // before the Repo constructor accesses it. Sites alias this specifier in their
@@ -58,6 +59,7 @@ declare global {
     Automerge: typeof import("@automerge/automerge");
     AutomergeRepo: typeof import("@automerge/automerge-repo");
     repo: Repo;
+    hive?: AutomergeRepoKeyhive;
     getRepoChannel: () => MessagePort;
     patchwork: {
       repo: Repo;
@@ -116,8 +118,29 @@ export interface SiteConfig {
   /**
    * Subduction WebSocket endpoints, forwarded to the service worker. Defaults
    * to Ink & Switch's production endpoint (see {@link setupServiceWorker}).
+   *
+   * Ignored when {@link hive} is provided — keyhive-enabled sites call
+   * {@link setupServiceWorker} themselves (to obtain the port they hand to
+   * `initializeAutomergeRepoKeyhive`) and pass endpoints at that call site.
    */
   subductionEndpoints?: string[];
+
+  /**
+   * Optional keyhive instance. When provided, `bootPatchworkSite` skips its
+   * internal `setupServiceWorker` call (the caller has already done it to
+   * obtain the port for hive construction) and constructs the Repo with
+   * keyhive's network adapter, peerId, and idFactory instead of a
+   * sharePolicy. The caller is expected to have already run
+   * `initKeyhiveWasm()` and `initializeAutomergeRepoKeyhive(...)` so init
+   * ordering stays visible at the site level.
+   */
+  hive?: AutomergeRepoKeyhive;
+
+  /**
+   * Optional `localStorage` key for tracking URLs this site has replaced
+   * (identity-change recovery). See `resolveAccountHandle`.
+   */
+  previousUrlsStorageKey?: string;
 }
 
 export interface BootResult {
@@ -146,30 +169,54 @@ export async function bootPatchworkSite(
   config: SiteConfig
 ): Promise<BootResult> {
   const defaultModulesUrl = resolveDefaultModulesUrl(config.defaultModulesUrl);
+  const { hive } = config;
 
-  const repo = new Repo({
-    storage: new IndexedDBStorageAdapter(),
-    async sharePolicy(peerId) {
-      return peerId.includes("service-worker");
-    },
-    enableRemoteHeadsGossiping: true,
-  });
+  const repo = hive
+    ? new Repo({
+        storage: new IndexedDBStorageAdapter(),
+        enableRemoteHeadsGossiping: true,
+        network: [hive.networkAdapter],
+        peerId: hive.peerId,
+        idFactory: hive.idFactory,
+      })
+    : new Repo({
+        storage: new IndexedDBStorageAdapter(),
+        async sharePolicy(peerId) {
+          return peerId.includes("service-worker");
+        },
+        enableRemoteHeadsGossiping: true,
+      });
   repo.subscribeToRemotes(
     config.remoteStorageIds ?? [DEFAULT_REMOTE_STORAGE_ID]
   );
 
-  const sw = await setupServiceWorker({
-    moduleSettingsUrls: [defaultModulesUrl],
-    subductionEndpoints: config.subductionEndpoints,
-  });
-  if (!sw) throw new Error("Failed to set up service worker");
-  repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(sw.port)
-  );
-  await repo.networkSubsystem.whenReady();
+  if (!hive) {
+    const sw = await setupServiceWorker({
+      moduleSettingsUrls: [defaultModulesUrl],
+      subductionEndpoints: config.subductionEndpoints,
+    });
+    if (!sw) throw new Error("Failed to set up service worker");
+    repo.networkSubsystem.addNetworkAdapter(
+      new MessageChannelNetworkAdapter(sw.port)
+    );
+  }
 
-  installDevConsoleGlobals(repo);
-  registerPatchworkViewElement({ repo });
+  if (hive) {
+    // Don't block forever: on cold-SW / fresh-profile the hive-wrapped MC
+    // can take a while to come online; time out so we can still boot a
+    // useful offline UI. After whenReady (or timeout), kick a keyhive sync
+    // to push local state to the SW immediately.
+    await Promise.race([
+      repo.networkSubsystem.whenReady(),
+      new Promise((resolve) => setTimeout(resolve, 10_000)),
+    ]);
+    (hive.networkAdapter as any).syncKeyhive?.();
+  } else {
+    await repo.networkSubsystem.whenReady();
+  }
+
+  installDevConsoleGlobals(repo, hive);
+  registerPatchworkViewElement(hive ? { repo, hive } : { repo });
 
   // The watcher is started with the site's default-tools bundle alone so that
   // `resolveAccountHandle` below has something to await on (the `account`
@@ -181,8 +228,19 @@ export async function bootPatchworkSite(
     onModuleLoaded
   );
 
+  if (hive) {
+    // Remote keyhive events (access grants, new members) arriving from the SW
+    // signal that the server connection is working. Reset ModuleWatcher's
+    // retry budget so it can recover from earlier failures.
+    (hive.networkAdapter as any).on("ingest-remote", () => {
+      moduleWatcher.resetRetries();
+    });
+  }
+
   const accountDocHandle = await resolveAccountHandle(repo, {
     storageKey: config.accountStorageKey,
+    previousUrlsStorageKey: config.previousUrlsStorageKey,
+    hive,
   });
   await repo.flush();
   window.accountDocHandle = accountDocHandle;
@@ -240,10 +298,16 @@ function resolveDefaultModulesUrl(builtin: AutomergeUrl): AutomergeUrl {
   return builtin;
 }
 
-function installDevConsoleGlobals(repo: Repo): void {
+function installDevConsoleGlobals(
+  repo: Repo,
+  hive: AutomergeRepoKeyhive | undefined
+): void {
   window.repo = repo;
   window.Automerge = Automerge;
   window.AutomergeRepo = AutomergeRepo;
+  if (hive) {
+    window.hive = hive;
+  }
   window.getRepoChannel = () => {
     const { port1, port2 } = new MessageChannel();
     navigator.serviceWorker.controller!.postMessage({ type: "port" }, [port2]);
