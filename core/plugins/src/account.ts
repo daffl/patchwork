@@ -4,17 +4,20 @@ import {
   type DocHandle,
   type Repo,
 } from "@automerge/automerge-repo";
-import type { HasPatchworkMetadata } from "@inkandswitch/patchwork-filesystem";
+import type {
+  FolderDoc,
+  HasPatchworkMetadata,
+  ModuleSettingsDoc,
+} from "@inkandswitch/patchwork-filesystem";
 import type { AutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
 import { getRegistry } from "./registry/index.js";
 import type { DatatypeDescription } from "./datatypes.js";
 import { createDocOfDatatype2 } from "./datatypes.js";
 
 /**
- * Site-facing view of the frame's account document. Scalar tool-id fields are
- * populated by AccountDatatype.init on creation. Subdoc URLs are populated
- * lazily by the frame on first mount; code that reads them must tolerate
- * `undefined`.
+ * Site-facing view of the frame's account document. Scalar tool-id fields
+ * and `rootFolderUrl` + `moduleSettingsUrl` are populated at creation; the
+ * frame may still add `contactUrl` lazily on mount.
  */
 export type AccountDoc = {
   frameToolId: string;
@@ -23,21 +26,23 @@ export type AccountDoc = {
   contextToolIds: string[];
   documentToolbarToolIds: string[];
 
-  rootFolderUrl?: AutomergeUrl;
-  moduleSettingsUrl?: AutomergeUrl;
+  rootFolderUrl: AutomergeUrl;
+  moduleSettingsUrl: AutomergeUrl;
   contactUrl?: AutomergeUrl;
 };
 
 function isValidAccountDoc(
   doc: any
-): doc is Partial<AccountDoc> & HasPatchworkMetadata {
+): doc is AccountDoc & HasPatchworkMetadata {
   return (
     doc &&
     typeof doc.frameToolId === "string" &&
     typeof doc.accountSidebarToolId === "string" &&
     typeof doc.contextSidebarToolId === "string" &&
     Array.isArray(doc.contextToolIds) &&
-    Array.isArray(doc.documentToolbarToolIds)
+    Array.isArray(doc.documentToolbarToolIds) &&
+    typeof doc.rootFolderUrl === "string" &&
+    typeof doc.moduleSettingsUrl === "string"
   );
 }
 
@@ -47,18 +52,19 @@ function isValidAccountDoc(
  * The site is responsible for remembering *which* account doc to use (stashed
  * in localStorage under `storageKey`) but knows nothing about its shape.
  * Scalar tool-id defaults come from the `account` datatype (typically shipped
- * by the `patchwork-frame` bundle); subdoc URLs (`rootFolderUrl`,
- * `moduleSettingsUrl`, `contactUrl`) are intentionally left for the frame to
- * lazily populate on mount.
+ * by the `patchwork-frame` bundle); `rootFolderUrl` and `moduleSettingsUrl`
+ * are eagerly created if missing so the sideboard and new-doc flows work
+ * from the start. `contactUrl` remains lazy.
  *
  * Resilience: stored accounts are resolved via `findWithProgress` with a
  * timeout so an unavailable doc falls through to "create new" rather than
- * hanging. Stale-shape docs (missing required scalar fields) are rebuilt
- * preserving `rootFolderUrl` / `moduleSettingsUrl` when present.
+ * hanging. Stale-shape docs (missing required scalar fields, or missing
+ * subdoc URLs) are rebuilt preserving `rootFolderUrl` / `moduleSettingsUrl`
+ * when present.
  *
  * Keyhive-aware behavior (when `hive` is provided): the created account doc
- * is granted sync-server relay access via `hive.addSyncServerRelayToDoc` so
- * the SW can replicate it to other peers.
+ * and each newly-created subdoc are granted sync-server relay access via
+ * `hive.addSyncServerRelayToDoc` so the SW can replicate them to other peers.
  *
  * Identity-change recovery: if `previousUrlsStorageKey` is given, every URL
  * we move away from (stale-shape or unreachable) is appended to that list in
@@ -139,8 +145,8 @@ async function createAccount<D>(
   preserve?: { rootFolderUrl?: AutomergeUrl; moduleSettingsUrl?: AutomergeUrl }
 ): Promise<DocHandle<D & HasPatchworkMetadata>> {
   // Race datatype registration against a timeout so a stalled tool-bundle
-  // load can't block boot forever. On timeout we fall back to a minimal
-  // account doc (scalar defaults will be missing until a later pass).
+  // load can't block boot forever. On timeout we fall back to baking the
+  // scalar defaults in ourselves.
   const datatypes = getRegistry<DatatypeDescription>("patchwork:datatype");
   const accountDatatype = await Promise.race([
     datatypes.loadWhenReady("account"),
@@ -152,27 +158,74 @@ async function createAccount<D>(
     handle = await createDocOfDatatype2<D>(accountDatatype, repo, undefined, hive);
   } else {
     console.warn(
-      "'account' datatype did not register in time; creating minimal account doc"
+      "'account' datatype did not register in time; creating account doc with built-in defaults"
     );
     handle = await repo.create2<D & HasPatchworkMetadata>();
     if (hive) {
       await hive.addSyncServerRelayToDoc(handle.url);
     }
     handle.change((doc) => {
-      (doc as any)["@patchwork"] = { type: "account" };
+      const d = doc as Record<string, unknown>;
+      d["@patchwork"] = { type: "account" };
+      d.frameToolId = "patchwork-frame";
+      d.accountSidebarToolId = "chee/sideboard";
+      d.contextSidebarToolId = "context-sidebar";
+      d.contextToolIds = ["comments-view", "history-view", "context-view"];
+      d.documentToolbarToolIds = [
+        "document-title",
+        "back-link-button",
+        "spacer",
+        "highlight-changes-checkbox",
+      ];
     });
   }
 
-  if (preserve?.rootFolderUrl || preserve?.moduleSettingsUrl) {
-    handle.change((doc) => {
-      if (preserve.rootFolderUrl) {
-        (doc as any).rootFolderUrl = preserve.rootFolderUrl;
-      }
-      if (preserve.moduleSettingsUrl) {
-        (doc as any).moduleSettingsUrl = preserve.moduleSettingsUrl;
-      }
+  // Eagerly ensure rootFolderUrl + moduleSettingsUrl. Prefer URLs preserved
+  // from a stale-shape rebuild; then any URLs the datatype init may already
+  // have put on the doc; finally create fresh subdocs. The sideboard and
+  // new-doc flows both need these present from the start.
+  const currentDoc = handle.doc() as Record<string, unknown> | undefined;
+  let rootFolderUrl: AutomergeUrl | undefined =
+    preserve?.rootFolderUrl ??
+    (currentDoc?.rootFolderUrl as AutomergeUrl | undefined);
+  let moduleSettingsUrl: AutomergeUrl | undefined =
+    preserve?.moduleSettingsUrl ??
+    (currentDoc?.moduleSettingsUrl as AutomergeUrl | undefined);
+
+  if (!rootFolderUrl) {
+    const folderHandle = await repo.create2<FolderDoc & HasPatchworkMetadata>();
+    if (hive) {
+      await hive.addSyncServerRelayToDoc(folderHandle.url);
+    }
+    folderHandle.change((d) => {
+      const r = d as Record<string, unknown>;
+      r["@patchwork"] = { type: "folder" };
+      r.title = "root";
+      r.docs = [];
     });
+    rootFolderUrl = folderHandle.url;
   }
+
+  if (!moduleSettingsUrl) {
+    const moduleSettingsHandle = await repo.create2<
+      ModuleSettingsDoc & HasPatchworkMetadata
+    >();
+    if (hive) {
+      await hive.addSyncServerRelayToDoc(moduleSettingsHandle.url);
+    }
+    moduleSettingsHandle.change((d) => {
+      const r = d as Record<string, unknown>;
+      r["@patchwork"] = { type: "patchwork:module-settings" };
+      r.modules = [];
+    });
+    moduleSettingsUrl = moduleSettingsHandle.url;
+  }
+
+  handle.change((doc) => {
+    const d = doc as Record<string, unknown>;
+    if (!d.rootFolderUrl) d.rootFolderUrl = rootFolderUrl;
+    if (!d.moduleSettingsUrl) d.moduleSettingsUrl = moduleSettingsUrl;
+  });
 
   return handle;
 }
