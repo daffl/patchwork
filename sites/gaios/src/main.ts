@@ -12,17 +12,14 @@ import {
   initializeAutomergeRepoKeyhive,
 } from "@automerge/automerge-repo-keyhive";
 
-// Gaios ships a custom sideboard tool bundle; see rebase progress doc
-// for the rationale behind keeping this as a standalone publish rather
-// than folding it into patchwork-core.
 const DEFAULT_MODULES_URL =
-  "automerge:39iE1aaEGgn75mqy7W4MY1cPAAxR" as AutomergeUrl;
+  "automerge:4KfgQruv1vSsGdWEzemXh4CoewX4" as AutomergeUrl;
 
 initKeyhiveWasm();
 
 const sw = await setupServiceWorker({
-  // subductionEndpoints: ["ws://localhost:3035"],
-  subductionEndpoints: ["ws://104.248.114.115:3030"],
+  subductionEndpoints: ["ws://localhost:3035"],
+  // subductionEndpoints: ["ws://104.248.114.115:3030"],
   moduleSettingsUrls: [DEFAULT_MODULES_URL],
   siteName: "gaios",
 });
