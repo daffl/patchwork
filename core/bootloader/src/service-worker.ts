@@ -12,7 +12,6 @@ import { initializeWasm, hasHeads } from "@automerge/automerge/slim";
 // eslint-disable-next-line
 // @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
 import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
-import { MemorySigner } from "@automerge/automerge-subduction/slim";
 
 import {
   Repo,
@@ -164,13 +163,7 @@ function getRepoHive() {
         onlyShareWithHardcodedServerPeerId: true,
       });
 
-      const keyPair = hive.active.keyPair;
-      const privateJwk = await crypto.subtle.exportKey("jwk", keyPair.privateKey);
-      const secretKeyBytes = new Uint8Array(
-        atob(privateJwk.d!.replace(/-/g, '+').replace(/_/g, '/'))
-          .split('').map(c => c.charCodeAt(0))
-      );
-      const signer = MemorySigner.fromBytes(secretKeyBytes);
+      const signer = await hive.constructSubductionSigner();
 
       const repo = new Repo({
         storage: new IndexedDBStorageAdapter(),
