@@ -13,12 +13,12 @@ import {
 } from "@automerge/automerge-repo-keyhive";
 
 const DEFAULT_MODULES_URL =
-  "automerge:4KfgQruv1vSsGdWEzemXh4CoewX4" as AutomergeUrl;
+  "automerge:3XRXFS96oVXe5D4joMyQWAfNeFNN" as AutomergeUrl;
 
 initKeyhiveWasm();
 
 const sw = await setupServiceWorker({
-  subductionEndpoints: ["ws://localhost:3035"],
+  subductionEndpoints: ["ws://localhost:3030"],
   // subductionEndpoints: ["ws://104.248.114.115:3030"],
   moduleSettingsUrls: [DEFAULT_MODULES_URL],
   siteName: "gaios",

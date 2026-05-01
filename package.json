@@ -35,8 +35,8 @@
       "@automerge/automerge-repo-storage-nodefs": "catalog:",
       "@automerge/automerge-subduction": "catalog:",
       "@automerge/subduction": "0.11.0",
-      "@automerge/react": "catalog:",
-      "@automerge/vanillajs": "catalog:"
+      "@automerge/react": "link:../automerge-repo/packages/automerge-react",
+      "@automerge/vanillajs": "link:../automerge-repo/packages/automerge-vanillajs"
     }
   },
   "keywords": [],

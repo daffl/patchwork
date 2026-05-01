@@ -28,7 +28,8 @@ import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-index
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { WebSocketClientAdapter } from "@automerge/automerge-repo-network-websocket";
 import {
-  initializeAutomergeRepoKeyhive,
+  FrameDemuxer,
+  initializeAutomergeRepoKeyhiveRust,
   initKeyhiveWasm,
   verifyingKeyPeerIdWithoutSuffix,
 } from "@automerge/automerge-repo-keyhive";
@@ -151,29 +152,48 @@ function getRepoHive() {
       const keyhiveStorage = new IndexedDBStorageAdapter(
         `${siteName}-keyhive`
       );
-      const keyhiveNetwork = new WebSocketClientAdapter(serverUrl);
 
-      const hive = await initializeAutomergeRepoKeyhive({
+      // Rust transport: a single multiplexed WebSocket carries both the
+      // subduction handshake/sync (SUH/SUM) and keyhive (SUK) frames.
+      // FrameDemuxer owns the socket; its `.subductionTransport` drives
+      // sedimentree sync inside the Repo, and the same demuxer is handed
+      // to `KeyhiveRustAdapter` for SUK frames. Gating SUK sends on the
+      // SUH handshake (`subductionReady`) prevents a documented race.
+      // `remotePeerId` defaults to ARK's hardcoded demo server id.
+      const demuxer = await FrameDemuxer.connect(serverUrl);
+      let resolveSubductionReady: () => void;
+      const subductionReady = new Promise<void>((resolve) => {
+        resolveSubductionReady = resolve;
+      });
+
+      const hive = await initializeAutomergeRepoKeyhiveRust({
         storage: keyhiveStorage,
         peerIdSuffix:
           `${siteName}-worker` + Math.random().toString(36).slice(2),
-        networkAdapter: keyhiveNetwork,
+        demuxer,
         automaticArchiveIngestion: true,
         cachingMode: "periodic",
-        onlyShareWithHardcodedServerPeerId: true,
+        subductionReady,
       });
 
       const signer = await hive.constructSubductionSigner();
+
+      // Audience for the SUH handshake is `host` only, matching
+      // `SubductionConnections.ts:44`'s `new URL(url).host` convention.
+      // The Rust server's `--service-name` must equal this exact string.
+      const serviceName = new URL(serverUrl).host;
 
       const repo = new Repo({
         storage: new IndexedDBStorageAdapter(),
         signer,
         network: [],
-        subductionAdapters: [{
-          adapter: hive.networkAdapter,
-          serviceName: serverUrl,
-          role: "connect",
-        }],
+        subductionTransports: [
+          {
+            transport: demuxer.subductionTransport,
+            serviceName,
+            onConnected: () => resolveSubductionReady(),
+          },
+        ],
         peerId: hive.peerId,
         enableRemoteHeadsGossiping: true,
         idFactory: hive.idFactory,
@@ -193,6 +213,7 @@ function getRepoHive() {
         logger.info("repo network subsystem ready");
       });
 
+<<<<<<< HEAD
       // Track unavailable documents for retry
       const unavailableDocs = new Map<string, string>();
 

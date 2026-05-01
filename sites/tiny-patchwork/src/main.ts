@@ -22,7 +22,8 @@ const DEFAULT_MODULES_URL =
 initKeyhiveWasm();
 
 const sw = await setupServiceWorker({
-  subductionEndpoints: ["ws://localhost:3035"],
+  subductionEndpoints: ["ws://localhost:3030"],
+  // subductionEndpoints: ["ws://104.248.114.115:3030"],
   moduleSettingsUrls: [DEFAULT_MODULES_URL],
   siteName: "tiny-patchwork",
 });
