@@ -173,9 +173,9 @@ async function createAccount<D>(
       d.contextToolIds = ["comments-view", "history-view", "context-view"];
       d.documentToolbarToolIds = [
         "document-title",
-        "back-link-button",
         "spacer",
         "highlight-changes-checkbox",
+        "add-doc-to-sidebar-button",
       ];
     });
   }
