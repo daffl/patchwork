@@ -186,7 +186,7 @@ function getRepoHive() {
       const repo = new Repo({
         storage: new IndexedDBStorageAdapter(),
         signer,
-        network: [],
+        network: [new WebSocketClientAdapter("wss://sync3.automerge.org")],
         subductionTransports: [
           {
             transport: demuxer.subductionTransport,
@@ -213,7 +213,6 @@ function getRepoHive() {
         logger.info("repo network subsystem ready");
       });
 
-<<<<<<< HEAD
       // Track unavailable documents for retry
       const unavailableDocs = new Map<string, string>();
 
