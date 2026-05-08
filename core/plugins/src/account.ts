@@ -101,7 +101,7 @@ export async function resolveAccountHandle<D = AccountDoc>(
       const timer = setTimeout(() => {
         unsubscribe();
         resolve(null);
-      }, 10_000);
+      }, 60_000);
       const unsubscribe = progress.subscribe((state) => {
         if (state.state === "ready") {
           clearTimeout(timer);
