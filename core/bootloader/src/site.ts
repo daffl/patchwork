@@ -14,6 +14,7 @@
 import {
   type DocHandle,
   IndexedDBStorageAdapter,
+  initializeWasm,
   isValidAutomergeUrl,
   isValidDocumentId,
   MessageChannelNetworkAdapter,
@@ -24,16 +25,13 @@ import {
   type DocumentId,
   type StorageId,
   type UrlHeads,
-} from "@automerge/vanillajs";
-import * as Automerge from "@automerge/automerge";
-import * as AutomergeRepo from "@automerge/automerge-repo";
+} from "@automerge/vanillajs/slim";
+import * as Automerge from "@automerge/automerge/slim";
+import * as AutomergeRepo from "@automerge/automerge-repo/slim";
 import type { AutomergeRepoKeyhive } from "@automerge/automerge-repo-keyhive";
-
-// Side-effect import: initializes the Subduction Wasm module (via initSync)
-// before the Repo constructor accesses it. Sites alias this specifier in their
-// Vite config so it resolves to the same underlying module as
-// @automerge/automerge-subduction/slim.
-import "@automerge/automerge-subduction";
+// eslint-disable-next-line
+// @ts-ignore
+import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
 
 import { ModuleWatcher } from "@inkandswitch/patchwork-filesystem";
 import {

@@ -313,10 +313,9 @@ function getRepoHive() {
     // If construction fails (e.g. wasm fetch errors out because the SW was
     // terminated mid-flight), don't permanently cache the rejection — clear
     // the slot so the next caller can retry from scratch.
-    p.catch(() => {
-      if (repoHivePromise === p) repoHivePromise = null;
+    repoHivePromise.catch(() => {
+      repoHivePromise = null;
     });
-    repoHivePromise = p;
   }
   return repoHivePromise;
 }
