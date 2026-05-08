@@ -28,7 +28,6 @@ import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-index
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { WebSocketClientAdapter } from "@automerge/automerge-repo-network-websocket";
 import {
-  FrameDemuxer,
   initializeAutomergeRepoKeyhiveRust,
   initKeyhiveWasm,
   verifyingKeyPeerIdWithoutSuffix,
@@ -153,51 +152,36 @@ function getRepoHive() {
         `${siteName}-keyhive`
       );
 
-      // Rust transport: a single multiplexed WebSocket carries both the
-      // subduction handshake/sync (SUH/SUM) and keyhive (SUK) frames.
-      // FrameDemuxer owns the socket; its `.subductionTransport` drives
-      // sedimentree sync inside the Repo, and the same demuxer is handed
-      // to `KeyhiveRustAdapter` for SUK frames. Gating SUK sends on the
-      // SUH handshake (`subductionReady`) prevents a documented race.
-      // `remotePeerId` defaults to ARK's hardcoded demo server id.
-      const demuxer = await FrameDemuxer.connect(serverUrl);
-      let resolveSubductionReady: () => void;
-      const subductionReady = new Promise<void>((resolve) => {
-        resolveSubductionReady = resolve;
+      // Keyhive bootstrap needs to run before Repo creation (provides
+      // peerId/signer), but the adapter needs the subduction instance
+      // from the Repo. A deferred promise breaks the cycle.
+      let resolveSubduction!: (s: any) => void;
+      const subductionPromise = new Promise((resolve) => {
+        resolveSubduction = resolve;
       });
 
       const hive = await initializeAutomergeRepoKeyhiveRust({
         storage: keyhiveStorage,
         peerIdSuffix:
           `${siteName}-worker` + Math.random().toString(36).slice(2),
-        demuxer,
+        subduction: subductionPromise as any,
         automaticArchiveIngestion: true,
         cachingMode: "periodic",
-        subductionReady,
       });
 
       const signer = await hive.constructSubductionSigner();
-
-      // Audience for the SUH handshake is `host` only, matching
-      // `SubductionConnections.ts:44`'s `new URL(url).host` convention.
-      // The Rust server's `--service-name` must equal this exact string.
-      const serviceName = new URL(serverUrl).host;
 
       const repo = new Repo({
         storage: new IndexedDBStorageAdapter(),
         signer,
         network: [new WebSocketClientAdapter("wss://sync3.automerge.org")],
-        subductionTransports: [
-          {
-            transport: demuxer.subductionTransport,
-            serviceName,
-            onConnected: () => resolveSubductionReady(),
-          },
-        ],
+        subductionWebsocketEndpoints: [serverUrl],
         peerId: hive.peerId,
         enableRemoteHeadsGossiping: true,
         idFactory: hive.idFactory,
       });
+
+      repo.subduction.then(resolveSubduction);
 
       hive.linkRepo(repo);
 
