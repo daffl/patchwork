@@ -14,6 +14,7 @@ import {
   isLoadablePlugin,
   type LoadedTool,
 } from "@inkandswitch/patchwork-plugins";
+import { lookup } from "@inkandswitch/patchwork-provider";
 import debug from "debug";
 import { MountedEvent, NoToolEvent } from "./events.js";
 
@@ -39,23 +40,20 @@ type State = (typeof State)[keyof typeof State];
 
 export interface RegisterPatchworkViewElementParams {
   name?: string;
-  repo: Repo;
   hive?: AutomergeRepoKeyhive;
 }
 
 export interface PatchworkViewElement extends HTMLElement {
-  repo: Repo;
+  readonly repo: Repo;
   hive?: AutomergeRepoKeyhive;
   docUrl?: AutomergeUrl;
   toolId?: string;
 }
 
 export function registerPatchworkViewElement(
-  params: RegisterPatchworkViewElementParams
+  params: RegisterPatchworkViewElementParams = {}
 ) {
   const name = params.name ?? "patchwork-view";
-
-  const repo = params.repo;
 
   if (customElements.get(name)) {
     console.error(`can't redefine a custom element. defining "${name}"`);
@@ -70,8 +68,18 @@ export function registerPatchworkViewElement(
   customElements.define(
     name,
     class PatchworkViewElement extends HTMLElement {
-      repo = repo;
       hive = params.hive;
+
+      get repo(): Repo {
+        const repo = lookup<Repo>(this, "repo");
+        if (!repo) {
+          throw new Error(
+            `<patchwork-view> has no <patchwork-provider name="repo"> ancestor`
+          );
+        }
+        return repo;
+      }
+
       // attributes, if these change it's new game +
       #docUrl: AutomergeUrl | null = null;
       #toolId: string | null = null;
@@ -221,6 +229,15 @@ export function registerPatchworkViewElement(
           removeAddedListener();
           removeLoadedListener();
         });
+
+        const repo = lookup<Repo>(this, "repo");
+        if (!repo) {
+          this.#state = State.unable;
+          this.#displayError(
+            `<patchwork-view> has no <patchwork-provider name="repo"> ancestor`
+          );
+          return;
+        }
 
         let handle: DocHandle<HasPatchworkMetadata>;
         try {

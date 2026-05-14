@@ -56,18 +56,6 @@ patchwork-view {
   contain: layout;
 }
 
-body > patchwork-view {
-  height: 100vh;
-  height: 100dvh;
-  width: 100vw;
-  width: 100dvw;
-
-  @media all and (display-mode: standalone) {
-    height: 100lvh;
-    width: 100lvw;
-  }
-}
-
 /**
 `absolute top-1/2 -translate-y-1/2 z-10 bg-base-200 border border-base-300 p-2 hover:bg-base-300 transition-all duration-300 ${
             isSidebarCollapsed ? "left-0 rounded-r-md" : "right-0 rounded-md"

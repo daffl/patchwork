@@ -47,6 +47,10 @@ import {
   unregisterPlugins,
 } from "@inkandswitch/patchwork-plugins";
 import * as plugins from "@inkandswitch/patchwork-plugins";
+import {
+  type PatchworkProviderElement,
+  registerPatchworkProviderElement,
+} from "@inkandswitch/patchwork-provider";
 
 import setupServiceWorker from "./setup.js";
 import type { ServiceWorkerRepoChannelListener } from "./types.js";
@@ -182,7 +186,8 @@ export async function bootPatchworkSite(
   await sw.subscribeToRepoChannel(connectServiceWorkerPort);
 
   installDevConsoleGlobals(repo);
-  registerPatchworkViewElement({ repo });
+  registerPatchworkProviderElement();
+  registerPatchworkViewElement();
 
   // The watcher is started with the site's default-tools bundle alone so that
   // `resolveAccountHandle` below has something to await on (the `account`
@@ -209,6 +214,8 @@ export async function bootPatchworkSite(
       `bootPatchworkSite: no element with id="${config.rootElementId ?? "root"}"`
     );
   }
+
+  wrapInRepoProvider(rootElement, repo);
 
   primeRootElement(rootElement, accountDocHandle);
   logToolRegistryWhenLoaded(moduleWatcher);
@@ -259,6 +266,31 @@ function installDevConsoleGlobals(repo: Repo): void {
   window.repo = repo;
   window.Automerge = Automerge;
   window.AutomergeRepo = AutomergeRepo;
+}
+
+// Wrap the root element in a <patchwork-provider name="repo"> so descendant
+// custom elements can resolve the Repo via DOM traversal instead of needing
+// it injected at registration time.
+//
+// Site stylesheets typically size the root view via `body > patchwork-view`.
+// That direct-child selector stops matching once we slot a provider between
+// body and the view, so we apply viewport sizing inline on the root.
+function wrapInRepoProvider(rootElement: HTMLElement, repo: Repo): void {
+  const provider = document.createElement(
+    "patchwork-provider"
+  ) as PatchworkProviderElement<Repo>;
+  provider.name = "repo";
+  provider.lookup = () => repo;
+
+  const parent = rootElement.parentNode;
+  if (!parent) {
+    throw new Error("wrapInRepoProvider: root element has no parent");
+  }
+  parent.insertBefore(provider, rootElement);
+  provider.appendChild(rootElement);
+
+  rootElement.style.height = "100dvh";
+  rootElement.style.width = "100dvw";
 }
 
 function onModuleLoaded(name: string, mod: any): void {
