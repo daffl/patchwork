@@ -268,18 +268,11 @@ function installDevConsoleGlobals(repo: Repo): void {
   window.AutomergeRepo = AutomergeRepo;
 }
 
-// Wrap the root element in a <patchwork-provider name="repo"> so descendant
-// custom elements can resolve the Repo via DOM traversal instead of needing
-// it injected at registration time.
-//
-// Site stylesheets typically size the root view via `body > patchwork-view`.
-// That direct-child selector stops matching once we slot a provider between
-// body and the view, so we apply viewport sizing inline on the root.
 function wrapInRepoProvider(rootElement: HTMLElement, repo: Repo): void {
   const provider = document.createElement(
     "patchwork-provider"
   ) as PatchworkProviderElement<Repo>;
-  provider.name = "repo";
+  provider.name = "patchwork:repo";
   provider.lookup = () => repo;
 
   const parent = rootElement.parentNode;

@@ -1,8 +1,19 @@
-export type LookupFn<T = unknown> = (url: string) => T;
+import {
+  isValidAutomergeUrl,
+  type AutomergeUrl,
+} from "@automerge/automerge-repo";
 
-export interface PatchworkProviderElement<T = unknown> extends HTMLElement {
+export type LookupFn<T = unknown, A = unknown> = (
+  automergeUrl: AutomergeUrl | null,
+  args?: A
+) => T;
+
+export interface PatchworkProviderElement<
+  T = unknown,
+  A = unknown,
+> extends HTMLElement {
   name: string | null;
-  lookup: LookupFn<T> | null;
+  lookup: LookupFn<T, A> | null;
 }
 
 export interface RegisterPatchworkProviderElementParams {
@@ -53,23 +64,27 @@ export function registerPatchworkProviderElement(
   );
 }
 
-export function lookup<T>(
+// Walk up the DOM looking for a `<patchwork-provider name=...>` ancestor and
+// invoke its `lookup` with the closest `<patchwork-view>`'s `doc-url`. If a
+// provider needs a different URL, it can read its own override out of `args`
+// (whose shape is defined by the provider).
+export function lookup<T, A = unknown>(
   element: HTMLElement,
-  name: string
+  name: string,
+  args?: A
 ): T | undefined {
-  const docUrl = (element as unknown as { docUrl?: string | null }).docUrl;
-  if (docUrl == null) return undefined;
-
   const selector = `patchwork-provider[name="${CSS.escape(name)}"]`;
+  const automergeUrl = closestDocUrl(element);
 
   let node: Node | null = element.parentNode ?? null;
   while (node) {
     if (node instanceof Element) {
-      const provider = node.closest(selector) as
-        | PatchworkProviderElement<T>
-        | null;
+      const provider = node.closest(selector) as PatchworkProviderElement<
+        T,
+        A
+      > | null;
       if (provider) {
-        return provider.lookup?.(docUrl) as T | undefined;
+        return provider.lookup?.(automergeUrl, args) as T | undefined;
       }
     }
     const root = node.getRootNode();
@@ -77,4 +92,12 @@ export function lookup<T>(
   }
 
   return undefined;
+}
+
+function closestDocUrl(element: HTMLElement): AutomergeUrl | null {
+  const view = element.closest("patchwork-view");
+  if (!view) return null;
+  const attr = view.getAttribute("doc-url");
+  if (!attr) return null;
+  return isValidAutomergeUrl(attr) ? attr : null;
 }

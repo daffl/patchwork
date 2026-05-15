@@ -18,7 +18,7 @@ declare module "react" {
 declare module "solid-js" {
   namespace JSX {
     interface IntrinsicElements {
-      "patchwork-provider": {
+      "patchwork-provider": HTMLAttributes<HTMLElement> & {
         name: string;
       };
     }

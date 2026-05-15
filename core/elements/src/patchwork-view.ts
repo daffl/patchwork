@@ -71,10 +71,10 @@ export function registerPatchworkViewElement(
       hive = params.hive;
 
       get repo(): Repo {
-        const repo = lookup<Repo>(this, "repo");
+        const repo = lookup<Repo>(this, "patchwork:repo");
         if (!repo) {
           throw new Error(
-            `<patchwork-view> has no <patchwork-provider name="repo"> ancestor`
+            `<patchwork-view> has no <patchwork-provider name="patchwork:repo"> ancestor`
           );
         }
         return repo;
@@ -230,11 +230,11 @@ export function registerPatchworkViewElement(
           removeLoadedListener();
         });
 
-        const repo = lookup<Repo>(this, "repo");
+        const repo = lookup<Repo>(this, "patchwork:repo");
         if (!repo) {
           this.#state = State.unable;
           this.#displayError(
-            `<patchwork-view> has no <patchwork-provider name="repo"> ancestor`
+            `<patchwork-view> has no <patchwork-provider name="patchwork:repo"> ancestor`
           );
           return;
         }
