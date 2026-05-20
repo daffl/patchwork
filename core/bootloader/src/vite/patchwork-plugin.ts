@@ -6,7 +6,10 @@ import { importmap } from "./importmap-plugin.js";
 import { serviceworker } from "./service-worker-plugin.js";
 
 export default function patchwork(options?: PatchworkVitePluginOptions) {
-  return [importmap(options), serviceworker()];
+  return [
+    importmap(options),
+    serviceworker({ entry: options?.serviceWorkerEntry }),
+  ];
 }
 
 type Imports = { [name: string]: string };
@@ -17,4 +20,7 @@ export type ImportMap = {
 
 export interface PatchworkVitePluginOptions {
   importmap?: ImportMap;
+  /** Override the service worker entry point specifier.
+   * Defaults to "@inkandswitch/patchwork-bootloader/service-worker". */
+  serviceWorkerEntry?: string;
 }

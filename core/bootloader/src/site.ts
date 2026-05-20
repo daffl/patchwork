@@ -49,6 +49,7 @@ import {
 import * as plugins from "@inkandswitch/patchwork-plugins";
 
 import setupServiceWorker from "./setup.js";
+import { setupIsolatedPatchworkView } from "./isolation/setup.js";
 import type { ServiceWorkerRepoChannelListener } from "./types.js";
 import { SwLogReader } from "./sw-logger.js";
 import debug from "debug";
@@ -116,6 +117,13 @@ export interface SiteConfig {
    * Ink & Switch's production Subduction storage.
    */
   remoteStorageIds?: StorageId[];
+
+  /**
+   * If provided, registers the `<isolated-patchwork-view>` custom element
+   * which renders tools in per-origin security-isolated iframes.
+   * Maps a tool ID to the origin URL where its isolated environment is served.
+   */
+  resolveToolOrigin?: (toolId: string) => string;
 }
 
 export interface BootResult {
@@ -183,6 +191,13 @@ export async function bootPatchworkSite(
 
   installDevConsoleGlobals(repo);
   registerPatchworkViewElement({ repo });
+
+  if (config.resolveToolOrigin) {
+    setupIsolatedPatchworkView({
+      repo,
+      resolveToolOrigin: config.resolveToolOrigin,
+    });
+  }
 
   // The watcher is started with the site's default-tools bundle alone so that
   // `resolveAccountHandle` below has something to await on (the `account`

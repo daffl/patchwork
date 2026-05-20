@@ -8,7 +8,7 @@ import { SwLogger } from "./sw-logger.js";
 // Uses /slim to avoid top-level await (disallowed in service workers).
 // Wasm is fetched from /automerge.wasm (emitted by the vite plugin) instead
 // of bundling the ~3MB base64 string.
-import { initializeWasm, hasHeads } from "@automerge/automerge/slim";
+import { initializeWasm } from "@automerge/automerge/slim";
 // eslint-disable-next-line
 // @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
 import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
@@ -16,12 +16,13 @@ import { WebCryptoSigner } from "@automerge/automerge-subduction/slim";
 
 import {
   Repo,
-  isValidAutomergeUrl,
-  parseAutomergeUrl,
-  stringifyAutomergeUrl,
   type PeerId,
 } from "@automerge/automerge-repo/slim";
-import { resolvePath } from "@inkandswitch/patchwork-filesystem";
+
+import {
+  resolveAutomergeUrl,
+  tryParseSpecialUrl,
+} from "./sw-resolve.js";
 
 // Small adapters — bundled directly into the SW
 import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
@@ -216,67 +217,6 @@ self.addEventListener("message", async (event) => {
   }
 });
 
-// ── Automerge URL resolution ───────────────────────────────────────────
-
-async function resolveAutomergeUrl(automergeURL: URL): Promise<Response> {
-  const repo = await getRepo();
-  const href = automergeURL.href;
-  const [maybeAutomergeUrl, ...path] = href.split("/");
-
-  if (!isValidAutomergeUrl(maybeAutomergeUrl)) {
-    return new Response("invalid automerge url", { status: 400 });
-  }
-
-  // Trim trailing empty path segment
-  if (path.length && !path[path.length - 1]) path.pop();
-
-  const { heads, hexHeads, documentId } = parseAutomergeUrl(maybeAutomergeUrl);
-  const signal = AbortSignal.timeout(RESOLVE_TIMEOUT_MS);
-
-  if (!heads) {
-    const folder = await repo.find(maybeAutomergeUrl, { signal });
-    const latestHeads = folder.heads();
-    const url = stringifyAutomergeUrl({ documentId, heads: latestHeads });
-    let location = `/${encodeURIComponent(url)}`;
-    if (path.length) location += `/${path.join("/")}`;
-    return Response.redirect(location, 307);
-  }
-
-  // Load by documentId only so we can verify the requested heads are actually
-  // in our local history. repo.find with a heads-bearing URL returns a view
-  // at those heads, which silently materializes garbage if we never synced them.
-  const baseHandle = await repo.find(stringifyAutomergeUrl({ documentId }), {
-    signal,
-  });
-  if (!hasHeads(baseHandle.doc(), hexHeads ?? [])) {
-    return new Response("heads not found", { status: 404 });
-  }
-  const rootHandle = baseHandle.view(heads);
-
-  const resolved = await resolvePath(
-    repo,
-    rootHandle,
-    path.map(decodeURIComponent)
-  );
-
-  if (!resolved) {
-    throw new Error(
-      `couldn't resolve ${path.join("/")} in folder at ${maybeAutomergeUrl}`
-    );
-  }
-
-  const body: BodyInit =
-    resolved.content instanceof Uint8Array
-      ? (new Uint8Array(resolved.content) as BlobPart)
-      : resolved.content;
-
-  const headers = new Headers({ "content-type": resolved.type });
-  headers.set("cross-origin-embedder-policy", "credentialless");
-  headers.set("cross-origin-resource-policy", "cross-origin");
-
-  return new Response(body, { status: 200, headers });
-}
-
 // ── Fetch handler ──────────────────────────────────────────────────────
 
 self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
@@ -285,18 +225,8 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
   if (request.method !== "GET") return fetchEvent.respondWith(fetch(request));
   const url = new URL(fetchEvent.request.url);
 
-  let specialURL: URL | undefined;
-
-  if (
-    url.hostname == self.location.hostname &&
-    url.port == self.location.port &&
-    url.protocol == self.location.protocol
-  ) {
-    try {
-      specialURL = new URL(decodeURIComponent(url.pathname.slice(1)));
-      log(`received special request ${specialURL}`);
-    } catch {}
-  }
+  const specialURL = tryParseSpecialUrl(url, self.location);
+  if (specialURL) log(`received special request ${specialURL}`);
 
   fetchEvent.respondWith(
     (async () => {
@@ -316,8 +246,9 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
             });
           }
 
+          const repo = await getRepo();
           const response = await Promise.race([
-            resolveAutomergeUrl(specialURL),
+            resolveAutomergeUrl(repo, specialURL, RESOLVE_TIMEOUT_MS),
             new Promise<never>((_, reject) =>
               setTimeout(
                 () =>

@@ -1,16 +1,16 @@
 import type { Plugin } from "vite";
 import { builtins } from "./importmap-plugin.js";
 
-export function serviceworker(): Plugin {
+export function serviceworker(options?: { entry?: string }): Plugin {
+  const entrySpecifier =
+    options?.entry ?? "@inkandswitch/patchwork-bootloader/service-worker";
   let swEntryId: string | undefined;
 
   return {
     name: "@patchwork/service-worker",
     enforce: "pre",
     async buildStart() {
-      const resolved = await this.resolve(
-        "@inkandswitch/patchwork-bootloader/service-worker"
-      );
+      const resolved = await this.resolve(entrySpecifier);
       swEntryId = resolved!.id;
       this.emitFile({
         type: "chunk",

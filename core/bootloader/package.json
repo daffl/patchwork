@@ -37,6 +37,34 @@
     "./sw-logger": {
       "import": "./dist/sw-logger.js",
       "types": "./dist/sw-logger.d.ts"
+    },
+    "./sw-resolve": {
+      "import": "./dist/sw-resolve.js",
+      "types": "./dist/sw-resolve.d.ts"
+    },
+    "./isolation/isolated-service-worker": {
+      "import": "./dist/isolation/isolated-service-worker.js",
+      "types": "./dist/isolation/isolated-service-worker.d.ts"
+    },
+    "./isolation/boot": {
+      "import": "./dist/isolation/boot.js",
+      "types": "./dist/isolation/boot.d.ts"
+    },
+    "./isolation/rpc": {
+      "import": "./dist/isolation/rpc.js",
+      "types": "./dist/isolation/rpc.d.ts"
+    },
+    "./isolation/filtered-bridge": {
+      "import": "./dist/isolation/filtered-bridge.js",
+      "types": "./dist/isolation/filtered-bridge.d.ts"
+    },
+    "./isolation/setup": {
+      "import": "./dist/isolation/setup.js",
+      "types": "./dist/isolation/setup.d.ts"
+    },
+    "./isolation/dev-tool-origin-map": {
+      "import": "./dist/isolation/dev-tool-origin-map.js",
+      "types": "./dist/isolation/dev-tool-origin-map.d.ts"
     }
   },
   "dependencies": {
@@ -54,7 +82,8 @@
     "debug": "^4.4.3",
     "resolve.exports": "^2.0.3",
     "service-worker-types": "npm:@types/serviceworker@^0.0.153",
-    "tinyargs": "^0.1.4"
+    "tinyargs": "^0.1.4",
+    "capnweb": "^0.8.0"
   },
   "peerDependencies": {
     "@automerge/automerge": "catalog:",

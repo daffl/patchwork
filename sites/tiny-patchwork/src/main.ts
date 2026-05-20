@@ -1,6 +1,7 @@
 import "./global.css";
 
 import { bootPatchworkSite } from "@inkandswitch/patchwork-bootloader/site";
+import { resolveToolOriginDev } from "@inkandswitch/patchwork-bootloader/isolation/dev-tool-origin-map";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
 
 // Published tools are registered in this module-settings doc via
@@ -14,4 +15,5 @@ await bootPatchworkSite({
   defaultModulesUrl: DEFAULT_MODULES_URL,
   accountStorageKey: "tinyPatchworkAccountUrl",
   titleSuffix: "patchwork",
+  resolveToolOrigin: resolveToolOriginDev,
 });
