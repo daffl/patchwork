@@ -156,13 +156,29 @@ export function registerIsolatedPatchworkViewElement(
       }
 
       async #init() {
-        if (!this.#docUrl || !this.#toolId) return;
+        if (!this.#docUrl) return;
         // Prevent re-entry if already initializing
         if (this.#iframe) return;
 
         const epoch = ++this.#initEpoch;
-        const toolId = this.#toolId;
+        let toolId = this.#toolId;
         const docUrl = this.#docUrl;
+
+        // Fallback: resolve tool from document type if no tool-id specified
+        if (!toolId) {
+          const handle = await repo.find(docUrl);
+          if (epoch !== this.#initEpoch) return;
+          const doc = handle.doc() as HasPatchworkMetadata | undefined;
+          if (doc) {
+            toolId = getFallbackTool(doc)?.id ?? null;
+          }
+          if (!toolId) {
+            console.warn(
+              `[isolated-patchwork-view] no tool for ${docUrl}`
+            );
+            return;
+          }
+        }
 
         let origin: string;
         try {
