@@ -12,58 +12,18 @@ import setupServiceWorker from "../setup.js";
 
 const log = (...args: any[]) => console.log("[isolated-boot]", ...args);
 
-// ── Import map handling (from tasks/webworker-lib.ts pattern) ────────────
+// ── Import map handling ─────────────────────────────────────────────────
 
-function resolveImportMap(importMap: any, baseURI: string) {
-  const resolved: any = {};
-
-  if (importMap.imports) {
-    resolved.imports = {};
-    for (const [key, value] of Object.entries(importMap.imports)) {
-      try {
-        resolved.imports[key] = new URL(value as any, baseURI).href;
-      } catch {
-        resolved.imports[key] = value;
-      }
-    }
-  }
-
-  if (importMap.scopes) {
-    resolved.scopes = {};
-    for (const [scopeKey, scopeMap] of Object.entries(importMap.scopes)) {
-      let resolvedScopeKey: string;
-      try {
-        resolvedScopeKey = new URL(scopeKey, baseURI).href;
-      } catch {
-        resolvedScopeKey = scopeKey;
-      }
-      resolved.scopes[resolvedScopeKey] = {};
-      for (const [key, value] of Object.entries(scopeMap as any)) {
-        try {
-          resolved.scopes[resolvedScopeKey][key] = new URL(
-            value as any,
-            baseURI
-          ).href;
-        } catch {
-          resolved.scopes[resolvedScopeKey][key] = value;
-        }
-      }
-    }
-  }
-
-  return resolved;
-}
-
-async function setUpImportMap(importMap: any, baseURI: string) {
-  const hostOrigin = new URL(baseURI).origin;
+async function setUpImportMap(importMap: any) {
   log("loading es-module-shims...");
-  await import(hostOrigin + "/es-module-shims.js");
+  // @ts-ignore — runtime path resolved by the SW fetch proxy
+  await import("/es-module-shims.js");
   log("es-module-shims loaded");
 
-  const resolved = resolveImportMap(importMap, baseURI);
-  log("resolved importmap", Object.keys(resolved.imports || {}));
-  (self as any).importShim.addImportMap(resolved);
-  return resolved;
+  // Pass the import map through as-is — the values are root-relative paths
+  // (e.g. /packages/foo.js) which resolve to same-origin URLs on the iframe.
+  // The SW intercepts these and proxies them to the host.
+  (self as any).importShim.addImportMap(importMap);
 }
 
 // ── Init message types ──────────────────────────────────────────────────
@@ -74,7 +34,6 @@ interface IsolatedInitMessage {
   toolId: string;
   moduleUrls: Record<string, string>;
   importMap: any;
-  baseURI: string;
 }
 
 // ── Boot sequence ───────────────────────────────────────────────────────
@@ -129,8 +88,8 @@ export async function bootIsolatedPatchworkSite(): Promise<void> {
   });
   log("fetch proxy connected");
 
-  // 5. Set up import map via es-module-shims (self-hosted via fetch proxy)
-  await setUpImportMap(initData.importMap, initData.baseURI);
+  // 5. Set up import map via es-module-shims (self-hosted, same-origin)
+  await setUpImportMap(initData.importMap);
 
   // 6. Import modules via importShim (respects the importmap)
   const importShim = (self as any).importShim;

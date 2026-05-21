@@ -285,9 +285,9 @@ export function registerIsolatedPatchworkViewElement(
         const fetchProxyChannel = new MessageChannel();
         fetchProxyChannel.port1.onmessage = async (event) => {
           if (event.data.type !== "fetch-proxy-request") return;
-          const { requestId, url } = event.data;
+          const { requestId, path } = event.data;
           try {
-            const response = await fetch(url);
+            const response = await fetch(path);
             const body = await response.arrayBuffer();
             const headers: [string, string][] = [];
             response.headers.forEach((value, key) => {
@@ -317,7 +317,6 @@ export function registerIsolatedPatchworkViewElement(
             toolId,
             toolImportUrl,
             importMap,
-            baseURI: document.baseURI,
           },
           origin,
           [bridge.iframePort, rpcChannel.port2, fetchProxyChannel.port2]

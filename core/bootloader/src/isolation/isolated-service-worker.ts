@@ -57,7 +57,7 @@ function handleFetchProxyMessage(event: MessageEvent) {
   }
 }
 
-function proxyFetch(url: string): Promise<Response> {
+function proxyFetch(url: URL): Promise<Response> {
   if (!fetchProxyPort) {
     return Promise.resolve(
       new Response(
@@ -67,12 +67,14 @@ function proxyFetch(url: string): Promise<Response> {
     );
   }
   const requestId = nextRequestId++;
+  // Send only the pathname + search — the host resolves it relative to itself.
+  const path = url.pathname + url.search;
   return new Promise((resolve, reject) => {
     pendingRequests.set(requestId, { resolve, reject });
     fetchProxyPort!.postMessage({
       type: "fetch-proxy-request",
       requestId,
-      url,
+      path,
     });
   });
 }
@@ -235,7 +237,7 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
       }
 
       // Everything else goes through the fetch proxy to the host
-      return proxyFetch(url.href);
+      return proxyFetch(url);
     })()
   );
 });

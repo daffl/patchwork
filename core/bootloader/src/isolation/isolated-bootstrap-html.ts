@@ -9,6 +9,7 @@ export function getIsolatedBootstrapHtml(): string {
 <html>
 <head>
 <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' blob: data: 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' blob: data: 'unsafe-inline'; object-src 'none'; base-uri 'none';">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; }
@@ -55,7 +56,6 @@ export function getIsolatedBootstrapHtml(): string {
 
   // 4. Forward the fetch proxy port to the isolated SW and wait for ack
   //    so the SW can proxy all external fetches through the host.
-  const hostOrigin = new URL(initData.baseURI).origin;
   navigator.serviceWorker.controller?.postMessage(
     { type: 'fetch-proxy' },
     [fetchProxyPort]
@@ -69,33 +69,17 @@ export function getIsolatedBootstrapHtml(): string {
   });
   log('fetch proxy connected');
 
-  // 5. Set up import map via es-module-shims (self-hosted via fetch proxy)
+  // 5. Set up import map via es-module-shims (self-hosted, loaded same-origin
+  //    so CSP 'self' allows it — the SW proxies it to the host).
   // Force shim mode — in a page context es-module-shims defaults to polyfill
   // mode which disables addImportMap(). Shim mode is required.
   self.esmsInitOptions = { shimMode: true };
-  await import(hostOrigin + '/es-module-shims.js');
+  await import('/es-module-shims.js');
 
-  const importMap = initData.importMap;
-  const baseURI = initData.baseURI;
-  const resolved = { imports: {}, scopes: {} };
-  if (importMap.imports) {
-    for (const [key, value] of Object.entries(importMap.imports)) {
-      try { resolved.imports[key] = new URL(value, baseURI).href; }
-      catch { resolved.imports[key] = value; }
-    }
-  }
-  if (importMap.scopes) {
-    for (const [scopeKey, scopeMap] of Object.entries(importMap.scopes)) {
-      let rk;
-      try { rk = new URL(scopeKey, baseURI).href; } catch { rk = scopeKey; }
-      resolved.scopes[rk] = {};
-      for (const [k, v] of Object.entries(scopeMap)) {
-        try { resolved.scopes[rk][k] = new URL(v, baseURI).href; }
-        catch { resolved.scopes[rk][k] = v; }
-      }
-    }
-  }
-  self.importShim.addImportMap(resolved);
+  // Pass the import map through as-is — the values are root-relative paths
+  // (e.g. /packages/foo.js) which resolve to same-origin URLs on the iframe.
+  // The SW intercepts these and proxies them to the host.
+  self.importShim.addImportMap(initData.importMap);
   log('importmap configured');
 
   // 6. Import modules via importShim
