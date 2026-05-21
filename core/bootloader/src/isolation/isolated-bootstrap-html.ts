@@ -82,7 +82,16 @@ export function getIsolatedBootstrapHtml(): string {
   self.importShim.addImportMap(resolved);
   log('importmap configured');
 
-  // 5. Import modules via importShim
+  // 5. Send hostOrigin config + URL allowlist to the isolated SW
+  //    (must happen before module imports so the SW has the allowlist in place)
+  const hostOrigin = new URL(initData.baseURI).origin;
+  navigator.serviceWorker.controller?.postMessage({
+    type: 'isolated-config',
+    hostOrigin,
+    allowedUrls: Object.values(resolved.imports || {}),
+  });
+
+  // 6. Import modules via importShim
   const [automerge, amRepo, network, storage, subduction, elements, filesystem, plugins] =
     await Promise.all([
       self.importShim('@automerge/automerge/slim'),
@@ -96,7 +105,7 @@ export function getIsolatedBootstrapHtml(): string {
     ]);
   log('modules loaded');
 
-  // 6. Initialize WASM — subduction first, then automerge (order matters)
+  // 7. Initialize WASM — subduction first, then automerge (order matters)
   const [wasmBuf, subductionWasmBuf] = await Promise.all([
     fetch('/automerge.wasm').then(r => r.arrayBuffer()),
     fetch('/subduction.wasm').then(r => r.arrayBuffer()),
@@ -104,13 +113,6 @@ export function getIsolatedBootstrapHtml(): string {
   subduction.initSync(new Uint8Array(subductionWasmBuf));
   await automerge.initializeWasm(new Uint8Array(wasmBuf));
   log('wasm initialized');
-
-  // 7. Send hostOrigin config to the isolated SW
-  const hostOrigin = new URL(initData.baseURI).origin;
-  navigator.serviceWorker.controller?.postMessage({
-    type: 'isolated-config',
-    hostOrigin,
-  });
 
   // 8. Create Repo
   const repo = new amRepo.Repo({

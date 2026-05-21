@@ -28,6 +28,14 @@ const cacheableStatuses = [200, 203, 204, 206];
 // Host origin for proxying assets (set via "isolated-config" message)
 let hostOrigin: string | null = null;
 
+// Allowlist of URLs that the iframe is permitted to fetch (set via "isolated-config")
+let allowedUrls: Set<string> | null = null;
+
+// es-module-shims is loaded before the config arrives; always allow it
+const ALWAYS_ALLOWED_URLS = new Set([
+  "https://ga.jspm.io/npm:es-module-shims@1.6.2/dist/es-module-shims.wasm.js",
+]);
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", () => clients.claim());
 
@@ -89,6 +97,9 @@ self.addEventListener("message", (event) => {
     }
   } else if (event.data.type === "isolated-config") {
     hostOrigin = event.data.hostOrigin;
+    if (Array.isArray(event.data.allowedUrls)) {
+      allowedUrls = new Set(event.data.allowedUrls);
+    }
   } else if (event.data.type === "port") {
     const [port] = event.ports;
     const source = event.source as Client | null;
@@ -177,8 +188,39 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
         return fetch(`${hostOrigin}${url.pathname}${url.search}`);
       }
 
-      // For regular requests: just fetch from network
-      return fetch(request);
+      // Same-origin requests (bootstrap assets like isolated.html, SW script) — allow
+      if (url.origin === self.location.origin) {
+        return fetch(request);
+      }
+
+      // Always-allowed URLs (e.g. es-module-shims loaded before config arrives)
+      if (ALWAYS_ALLOWED_URLS.has(url.href)) {
+        return fetch(request);
+      }
+
+      // If allowlist is configured, only permit listed URLs
+      if (allowedUrls) {
+        if (allowedUrls.has(url.href)) {
+          return fetch(request);
+        }
+        // Check prefix match — import map URLs may resolve to directories
+        // that load subpath modules (e.g. "/packages/foo.js" loads chunks)
+        if (hostOrigin && url.href.startsWith(hostOrigin)) {
+          return fetch(request);
+        }
+        console.warn(`[isolated-sw] blocked fetch: ${url.href}`);
+        return new Response(
+          `Blocked by isolated service worker: ${url.href} is not in the allowlist`,
+          { status: 403, headers: { "content-type": "text/plain" } }
+        );
+      }
+
+      // Allowlist not yet received — block by default
+      console.warn(`[isolated-sw] blocked fetch (no allowlist configured): ${url.href}`);
+      return new Response(
+        `Blocked by isolated service worker: allowlist not yet configured`,
+        { status: 403, headers: { "content-type": "text/plain" } }
+      );
     })()
   );
 });

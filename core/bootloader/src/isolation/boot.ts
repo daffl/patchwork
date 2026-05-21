@@ -65,6 +65,7 @@ async function setUpImportMap(importMap: any, baseURI: string) {
   const resolved = resolveImportMap(importMap, baseURI);
   log("resolved importmap", Object.keys(resolved.imports || {}));
   (self as any).importShim.addImportMap(resolved);
+  return resolved;
 }
 
 // ── Init message types ──────────────────────────────────────────────────
@@ -112,9 +113,18 @@ export async function bootIsolatedPatchworkSite(): Promise<void> {
   });
 
   // 4. Set up import map via es-module-shims
-  await setUpImportMap(initData.importMap, initData.baseURI);
+  const resolvedImportMap = await setUpImportMap(initData.importMap, initData.baseURI);
 
-  // 5. Import modules via importShim (respects the importmap)
+  // 5. Send hostOrigin config + URL allowlist to the isolated SW
+  //    (must happen before module imports so the SW has the allowlist in place)
+  const hostOrigin = new URL(initData.baseURI).origin;
+  navigator.serviceWorker.controller?.postMessage({
+    type: "isolated-config",
+    hostOrigin,
+    allowedUrls: Object.values(resolvedImportMap.imports || {}),
+  });
+
+  // 6. Import modules via importShim (respects the importmap)
   const importShim = (self as any).importShim;
 
   const [automerge, amRepo, network, storage, elements, filesystem, plugins] =
@@ -128,19 +138,12 @@ export async function bootIsolatedPatchworkSite(): Promise<void> {
       importShim("@inkandswitch/patchwork-plugins"),
     ]);
 
-  // 6. Initialize WASM
+  // 7. Initialize WASM
   const automergeWasm = await fetch("/automerge.wasm").then((r) =>
     r.arrayBuffer()
   );
   await automerge.initializeWasm(new Uint8Array(automergeWasm));
   log("wasm initialized");
-
-  // 7. Send hostOrigin config to the isolated SW so it can proxy assets
-  const hostOrigin = new URL(initData.baseURI).origin;
-  navigator.serviceWorker.controller?.postMessage({
-    type: "isolated-config",
-    hostOrigin,
-  });
 
   // 8. Create Repo with IndexedDB + host bridge + isolated SW
   const repo = new amRepo.Repo({
