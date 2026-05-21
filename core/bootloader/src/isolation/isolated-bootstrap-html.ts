@@ -39,20 +39,28 @@ export function getIsolatedBootstrapHtml(): string {
   log('ready, waiting for init...');
 
   // 3. Wait for init message from parent
-  const { repoPort, rpcPort, initData } = await new Promise(resolve => {
+  const { repoPort, rpcPort, fetchProxyPort, initData } = await new Promise(resolve => {
     window.addEventListener('message', function handler(event) {
       if (event.data?.type !== 'isolated-patchwork-init') return;
       window.removeEventListener('message', handler);
       resolve({
         repoPort: event.ports[0],
         rpcPort: event.ports[1],
+        fetchProxyPort: event.ports[2],
         initData: event.data,
       });
     });
   });
   log('received init', { docUrl: initData.docUrl, toolId: initData.toolId });
 
-  // 4. Set up import map via es-module-shims
+  // 4. Forward the fetch proxy port to the isolated SW so it can proxy
+  //    all external fetches through the host.
+  navigator.serviceWorker.controller?.postMessage(
+    { type: 'fetch-proxy' },
+    [fetchProxyPort]
+  );
+
+  // 5. Set up import map via es-module-shims
   // Force shim mode — in a page context es-module-shims defaults to polyfill
   // mode which disables addImportMap(). Shim mode is required.
   self.esmsInitOptions = { shimMode: true };
@@ -81,15 +89,6 @@ export function getIsolatedBootstrapHtml(): string {
   }
   self.importShim.addImportMap(resolved);
   log('importmap configured');
-
-  // 5. Send hostOrigin config + URL allowlist to the isolated SW
-  //    (must happen before module imports so the SW has the allowlist in place)
-  const hostOrigin = new URL(initData.baseURI).origin;
-  navigator.serviceWorker.controller?.postMessage({
-    type: 'isolated-config',
-    hostOrigin,
-    allowedUrls: Object.values(resolved.imports || {}),
-  });
 
   // 6. Import modules via importShim
   const [automerge, amRepo, network, storage, subduction, elements, filesystem, plugins] =

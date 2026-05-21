@@ -94,16 +94,17 @@ export async function bootIsolatedPatchworkSite(): Promise<void> {
   log("ready, waiting for init...");
 
   // 3. Wait for init message from parent
-  const { repoPort, rpcPort, initData } = await new Promise<{
+  const { repoPort, rpcPort, fetchProxyPort, initData } = await new Promise<{
     repoPort: MessagePort;
     rpcPort: MessagePort;
+    fetchProxyPort: MessagePort;
     initData: IsolatedInitMessage;
   }>((resolve) => {
     window.addEventListener("message", function handler(event) {
       if (event.data?.type !== "isolated-patchwork-init") return;
       window.removeEventListener("message", handler);
-      const [repoPort, rpcPort] = event.ports;
-      resolve({ repoPort, rpcPort, initData: event.data });
+      const [repoPort, rpcPort, fetchProxyPort] = event.ports;
+      resolve({ repoPort, rpcPort, fetchProxyPort, initData: event.data });
     });
   });
 
@@ -112,17 +113,15 @@ export async function bootIsolatedPatchworkSite(): Promise<void> {
     toolId: initData.toolId,
   });
 
-  // 4. Set up import map via es-module-shims
-  const resolvedImportMap = await setUpImportMap(initData.importMap, initData.baseURI);
+  // 4. Forward the fetch proxy port to the isolated SW so it can proxy
+  //    all external fetches through the host.
+  navigator.serviceWorker.controller?.postMessage(
+    { type: "fetch-proxy" },
+    [fetchProxyPort]
+  );
 
-  // 5. Send hostOrigin config + URL allowlist to the isolated SW
-  //    (must happen before module imports so the SW has the allowlist in place)
-  const hostOrigin = new URL(initData.baseURI).origin;
-  navigator.serviceWorker.controller?.postMessage({
-    type: "isolated-config",
-    hostOrigin,
-    allowedUrls: Object.values(resolvedImportMap.imports || {}),
-  });
+  // 5. Set up import map via es-module-shims
+  await setUpImportMap(initData.importMap, initData.baseURI);
 
   // 6. Import modules via importShim (respects the importmap)
   const importShim = (self as any).importShim;

@@ -280,6 +280,35 @@ export function registerIsolatedPatchworkViewElement(
           ? JSON.parse(importMapEl.textContent || "{}")
           : { imports: {} };
 
+        // Create fetch proxy channel — the isolated SW sends fetch requests
+        // on this port and the host performs the actual network fetch.
+        const fetchProxyChannel = new MessageChannel();
+        fetchProxyChannel.port1.onmessage = async (event) => {
+          if (event.data.type !== "fetch-proxy-request") return;
+          const { requestId, url } = event.data;
+          try {
+            const response = await fetch(url);
+            const body = await response.arrayBuffer();
+            const headers: [string, string][] = [];
+            response.headers.forEach((value, key) => {
+              headers.push([key, value]);
+            });
+            fetchProxyChannel.port1.postMessage({
+              type: "fetch-proxy-response",
+              requestId,
+              status: response.status,
+              headers,
+              body,
+            }, [body]);
+          } catch (err) {
+            fetchProxyChannel.port1.postMessage({
+              type: "fetch-proxy-error",
+              requestId,
+              error: err instanceof Error ? err.message : String(err),
+            });
+          }
+        };
+
         // Send init message with transferred ports
         iframe.contentWindow!.postMessage(
           {
@@ -291,7 +320,7 @@ export function registerIsolatedPatchworkViewElement(
             baseURI: document.baseURI,
           },
           origin,
-          [bridge.iframePort, rpcChannel.port2]
+          [bridge.iframePort, rpcChannel.port2, fetchProxyChannel.port2]
         );
       }
 

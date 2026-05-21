@@ -7,6 +7,10 @@
  * but drops subduction, WebSocket adapters, remote heads gossiping, and the
  * persistent logger. The isolated SW trusts the host-side filtered bridge for
  * document access control and accepts all peers.
+ *
+ * All non-automerge, non-same-origin fetches are proxied through the host via
+ * a dedicated MessagePort (fetch proxy). The SW never fetches external
+ * resources directly.
  */
 
 import { initializeWasm } from "@automerge/automerge/slim";
@@ -25,16 +29,53 @@ const workerInstanceId = crypto.randomUUID();
 const RESOLVE_TIMEOUT_MS = 30_000;
 const cacheableStatuses = [200, 203, 204, 206];
 
-// Host origin for proxying assets (set via "isolated-config" message)
-let hostOrigin: string | null = null;
+// ── Fetch proxy ────────────────────────────────────────────────────────
 
-// Allowlist of URLs that the iframe is permitted to fetch (set via "isolated-config")
-let allowedUrls: Set<string> | null = null;
+let fetchProxyPort: MessagePort | null = null;
+let nextRequestId = 0;
+const pendingRequests = new Map<
+  number,
+  { resolve: (r: Response) => void; reject: (e: Error) => void }
+>();
 
-// es-module-shims is loaded before the config arrives; always allow it
-const ALWAYS_ALLOWED_URLS = new Set([
-  "https://ga.jspm.io/npm:es-module-shims@1.6.2/dist/es-module-shims.wasm.js",
-]);
+function handleFetchProxyMessage(event: MessageEvent) {
+  const { type, requestId } = event.data;
+  const pending = pendingRequests.get(requestId);
+  if (!pending) return;
+  pendingRequests.delete(requestId);
+
+  if (type === "fetch-proxy-response") {
+    const { status, headers, body } = event.data;
+    pending.resolve(
+      new Response(body, {
+        status,
+        headers: new Headers(headers),
+      })
+    );
+  } else if (type === "fetch-proxy-error") {
+    pending.reject(new Error(event.data.error));
+  }
+}
+
+function proxyFetch(url: string): Promise<Response> {
+  if (!fetchProxyPort) {
+    return Promise.resolve(
+      new Response(
+        `Blocked by isolated service worker: fetch proxy not connected`,
+        { status: 403, headers: { "content-type": "text/plain" } }
+      )
+    );
+  }
+  const requestId = nextRequestId++;
+  return new Promise((resolve, reject) => {
+    pendingRequests.set(requestId, { resolve, reject });
+    fetchProxyPort!.postMessage({
+      type: "fetch-proxy-request",
+      requestId,
+      url,
+    });
+  });
+}
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", () => clients.claim());
@@ -46,6 +87,7 @@ let repoPromise: Promise<Repo> | null = null;
 function getRepo() {
   if (!repoPromise) {
     const p: Promise<Repo> = (async () => {
+      // These are same-origin fetches (served by this SW's origin)
       const [amWasmBuf, sdnWasmBuf] = await Promise.all([
         fetch("/automerge.wasm?sw").then((r) => r.arrayBuffer()),
         fetch("/subduction.wasm").then((r) => r.arrayBuffer()),
@@ -95,10 +137,11 @@ self.addEventListener("message", (event) => {
         workerInstanceId,
       });
     }
-  } else if (event.data.type === "isolated-config") {
-    hostOrigin = event.data.hostOrigin;
-    if (Array.isArray(event.data.allowedUrls)) {
-      allowedUrls = new Set(event.data.allowedUrls);
+  } else if (event.data.type === "fetch-proxy") {
+    const [port] = event.ports;
+    if (port) {
+      fetchProxyPort = port;
+      fetchProxyPort.onmessage = handleFetchProxyMessage;
     }
   } else if (event.data.type === "port") {
     const [port] = event.ports;
@@ -183,44 +226,13 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
         }
       }
 
-      // Proxy WASM files to the host origin
-      if (hostOrigin && url.pathname.endsWith(".wasm")) {
-        return fetch(`${hostOrigin}${url.pathname}${url.search}`);
-      }
-
-      // Same-origin requests (bootstrap assets like isolated.html, SW script) — allow
+      // Same-origin requests (bootstrap assets like isolated.html, SW script)
       if (url.origin === self.location.origin) {
         return fetch(request);
       }
 
-      // Always-allowed URLs (e.g. es-module-shims loaded before config arrives)
-      if (ALWAYS_ALLOWED_URLS.has(url.href)) {
-        return fetch(request);
-      }
-
-      // If allowlist is configured, only permit listed URLs
-      if (allowedUrls) {
-        if (allowedUrls.has(url.href)) {
-          return fetch(request);
-        }
-        // Check prefix match — import map URLs may resolve to directories
-        // that load subpath modules (e.g. "/packages/foo.js" loads chunks)
-        if (hostOrigin && url.href.startsWith(hostOrigin)) {
-          return fetch(request);
-        }
-        console.warn(`[isolated-sw] blocked fetch: ${url.href}`);
-        return new Response(
-          `Blocked by isolated service worker: ${url.href} is not in the allowlist`,
-          { status: 403, headers: { "content-type": "text/plain" } }
-        );
-      }
-
-      // Allowlist not yet received — block by default
-      console.warn(`[isolated-sw] blocked fetch (no allowlist configured): ${url.href}`);
-      return new Response(
-        `Blocked by isolated service worker: allowlist not yet configured`,
-        { status: 403, headers: { "content-type": "text/plain" } }
-      );
+      // Everything else goes through the fetch proxy to the host
+      return proxyFetch(url.href);
     })()
   );
 });
