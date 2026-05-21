@@ -65,6 +65,10 @@
     "./isolation/dev-tool-origin-map": {
       "import": "./dist/isolation/dev-tool-origin-map.js",
       "types": "./dist/isolation/dev-tool-origin-map.d.ts"
+    },
+    "./isolation/resolve-tool-origin": {
+      "import": "./dist/isolation/resolve-tool-origin.js",
+      "types": "./dist/isolation/resolve-tool-origin.d.ts"
     }
   },
   "dependencies": {
