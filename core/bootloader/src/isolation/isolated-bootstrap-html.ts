@@ -9,7 +9,6 @@ export function getIsolatedBootstrapHtml(): string {
 <html>
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' blob: data: 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' blob: data: 'unsafe-inline'; object-src 'none'; base-uri 'none';">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; }
