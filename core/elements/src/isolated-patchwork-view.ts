@@ -17,9 +17,7 @@ import {
   getFallbackTool,
   type LoadedTool,
 } from "@inkandswitch/patchwork-plugins";
-import {
-  type HasPatchworkMetadata,
-} from "@inkandswitch/patchwork-filesystem";
+import { type HasPatchworkMetadata } from "@inkandswitch/patchwork-filesystem";
 import { MountedEvent, OpenDocumentEvent } from "./events.js";
 
 /** Minimal interface for the filtered bridge (injected, not imported). */
@@ -173,9 +171,7 @@ export function registerIsolatedPatchworkViewElement(
             toolId = getFallbackTool(doc)?.id ?? null;
           }
           if (!toolId) {
-            console.warn(
-              `[isolated-patchwork-view] no tool for ${docUrl}`
-            );
+            console.warn(`[isolated-patchwork-view] no tool for ${docUrl}`);
             return;
           }
         }
@@ -194,6 +190,7 @@ export function registerIsolatedPatchworkViewElement(
 
         // Create iframe
         const iframe = document.createElement("iframe");
+        iframe.sandbox.add("allow-scripts", "allow-same-origin");
         iframe.src = `${origin}/isolated.html`;
         iframe.style.cssText =
           "position:absolute;inset:0;border:none;width:100%;height:100%;";
@@ -220,9 +217,8 @@ export function registerIsolatedPatchworkViewElement(
         // When tool-id is specified, use its importUrl from the registry.
         // Otherwise, determine the fallback tool from the document's datatype.
         let toolImportUrl: string | undefined;
-        const registeredTool = getRegistry<LoadedTool>("patchwork:tool").get(
-          toolId
-        );
+        const registeredTool =
+          getRegistry<LoadedTool>("patchwork:tool").get(toolId);
         if (registeredTool?.importUrl) {
           toolImportUrl = registeredTool.importUrl;
         } else {
@@ -273,9 +269,7 @@ export function registerIsolatedPatchworkViewElement(
         });
 
         // Read the host page's importmap for the isolated iframe
-        const importMapEl = document.querySelector(
-          'script[type="importmap"]'
-        );
+        const importMapEl = document.querySelector('script[type="importmap"]');
         const importMap = importMapEl
           ? JSON.parse(importMapEl.textContent || "{}")
           : { imports: {} };
@@ -293,13 +287,16 @@ export function registerIsolatedPatchworkViewElement(
             response.headers.forEach((value, key) => {
               headers.push([key, value]);
             });
-            fetchProxyChannel.port1.postMessage({
-              type: "fetch-proxy-response",
-              requestId,
-              status: response.status,
-              headers,
-              body,
-            }, [body]);
+            fetchProxyChannel.port1.postMessage(
+              {
+                type: "fetch-proxy-response",
+                requestId,
+                status: response.status,
+                headers,
+                body,
+              },
+              [body]
+            );
           } catch (err) {
             fetchProxyChannel.port1.postMessage({
               type: "fetch-proxy-error",

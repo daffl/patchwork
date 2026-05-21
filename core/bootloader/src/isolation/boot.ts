@@ -14,16 +14,53 @@ const log = (...args: any[]) => console.log("[isolated-boot]", ...args);
 
 // ── Import map handling ─────────────────────────────────────────────────
 
+function resolveImportMap(importMap: any): any {
+  const selfOrigin = self.location.origin;
+  const resolved: any = { imports: {}, scopes: {} };
+  if (importMap.imports) {
+    for (const [key, value] of Object.entries(importMap.imports)) {
+      try {
+        resolved.imports[key] = new URL(value as string, selfOrigin).href;
+      } catch {
+        resolved.imports[key] = value;
+      }
+    }
+  }
+  if (importMap.scopes) {
+    for (const [scopeKey, scopeMap] of Object.entries(importMap.scopes)) {
+      let resolvedScopeKey: string;
+      try {
+        resolvedScopeKey = new URL(scopeKey, selfOrigin).href;
+      } catch {
+        resolvedScopeKey = scopeKey;
+      }
+      resolved.scopes[resolvedScopeKey] = {};
+      for (const [key, value] of Object.entries(scopeMap as any)) {
+        try {
+          resolved.scopes[resolvedScopeKey][key] = new URL(
+            value as string,
+            selfOrigin
+          ).href;
+        } catch {
+          resolved.scopes[resolvedScopeKey][key] = value;
+        }
+      }
+    }
+  }
+  return resolved;
+}
+
 async function setUpImportMap(importMap: any) {
   log("loading es-module-shims...");
   // @ts-ignore — runtime path resolved by the SW fetch proxy
   await import("/es-module-shims.js");
   log("es-module-shims loaded");
 
-  // Pass the import map through as-is — the values are root-relative paths
-  // (e.g. /packages/foo.js) which resolve to same-origin URLs on the iframe.
-  // The SW intercepts these and proxies them to the host.
-  (self as any).importShim.addImportMap(importMap);
+  // Resolve import map paths against the iframe's own origin so they become
+  // same-origin absolute URLs. The SW intercepts these and proxies them to the host.
+  const resolved = resolveImportMap(importMap);
+  log("resolved importmap", Object.keys(resolved.imports || {}));
+  (self as any).importShim.addImportMap(resolved);
 }
 
 // ── Init message types ──────────────────────────────────────────────────

@@ -76,10 +76,28 @@ export function getIsolatedBootstrapHtml(): string {
   self.esmsInitOptions = { shimMode: true };
   await import('/es-module-shims.js');
 
-  // Pass the import map through as-is — the values are root-relative paths
-  // (e.g. /packages/foo.js) which resolve to same-origin URLs on the iframe.
-  // The SW intercepts these and proxies them to the host.
-  self.importShim.addImportMap(initData.importMap);
+  // Resolve import map paths against the iframe's own origin so they become
+  // same-origin absolute URLs. The SW intercepts these and proxies them to the host.
+  const selfOrigin = self.location.origin;
+  const resolved = { imports: {}, scopes: {} };
+  if (initData.importMap.imports) {
+    for (const [key, value] of Object.entries(initData.importMap.imports)) {
+      try { resolved.imports[key] = new URL(value, selfOrigin).href; }
+      catch { resolved.imports[key] = value; }
+    }
+  }
+  if (initData.importMap.scopes) {
+    for (const [scopeKey, scopeMap] of Object.entries(initData.importMap.scopes)) {
+      let rk;
+      try { rk = new URL(scopeKey, selfOrigin).href; } catch { rk = scopeKey; }
+      resolved.scopes[rk] = {};
+      for (const [k, v] of Object.entries(scopeMap)) {
+        try { resolved.scopes[rk][k] = new URL(v, selfOrigin).href; }
+        catch { resolved.scopes[rk][k] = v; }
+      }
+    }
+  }
+  self.importShim.addImportMap(resolved);
   log('importmap configured');
 
   // 6. Import modules via importShim
