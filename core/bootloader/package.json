@@ -46,9 +46,9 @@
       "import": "./dist/isolation/isolated-service-worker.js",
       "types": "./dist/isolation/isolated-service-worker.d.ts"
     },
-    "./isolation/boot": {
-      "import": "./dist/isolation/boot.js",
-      "types": "./dist/isolation/boot.d.ts"
+    "./isolation/isolated-boot": {
+      "import": "./dist/isolation/isolated-boot.js",
+      "types": "./dist/isolation/isolated-boot.d.ts"
     },
     "./isolation/rpc": {
       "import": "./dist/isolation/rpc.js",

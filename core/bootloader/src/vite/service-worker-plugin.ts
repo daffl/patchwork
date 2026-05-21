@@ -5,11 +5,15 @@ import { getIsolatedBootstrapHtml } from "../isolation/isolated-bootstrap-html.j
 export function serviceworker(options?: { entry?: string }): Plugin {
   const entrySpecifier =
     options?.entry ?? "@inkandswitch/patchwork-bootloader/service-worker";
-  const isolatedEntrySpecifier =
+  const isolatedSwSpecifier =
     "@inkandswitch/patchwork-bootloader/isolation/isolated-service-worker";
+  const isolatedBootSpecifier =
+    "@inkandswitch/patchwork-bootloader/isolation/isolated-boot";
 
-  // Module IDs whose bare imports should be externalized to /packages/*.js
-  const swModuleIds = new Set<string>();
+  // Module IDs whose bare imports should be externalized to /packages/*.js.
+  // This includes service workers and the isolated boot module — all of which
+  // run in contexts where bare specifiers must resolve to /packages/ URLs.
+  const externalizedModuleIds = new Set<string>();
 
   return {
     name: "@patchwork/service-worker",
@@ -17,7 +21,7 @@ export function serviceworker(options?: { entry?: string }): Plugin {
     async buildStart() {
       // Host service worker
       const resolved = await this.resolve(entrySpecifier);
-      swModuleIds.add(resolved!.id);
+      externalizedModuleIds.add(resolved!.id);
       this.emitFile({
         type: "chunk",
         id: resolved!.id,
@@ -25,11 +29,11 @@ export function serviceworker(options?: { entry?: string }): Plugin {
       });
 
       // Isolated service worker (for cross-origin tool iframes)
-      const isolatedResolved = await this.resolve(isolatedEntrySpecifier);
-      swModuleIds.add(isolatedResolved!.id);
+      const isolatedSwResolved = await this.resolve(isolatedSwSpecifier);
+      externalizedModuleIds.add(isolatedSwResolved!.id);
       this.emitFile({
         type: "chunk",
-        id: isolatedResolved!.id,
+        id: isolatedSwResolved!.id,
         fileName: "isolated-service-worker.js",
       });
 
@@ -37,7 +41,23 @@ export function serviceworker(options?: { entry?: string }): Plugin {
       const swResolve = await this.resolve(
         "@inkandswitch/patchwork-bootloader/sw-resolve"
       );
-      if (swResolve) swModuleIds.add(swResolve.id);
+      if (swResolve) externalizedModuleIds.add(swResolve.id);
+
+      // Isolated boot module (loaded via es-module-shims in the iframe)
+      const isolatedBootResolved = await this.resolve(isolatedBootSpecifier);
+      externalizedModuleIds.add(isolatedBootResolved!.id);
+      this.emitFile({
+        type: "chunk",
+        id: isolatedBootResolved!.id,
+        fileName: "isolated-boot.js",
+        preserveSignature: "strict",
+      });
+
+      // rpc.ts is imported by isolated-boot — its bare imports need externalizing
+      const rpcResolved = await this.resolve(
+        "@inkandswitch/patchwork-bootloader/isolation/rpc"
+      );
+      if (rpcResolved) externalizedModuleIds.add(rpcResolved.id);
 
       // Bootstrap HTML for isolated iframes
       this.emitFile({
@@ -47,7 +67,7 @@ export function serviceworker(options?: { entry?: string }): Plugin {
       });
     },
     resolveId(source, importer) {
-      if (importer && swModuleIds.has(importer) && source in builtins) {
+      if (importer && externalizedModuleIds.has(importer) && source in builtins) {
         return { id: builtins[source], external: true };
       }
     },
