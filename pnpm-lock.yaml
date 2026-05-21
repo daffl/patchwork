@@ -123,6 +123,9 @@ importers:
       debug:
         specifier: ^4.4.3
         version: 4.4.3
+      es-module-shims:
+        specifier: 1.6.2
+        version: 1.6.2
       resolve.exports:
         specifier: ^2.0.3
         version: 2.0.3
@@ -2090,6 +2093,9 @@ packages:
 
   es-module-lexer@1.7.0:
     resolution: {integrity: sha512-jEQoCwk8hyb2AZziIOLhDqpm5+2ww5uIE6lkO/6jcOCusfk6LhMHpXXfBLXTZ7Ydyt0j4VoUQv6uGNYbdW+kBA==}
+
+  es-module-shims@1.6.2:
+    resolution: {integrity: sha512-VISkM/sF/TlQzFY3WlyCXj3Fkv7+L3pErEFmrDHj0URx54EMY9GpSbW3CE04ZqWk6qrC/YsRDBTu9QvU2n0dZw==}
 
   esbuild@0.21.5:
     resolution: {integrity: sha512-mg3OPMV4hXywwpoDxu3Qda5xCKQi+vCTZq8S9J/EpkhB2HzKXq4SNFZE3+NK93JYxc8VMSep+lOUSC/RVKaBqw==}
@@ -4684,6 +4690,8 @@ snapshots:
     optional: true
 
   es-module-lexer@1.7.0: {}
+
+  es-module-shims@1.6.2: {}
 
   esbuild@0.21.5:
     optionalDependencies:

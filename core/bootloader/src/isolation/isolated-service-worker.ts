@@ -142,6 +142,9 @@ self.addEventListener("message", (event) => {
     if (port) {
       fetchProxyPort = port;
       fetchProxyPort.onmessage = handleFetchProxyMessage;
+      // Acknowledge so the iframe can wait before making proxied fetches
+      const source = event.source as Client | null;
+      source?.postMessage({ type: "fetch-proxy-ready", workerInstanceId });
     }
   } else if (event.data.type === "port") {
     const [port] = event.ports;

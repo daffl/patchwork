@@ -53,19 +53,27 @@ export function getIsolatedBootstrapHtml(): string {
   });
   log('received init', { docUrl: initData.docUrl, toolId: initData.toolId });
 
-  // 4. Forward the fetch proxy port to the isolated SW so it can proxy
-  //    all external fetches through the host.
+  // 4. Forward the fetch proxy port to the isolated SW and wait for ack
+  //    so the SW can proxy all external fetches through the host.
+  const hostOrigin = new URL(initData.baseURI).origin;
   navigator.serviceWorker.controller?.postMessage(
     { type: 'fetch-proxy' },
     [fetchProxyPort]
   );
+  await new Promise(resolve => {
+    navigator.serviceWorker.addEventListener('message', function handler(event) {
+      if (event.data?.type !== 'fetch-proxy-ready') return;
+      navigator.serviceWorker.removeEventListener('message', handler);
+      resolve();
+    });
+  });
+  log('fetch proxy connected');
 
-  // 5. Set up import map via es-module-shims
+  // 5. Set up import map via es-module-shims (self-hosted via fetch proxy)
   // Force shim mode — in a page context es-module-shims defaults to polyfill
   // mode which disables addImportMap(). Shim mode is required.
   self.esmsInitOptions = { shimMode: true };
-  const shimUrl = 'https://ga.jspm.io/npm:es-module-shims@1.6.2/dist/es-module-shims.wasm.js';
-  await import(shimUrl);
+  await import(hostOrigin + '/es-module-shims.js');
 
   const importMap = initData.importMap;
   const baseURI = initData.baseURI;

@@ -12,9 +12,6 @@ import setupServiceWorker from "../setup.js";
 
 const log = (...args: any[]) => console.log("[isolated-boot]", ...args);
 
-const shimCodeUrl =
-  "https://ga.jspm.io/npm:es-module-shims@1.6.2/dist/es-module-shims.wasm.js";
-
 // ── Import map handling (from tasks/webworker-lib.ts pattern) ────────────
 
 function resolveImportMap(importMap: any, baseURI: string) {
@@ -58,8 +55,9 @@ function resolveImportMap(importMap: any, baseURI: string) {
 }
 
 async function setUpImportMap(importMap: any, baseURI: string) {
+  const hostOrigin = new URL(baseURI).origin;
   log("loading es-module-shims...");
-  await import(shimCodeUrl);
+  await import(hostOrigin + "/es-module-shims.js");
   log("es-module-shims loaded");
 
   const resolved = resolveImportMap(importMap, baseURI);
@@ -113,14 +111,25 @@ export async function bootIsolatedPatchworkSite(): Promise<void> {
     toolId: initData.toolId,
   });
 
-  // 4. Forward the fetch proxy port to the isolated SW so it can proxy
-  //    all external fetches through the host.
+  // 4. Forward the fetch proxy port to the isolated SW and wait for ack
+  //    so the SW can proxy all external fetches through the host.
   navigator.serviceWorker.controller?.postMessage(
     { type: "fetch-proxy" },
     [fetchProxyPort]
   );
+  await new Promise<void>((resolve) => {
+    navigator.serviceWorker.addEventListener(
+      "message",
+      function handler(event) {
+        if (event.data?.type !== "fetch-proxy-ready") return;
+        navigator.serviceWorker.removeEventListener("message", handler);
+        resolve();
+      }
+    );
+  });
+  log("fetch proxy connected");
 
-  // 5. Set up import map via es-module-shims
+  // 5. Set up import map via es-module-shims (self-hosted via fetch proxy)
   await setUpImportMap(initData.importMap, initData.baseURI);
 
   // 6. Import modules via importShim (respects the importmap)
