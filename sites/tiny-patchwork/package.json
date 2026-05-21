@@ -17,7 +17,7 @@
     "vite-plugin-wasm": "^3.4.1"
   },
   "scripts": {
-    "dev": "VITE_ISOLATED_DEV=1 concurrently -k \"vite build --watch\" \"vite preview\"",
+    "dev": "VITE_ISOLATED_DEV=1 concurrently -k \"vite build --watch\" \"vite preview\" \"node ../../scripts/dev-isolated-server.ts --host-origin http://localhost:5173\"",
     "serve": "vite preview",
     "build": "vite build",
     "preview": "vite preview",

@@ -23,12 +23,12 @@ await bootPatchworkSite({
  * Production origin resolver — derives a unique subdomain from each tool ID
  * using the current host as the base domain.
  *
- * Tool IDs are sanitised to valid subdomain labels: lowercased, with slashes
- * and non-alphanumeric characters replaced by hyphens, and leading/trailing
- * hyphens stripped.
+ * Tool IDs are sanitised to valid subdomain labels and prefixed with
+ * "isolated-" so deployment routing can distinguish sterile isolated origins
+ * from the main application host.
  *
  * Example: toolId "chee/sideboard" on host "patchwork.example.com"
- *        → "https://chee-sideboard.patchwork.example.com"
+ *        → "https://isolated-chee-sideboard.patchwork.example.com"
  */
 
 function toolIdToSubdomain(toolId: string): string {
@@ -45,7 +45,7 @@ export function resolveToolOrigin(toolId: string): string {
   }
   const { protocol, hostname, port } = window.location;
   const portSuffix = port ? `:${port}` : "";
-  return `${protocol}//${subdomain}.${hostname}${portSuffix}`;
+  return `${protocol}//isolated-${subdomain}.${hostname}${portSuffix}`;
 }
 
 /**

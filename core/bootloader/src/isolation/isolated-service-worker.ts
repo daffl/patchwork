@@ -231,7 +231,7 @@ self.addEventListener("fetch", (fetchEvent: FetchEvent) => {
         }
       }
 
-      // Same-origin requests (bootstrap assets like isolated.html, SW script)
+      // Same-origin requests (bootstrap assets like shuttle/app HTML, SW script)
       if (url.origin === self.location.origin) {
         return fetch(request);
       }

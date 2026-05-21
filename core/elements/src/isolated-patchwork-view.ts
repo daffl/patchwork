@@ -191,7 +191,7 @@ export function registerIsolatedPatchworkViewElement(
         // Create iframe
         const iframe = document.createElement("iframe");
         iframe.sandbox.add("allow-scripts", "allow-same-origin");
-        iframe.src = `${origin}/isolated.html`;
+        iframe.src = `${origin}/shuttle.html`;
         iframe.style.cssText =
           "position:absolute;inset:0;border:none;width:100%;height:100%;";
         this.appendChild(iframe);

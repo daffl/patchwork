@@ -1,6 +1,9 @@
 import type { Plugin } from "vite";
 import { builtins } from "./importmap-plugin.js";
-import { getIsolatedBootstrapHtml } from "../isolation/isolated-bootstrap-html.js";
+import {
+  getIsolatedAppHtml,
+  getIsolatedShuttleHtml,
+} from "../isolation/isolated-bootstrap-html.js";
 
 export function serviceworker(options?: { entry?: string }): Plugin {
   const entrySpecifier =
@@ -62,8 +65,13 @@ export function serviceworker(options?: { entry?: string }): Plugin {
       // Bootstrap HTML for isolated iframes
       this.emitFile({
         type: "asset",
-        fileName: "isolated.html",
-        source: getIsolatedBootstrapHtml(),
+        fileName: "shuttle.html",
+        source: getIsolatedShuttleHtml(),
+      });
+      this.emitFile({
+        type: "asset",
+        fileName: "app.html",
+        source: getIsolatedAppHtml(),
       });
     },
     resolveId(source, importer) {
