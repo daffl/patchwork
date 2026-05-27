@@ -31,6 +31,7 @@ import * as AutomergeRepo from "@automerge/automerge-repo/slim";
 // eslint-disable-next-line
 // @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
 import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
+import { MemorySigner } from "@automerge/automerge-subduction/slim";
 
 import { ModuleWatcher } from "@inkandswitch/patchwork-filesystem";
 import {
@@ -127,6 +128,10 @@ export interface BootResult {
 const DEFAULT_REMOTE_STORAGE_ID =
   "3760df37-a4c6-4f66-9ecd-732039a9385d" as StorageId;
 
+// Must match the service name the service worker uses on the responder side
+// of the discovery handshake (see `core/bootloader/src/service-worker.ts`).
+const SUBDUCTION_SERVICE_NAME = "patchwork:sw";
+
 // Legacy big-patchwork hash shape: `slug--<documentId>[?=type]`.
 const BIG_PATCHWORK_HASH_REGEX =
   /(?<title>[A-Za-z0-9-]+)--(?<docId>[1-9A-HJ-NP-Za-km-z]+)(?<type>\?=[^&?]+)?/;
@@ -154,8 +159,18 @@ export async function bootPatchworkSite(
   await initializeWasm(automergeWasm);
   initSubductionSync(subductionWasm);
 
+  // Diagnostic: ephemeral per-tab key so Subduction sees the tab as a
+  // distinct peer from the SW. Sharing the WebCryptoSigner identity with
+  // the SW collapses the handshake into a self-connection and the wire
+  // protocol falls over (see chat/subduction handshake.rs:517). The "right"
+  // fix is to split transport identity from author identity in
+  // subduction-core; until then we eat ephemeral author keys per tab
+  // session to confirm everything else is wired up correctly.
+  const signer = MemorySigner.generate();
+
   const repo = new Repo({
     storage: new IndexedDBStorageAdapter(),
+    signer,
     async sharePolicy(peerId) {
       return peerId.includes("service-worker");
     },
@@ -170,13 +185,20 @@ export async function bootPatchworkSite(
 
   const sw = await setupServiceWorker();
   if (!sw) throw new Error("Failed to set up service worker");
-  let activeServiceWorkerPort: MessagePort | undefined;
+  // Track the active SW port so we can close it when the SW restarts and a
+  // new MessageChannel is handed in.
+  let activeSwPort: MessagePort | undefined;
   const connectServiceWorkerPort = async (port: MessagePort) => {
-    const previousPort = activeServiceWorkerPort;
-    activeServiceWorkerPort = port;
-    const net = new MessageChannelNetworkAdapter(port);
-    repo.networkSubsystem.addNetworkAdapter(net);
-    await net.whenReady();
+    const previousPort = activeSwPort;
+    activeSwPort = port;
+    // Wrap the SW MessagePort in a network adapter, then onboard it as a
+    // Subduction transport. This routes tag-prefixed Subduction frames over
+    // the `subduction-connection` adapter message type — the SW does the
+    // same on its side via `addSubductionAdapter(..., "accept")`. Both
+    // ends therefore peer over the same protocol that the SW uses to talk
+    // to the upstream Subduction server.
+    const adapter = new MessageChannelNetworkAdapter(port);
+    repo.addSubductionAdapter(adapter, SUBDUCTION_SERVICE_NAME, "connect");
     previousPort?.close();
   };
   await sw.subscribeToRepoChannel(connectServiceWorkerPort);

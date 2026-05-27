@@ -34,6 +34,10 @@ let debugging = false;
 const workerInstanceId = crypto.randomUUID();
 
 const SUBDUCTION_ENDPOINTS = ["wss://subduction.sync.inkandswitch.com"];
+// Service name shared with tabs for the discovery handshake over the
+// MessageChannel. Tabs use `subduction.connectTransport(..., this name)`,
+// the SW responds with `acceptTransport(..., this name)`.
+const SUBDUCTION_SERVICE_NAME = "patchwork:sw";
 const RESOLVE_TIMEOUT_MS = 30_000;
 
 // ── Persistent logger ───────────────────────────────────────────────────
@@ -130,10 +134,11 @@ function getRepo() {
       (self as any).repo = repo;
       logger.info("repo constructed, waiting for network subsystem");
 
-      // Don't block getRepo() on whenReady() — the network subsystem starts
-      // with only the subduction adapter, and the MessageChannel adapter is
-      // added later via connectPort (which awaits getRepo). Blocking here
-      // would deadlock that path and starve the fetch handler.
+      // Don't block getRepo() on whenReady() — the classic websocket adapter
+      // to sync3 may take a while to come up, and `connectPort` (which itself
+      // awaits getRepo) needs to be able to hand off the subduction transport
+      // for new tabs as soon as the wasm is ready. Blocking here would
+      // deadlock that path and starve the fetch handler.
       repo.networkSubsystem.whenReady().then(() => {
         logger.info("repo network subsystem ready");
       });
@@ -151,12 +156,14 @@ function getRepo() {
   return repoPromise;
 }
 
-// Connect client MessagePorts to the repo for sync
+// Onboard a client's MessagePort as a Subduction transport so the client and
+// SW peer with each other over the same protocol the SW uses to talk to the
+// upstream Subduction server. We're the responder side — the tab calls
+// `addSubductionAdapter(..., "connect")` and we accept here.
 async function connectPort(port: MessagePort) {
   const repo = await getRepo();
-  repo.networkSubsystem.addNetworkAdapter(
-    new MessageChannelNetworkAdapter(port, { useWeakRef: true })
-  );
+  const adapter = new MessageChannelNetworkAdapter(port, { useWeakRef: true });
+  repo.addSubductionAdapter(adapter, SUBDUCTION_SERVICE_NAME, "accept");
 }
 
 self.addEventListener("message", async (event) => {
