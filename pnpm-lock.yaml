@@ -33,7 +33,7 @@ overrides:
   '@automerge/automerge-repo-react-hooks': link:../automerge-repo/packages/automerge-repo-react-hooks
   '@automerge/automerge-repo-solid-primitives': link:../automerge-repo/packages/automerge-repo-solid-primitives
   '@automerge/automerge-repo-storage-indexeddb': link:../automerge-repo/packages/automerge-repo-storage-indexeddb
-  '@automerge/automerge-subduction': 0.12.1
+  '@automerge/automerge-subduction': link:../subduction/automerge_subduction_wasm
   '@automerge/react': link:../automerge-repo/packages/automerge-react
   '@automerge/vanillajs': link:../automerge-repo/packages/automerge-vanillajs
 
@@ -52,8 +52,8 @@ importers:
         specifier: link:../automerge-repo/packages/automerge-repo
         version: link:../automerge-repo/packages/automerge-repo
       '@automerge/automerge-subduction':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: link:../subduction/automerge_subduction_wasm
+        version: link:../subduction/automerge_subduction_wasm
       '@changesets/cli':
         specifier: ^2.29.8
         version: 2.29.8(@types/node@24.9.1)
@@ -100,8 +100,8 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo-storage-indexeddb
         version: link:../../../automerge-repo/packages/automerge-repo-storage-indexeddb
       '@automerge/automerge-subduction':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: link:../../../subduction/automerge_subduction_wasm
+        version: link:../../../subduction/automerge_subduction_wasm
       '@automerge/vanillajs':
         specifier: link:../../../automerge-repo/packages/automerge-vanillajs
         version: link:../../../automerge-repo/packages/automerge-vanillajs
@@ -190,8 +190,8 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo-network-messagechannel
         version: link:../../../automerge-repo/packages/automerge-repo-network-messagechannel
       '@automerge/automerge-subduction':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: link:../../../subduction/automerge_subduction_wasm
+        version: link:../../../subduction/automerge_subduction_wasm
       vitest:
         specifier: ^3.2.4
         version: 3.2.4(@types/debug@4.1.12)(@types/node@20.19.22)(@vitest/ui@3.2.4)(happy-dom@20.8.9)(jiti@2.6.1)(jsdom@26.1.0)(lightningcss@1.32.0)(terser@5.44.0)
@@ -441,8 +441,8 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo-storage-indexeddb
         version: link:../../../automerge-repo/packages/automerge-repo-storage-indexeddb
       '@automerge/automerge-subduction':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: link:../../../subduction/automerge_subduction_wasm
+        version: link:../../../subduction/automerge_subduction_wasm
       '@automerge/vanillajs':
         specifier: link:../../../automerge-repo/packages/automerge-vanillajs
         version: link:../../../automerge-repo/packages/automerge-vanillajs
@@ -526,8 +526,8 @@ importers:
         specifier: link:../../../automerge-repo/packages/automerge-repo-storage-indexeddb
         version: link:../../../automerge-repo/packages/automerge-repo-storage-indexeddb
       '@automerge/automerge-subduction':
-        specifier: 0.12.1
-        version: 0.12.1
+        specifier: link:../../../subduction/automerge_subduction_wasm
+        version: link:../../../subduction/automerge_subduction_wasm
       '@automerge/vanillajs':
         specifier: link:../../../automerge-repo/packages/automerge-vanillajs
         version: link:../../../automerge-repo/packages/automerge-vanillajs
@@ -600,9 +600,6 @@ packages:
 
   '@automerge/automerge-repo-keyhive@0.2.0-alpha.1d':
     resolution: {integrity: sha512-p+4PnUua9vtvmdoZQXNOdl6SJGISF90JHi95zw33gUen4LHerNgXx7RVc0uDMC6WOfhKxJANqE2f+VKCQwis9w==}
-
-  '@automerge/automerge-subduction@0.12.1':
-    resolution: {integrity: sha512-s1s40RTozkqExIk1LYdogKPzpCMFfe/7KBS0ccAlwsy4JwdcUGG9NQO2Pm3kZq8vD3OPw7DcIOSPG+bnLESQFg==}
 
   '@automerge/automerge@3.3.0-fragments.1':
     resolution: {integrity: sha512-Im2n3qcYSuIsLDSjofTRo7CZyyvFn5pKLSCCO5sjWzESw+9q9G25ZIrL2mczDX43cXtyzi+w/4b9VUaiNdY56Q==}
@@ -3293,8 +3290,6 @@ snapshots:
       '@keyhive/keyhive': 0.0.0-alpha.56
       cbor-x: 1.6.0
       eventemitter3: 5.0.1
-
-  '@automerge/automerge-subduction@0.12.1': {}
 
   '@automerge/automerge@3.3.0-fragments.1': {}
 

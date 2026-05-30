@@ -31,7 +31,7 @@
       "@automerge/automerge-repo-react-hooks": "link:../automerge-repo/packages/automerge-repo-react-hooks",
       "@automerge/automerge-repo-solid-primitives": "link:../automerge-repo/packages/automerge-repo-solid-primitives",
       "@automerge/automerge-repo-storage-indexeddb": "link:../automerge-repo/packages/automerge-repo-storage-indexeddb",
-      "@automerge/automerge-subduction": "catalog:",
+      "@automerge/automerge-subduction": "link:../subduction/automerge_subduction_wasm",
       "@automerge/react": "link:../automerge-repo/packages/automerge-react",
       "@automerge/vanillajs": "link:../automerge-repo/packages/automerge-vanillajs"
     }

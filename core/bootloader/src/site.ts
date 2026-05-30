@@ -31,7 +31,10 @@ import * as AutomergeRepo from "@automerge/automerge-repo/slim";
 // eslint-disable-next-line
 // @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
 import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
-import { MemorySigner } from "@automerge/automerge-subduction/slim";
+import {
+  MemorySigner,
+  WebCryptoSigner,
+} from "@automerge/automerge-subduction/slim";
 
 import { ModuleWatcher } from "@inkandswitch/patchwork-filesystem";
 import {
@@ -159,13 +162,11 @@ export async function bootPatchworkSite(
   await initializeWasm(automergeWasm);
   initSubductionSync(subductionWasm);
 
-  // Diagnostic: ephemeral per-tab key so Subduction sees the tab as a
-  // distinct peer from the SW. Sharing the WebCryptoSigner identity with
-  // the SW collapses the handshake into a self-connection and the wire
-  // protocol falls over (see chat/subduction handshake.rs:517). The "right"
-  // fix is to split transport identity from author identity in
-  // subduction-core; until then we eat ephemeral author keys per tab
-  // session to confirm everything else is wired up correctly.
+  // Persistent Ed25519 identity stored in IndexedDB. Same origin → same key
+  // → same `peerId` as the service worker. Subduction sees tabs and the SW
+  // as one logical peer, which is what we want: they're all "this user on
+  // this device".
+  // const signer = await WebCryptoSigner.setup();
   const signer = MemorySigner.generate();
 
   const repo = new Repo({

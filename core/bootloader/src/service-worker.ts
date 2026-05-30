@@ -1,5 +1,7 @@
 /// <reference types="service-worker-types" />
 
+console.log("booting service worker");
+
 import { SwLogger } from "./sw-logger.js";
 
 // Heavy imports — marked external by the service-worker vite plugin,
@@ -140,7 +142,9 @@ function getRepo() {
       // for new tabs as soon as the wasm is ready. Blocking here would
       // deadlock that path and starve the fetch handler.
       repo.networkSubsystem.whenReady().then(() => {
-        logger.info("repo network subsystem ready");
+        logger.info("repo network subsystem ready", {
+          subductionEndpoints: SUBDUCTION_ENDPOINTS,
+        });
       });
 
       return repo;
@@ -161,9 +165,14 @@ function getRepo() {
 // upstream Subduction server. We're the responder side — the tab calls
 // `addSubductionAdapter(..., "connect")` and we accept here.
 async function connectPort(port: MessagePort) {
+  const logger = await slog;
+  logger.info("connectPort: onboarding tab MessagePort as Subduction transport");
   const repo = await getRepo();
   const adapter = new MessageChannelNetworkAdapter(port, { useWeakRef: true });
   repo.addSubductionAdapter(adapter, SUBDUCTION_SERVICE_NAME, "accept");
+  logger.info("connectPort: addSubductionAdapter registered", {
+    serviceName: SUBDUCTION_SERVICE_NAME,
+  });
 }
 
 self.addEventListener("message", async (event) => {
@@ -186,6 +195,9 @@ self.addEventListener("message", async (event) => {
     }
   } else if (event.data.type == "port") {
     log("received messagechannel");
+    void slog.then((logger) =>
+      logger.info("message: port", { id: event.data.id })
+    );
     const [port] = event.ports;
     const source = event.source as Client | null;
     const id = event.data.id;
