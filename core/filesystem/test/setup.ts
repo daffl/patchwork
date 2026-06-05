@@ -1,5 +1,5 @@
 // Initialize both Wasm modules before any test runs.
-// automerge-repo@subduction.9 always creates a SubductionSource,
+// automerge-repo (subduction track) always creates a SubductionSource,
 // which imports from @automerge/automerge-subduction/slim — the
 // Wasm must be initialized first.
 //

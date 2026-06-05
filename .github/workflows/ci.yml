@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: build and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@v4
+
+      - name: install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: install javascript
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: install dependencies
+        run: pnpm install
+
+      - name: build everything
+        run: pnpm build
+
+      # RUN_LIVE_SYNC is intentionally unset: the live Subduction server
+      # suite (core/filesystem/test/subduction-sync.test.ts) is skipped in
+      # CI so the run stays deterministic and offline-safe.
+      - name: run tests
+        run: pnpm test

@@ -1,6 +1,7 @@
 /**
  * Integration tests hitting the real Subduction server.
- * Verifies all 26 tool folder docs are retrievable.
+ * Verifies every tool folder doc listed in the settings doc is
+ * retrievable. Opt-in only (RUN_LIVE_SYNC) — see below.
  */
 
 import { describe, it, expect, afterEach } from "vitest";
@@ -12,9 +13,17 @@ import {
 
 const SUBDUCTION_SERVER = "wss://subduction.sync.inkandswitch.com";
 const SETTINGS_DOC_URL =
-  "automerge:415R9K4Jde4ByU94X8fUDUxy2tFW" as AutomergeUrl;
+  "automerge:2uZrhZ7G2NJxryZSMWSdDNFCke8C" as AutomergeUrl;
 const FIND_TIMEOUT_MS = 15_000;
 const TEST_TIMEOUT_MS = 60_000;
+
+/**
+ * These tests hit the real production Subduction server, so they are
+ * network-dependent and brittle (offline runs hang, prod data drifts).
+ * They are skipped by default and only run when RUN_LIVE_SYNC is set
+ * (e.g. `pnpm test:live`). CI leaves it unset.
+ */
+const LIVE = !!process.env.RUN_LIVE_SYNC;
 
 function withTimeout<T>(p: Promise<T>, ms: number, label = ""): Promise<T> {
   return Promise.race([
@@ -50,9 +59,9 @@ afterEach(async () => {
 
 // ── Tests ──────────────────────────────────────────────────────────────
 
-describe("subduction server sync", () => {
+describe.skipIf(!LIVE)("subduction server sync", () => {
   it(
-    "finds the settings doc with 26 modules",
+    "finds the settings doc with at least one module",
     async () => {
       const repo = mkRepo("t-settings");
       await repo.networkSubsystem.whenReady();
@@ -63,7 +72,8 @@ describe("subduction server sync", () => {
       );
       const doc = h.doc();
       expect(doc.modules).toBeDefined();
-      expect(doc.modules!.length).toBe(26);
+      // Prod data drifts; assert presence rather than an exact count.
+      expect(doc.modules!.length).toBeGreaterThan(0);
       console.log(`settings doc: ${doc.modules!.length} modules`);
     },
     TEST_TIMEOUT_MS
@@ -114,67 +124,9 @@ describe("subduction server sync", () => {
   );
 
   it(
-    "finds all 11 failing docs in parallel",
+    "finds every module folder doc listed in the settings doc",
     async () => {
-      const failingUrls = [
-        "automerge:3ndRrJ4Jm3oYXpZ8phN1n3USXnjz",
-        "automerge:2dNUx2SvMjj6wts1zbqFdP1AVVG1",
-        "automerge:25ZzRmCF6xZ7neoFeUVegfTHuF4K",
-        "automerge:3KMDAsqLG8UWnCQqkhQxKKddvM1Z",
-        "automerge:p5kQE3r1jARV7vAzDvTvDnuokGf",
-        "automerge:2CTdKn4QmBFFAanABCxhgbrU1QSj",
-        "automerge:38P3tL9rira7TqACcLY8jvNH3t2B",
-        "automerge:2ibDxPG2765oqtWvSigFBeCaGCfn",
-        "automerge:2wDwS3zDo9ceBMuaQDhLc7JxGueZ",
-        "automerge:smfxCJhz4f9ij1uZXknM6835Q9d",
-        "automerge:HR7Vps32FUnR86LhHfJVeQFVj2c",
-      ];
-
-      const repo = mkRepo("t-failing11");
-      await repo.networkSubsystem.whenReady();
-
-      const results = await Promise.all(
-        failingUrls.map(async (url) => {
-          try {
-            const h = await withTimeout(
-              repo.find<FolderDoc>(url as AutomergeUrl),
-              FIND_TIMEOUT_MS,
-              url.slice(10, 30)
-            );
-            const doc = h.doc();
-            const ok = (doc?.docs?.length ?? 0) > 0;
-            console.log(
-              `  ${ok ? "OK" : "EMPTY"}: ${url.slice(10, 30)} title="${doc?.title}" docs=${doc?.docs?.length ?? 0}`
-            );
-            return {
-              url,
-              ok,
-              title: doc?.title,
-              docsCount: doc?.docs?.length ?? 0,
-            };
-          } catch (err: any) {
-            console.log(`  TIMEOUT: ${url.slice(10, 30)} ${err.message}`);
-            return { url, ok: false, error: err.message };
-          }
-        })
-      );
-
-      const ok = results.filter((r) => r.ok).length;
-      const empty = results.filter((r) => !r.ok && !(r as any).error).length;
-      const timedOut = results.filter((r) => (r as any).error).length;
-      console.log(
-        `\n11 failing docs: ${ok} ok, ${empty} empty, ${timedOut} timed out`
-      );
-
-      expect(ok).toBe(11);
-    },
-    TEST_TIMEOUT_MS
-  );
-
-  it(
-    "finds all 26 folder docs concurrently",
-    async () => {
-      const repo = mkRepo("t-all26");
+      const repo = mkRepo("t-all");
       await repo.networkSubsystem.whenReady();
 
       const sh = await withTimeout(
@@ -183,6 +135,7 @@ describe("subduction server sync", () => {
         "settings"
       );
       const modules = sh.doc().modules ?? [];
+      expect(modules.length).toBeGreaterThan(0);
 
       const results = await Promise.all(
         modules.map(async (url) => {
@@ -206,8 +159,8 @@ describe("subduction server sync", () => {
       );
 
       const ok = results.filter((r) => r.ok).length;
-      console.log(`\nAll 26: ${ok}/26 have docs`);
-      expect(ok).toBe(26);
+      console.log(`\nAll modules: ${ok}/${modules.length} have docs`);
+      expect(ok).toBe(modules.length);
     },
     TEST_TIMEOUT_MS
   );

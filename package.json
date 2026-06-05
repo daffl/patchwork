@@ -19,7 +19,9 @@
     "preinstall": "npx only-allow pnpm",
     "preview": "pnpm --filter gaios preview",
     "publish-packages": "pnpm -r publish --access=public",
-    "test": "pnpm --filter \"./os\" test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:live": "cross-env RUN_LIVE_SYNC=1 vitest run",
     "tsc": "pnpm -r exec tsc"
   },
   "pnpm": {
