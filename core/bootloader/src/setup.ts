@@ -57,6 +57,39 @@ function configureServiceWorker(sw: ServiceWorker | null) {
   if (cachename) sw.postMessage({ type: "cachename", cachename });
 }
 
+// Re-emit forwarded service-worker console messages into the page console, so
+// SW + subduction logs appear (and can be exported) alongside the tab's. The
+// SW forwards these only while `debugging` is enabled (see service-worker.ts).
+let swConsoleListenerInstalled = false;
+function installSwConsoleListener() {
+  if (swConsoleListenerInstalled || typeof navigator === "undefined") return;
+  if (!navigator.serviceWorker) return;
+  swConsoleListenerInstalled = true;
+
+  const styles: Record<string, string> = {
+    log: "color: #00ffcc",
+    info: "color: #00ffcc",
+    debug: "color: #888",
+    warn: "color: #e0a000; font-weight: bold",
+    error: "color: #ff5555; font-weight: bold",
+  };
+
+  navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
+    const d = event.data;
+    if (!d || d.type !== "sw-console") return;
+    const level: "log" | "info" | "warn" | "error" | "debug" =
+      ["log", "info", "warn", "error", "debug"].includes(d.level) ? d.level : "log";
+    const sw = typeof d.workerInstanceId === "string" ? d.workerInstanceId.slice(0, 8) : "sw";
+    // eslint-disable-next-line no-console
+    console[level](
+      `%c[sw:${sw}]%c`,
+      styles[level] ?? "color: #00ffcc",
+      "color: inherit",
+      ...(Array.isArray(d.args) ? d.args : [])
+    );
+  });
+}
+
 export function connectClassicSync(
   server: string = readClassicSyncServer()
 ): Promise<void> {
@@ -181,6 +214,11 @@ async function openRepoChannel(): Promise<{
 export default async function setupServiceWorker(
   options?: SetupServiceWorkerOptions
 ): Promise<SetupServiceWorkerResult> {
+  // Mirror forwarded SW console output into the page console (no-op unless the
+  // SW is in debug mode, i.e. `localStorage.debug` includes
+  // "patchwork:serviceworker").
+  installSwConsoleListener();
+
   const repoChannelListeners = new Set<ServiceWorkerRepoChannelListener>();
   let reconnectPromise: Promise<void> | null = null;
 
@@ -235,7 +273,15 @@ export default async function setupServiceWorker(
     }
   };
 
-  const path = options?.path ?? "/service-worker.js";
+  let path = options?.path ?? "/service-worker.js";
+  // Bake the debug intent into the registration URL so the SW can enable
+  // subduction debug logging *synchronously at module load* (it has no
+  // localStorage), before any lazy Repo construction races the {type:"debug"}
+  // message. Changing the query also makes the browser treat it as a
+  // byte-different SW script and pick up the new flag on update.
+  if (debugging) {
+    path += (path.includes("?") ? "&" : "?") + "debug=1";
+  }
   // No controller at this point means the page loaded without a service
   // worker — i.e. this is a first-time install (or a hard reload). Wait for
   // activation so the app boots with the SW in control of generated fetches.
@@ -271,6 +317,52 @@ export default async function setupServiceWorker(
   setInterval(() => {
     void pingServiceWorker();
   }, 10_000);
+
+  // PHASE-1 INSTRUMENTATION: SW-suspension probe. Runs on the MAIN thread
+  // (which is not frozen the way an idle SW is), pinging the SW every 1s and
+  // measuring round-trip latency + whether the SW's instanceId changed
+  // (= it was killed/restarted = it had been suspended). This is the direct
+  // test for the "SW lifecycle suspension" theory:
+  //   - normal: INSTR-SWPING rttMs small, same instance.
+  //   - suspended/frozen: a long GAP between INSTR-SWPING-SENT and the matching
+  //     pong (rttMs in the seconds), often followed by instanceChanged=true.
+  //   - dead: pong timeout (logged as INSTR-SWPING-TIMEOUT).
+  // Cross-reference the gap windows with the SW's own INSTR-DRIFT: silence in
+  // BOTH (no drift + no pong) during a multi-second window == suspension, not
+  // a CPU block (a CPU block still fires drift on unblock).
+  if (debugging) {
+    let swPingSeq = 0;
+    const sendSwPing = () => {
+      const controller = navigator.serviceWorker.controller;
+      if (!controller) return;
+      const seq = ++swPingSeq;
+      const sentAt = performance.now();
+      const { port1, port2 } = new MessageChannel();
+      const timeout = setTimeout(() => {
+        port1.close();
+        // eslint-disable-next-line no-console
+        console.warn(`INSTR-SWPING-TIMEOUT seq=${seq} waitedMs=4000`);
+      }, 4000);
+      port1.onmessage = (event) => {
+        clearTimeout(timeout);
+        port1.close();
+        const rtt = performance.now() - sentAt;
+        const changed = updateServiceWorkerInstanceId(event.data?.workerInstanceId);
+        // eslint-disable-next-line no-console
+        console.info(
+          `INSTR-SWPING seq=${seq} rttMs=${rtt.toFixed(0)} ` +
+            `instanceChanged=${changed} sw=${String(
+              event.data?.workerInstanceId
+            ).slice(0, 8)}`
+        );
+        if (changed) void reconnectRepoChannels("instanceChanged");
+      };
+      // eslint-disable-next-line no-console
+      console.info(`INSTR-SWPING-SENT seq=${seq} atMs=${sentAt.toFixed(0)}`);
+      controller.postMessage({ type: "ping" }, [port2]);
+    };
+    setInterval(sendSwPing, 1_000);
+  }
 
   // Background tabs throttle setInterval to ~once/minute, so the SW idles out
   // while hidden no matter how short the interval is — that's by design in the

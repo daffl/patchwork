@@ -38,7 +38,18 @@ declare const __KEYHIVE_SYNC_SERVER__: boolean;
 // TEMPORARY: enable debug npm module in SW context (no localStorage available)
 
 let cachename = "default";
-let debugging = false;
+// Read debug intent synchronously from the registration URL query
+// (`/service-worker.js?debug=1`). The SW has no localStorage, so this is how
+// the page's `localStorage.debug = "patchwork:serviceworker"` reaches the SW
+// *at module load* — before any lazy Repo construction can race the
+// {type:"debug"} message. The message handler still toggles it too.
+let debugging = (() => {
+  try {
+    return new URL(self.location.href).searchParams.get("debug") === "1";
+  } catch {
+    return false;
+  }
+})();
 const workerInstanceId = crypto.randomUUID();
 
 // Sync server selection. Sub is the default. Build with KEYHIVE_SYNC_SERVER=true
@@ -112,6 +123,157 @@ function log(...args: any[]) {
     "color: inherit",
     ...args
   );
+}
+
+// ── SW → main-thread console forwarding ─────────────────────────────────
+//
+// A service worker's `console.*` output goes to the SW's own inspector
+// console, not the page console — which makes it awkward to capture SW +
+// subduction logs alongside the tab's. This patches the SW's console methods
+// to ALSO `postMessage` each call to controlled window clients, where a
+// listener (see setup.ts) re-emits them into the page console. Because the
+// `debug` npm module and the subduction wasm logger both ultimately call
+// `console.*`, this captures everything without per-call-site changes.
+//
+// Enabled when `debugging` is on (driven by the page's
+// `localStorage.debug = "patchwork:serviceworker"` via the {type:"debug"}
+// message). Best-effort and self-protecting against recursion.
+let consoleForwardingInstalled = false;
+
+function serializeForwardArg(arg: unknown): unknown {
+  // Structured-clone-safe-ish: stringify what won't clone (Errors, etc.).
+  if (arg instanceof Error) return `${arg.name}: ${arg.message}\n${arg.stack ?? ""}`;
+  const t = typeof arg;
+  if (t === "function" || t === "symbol" || t === "bigint") return String(arg);
+  return arg;
+}
+
+// Broadcast a structured-cloneable payload to all window clients. On a clone
+// failure, retry with `args` stringified. Best-effort, never throws.
+function broadcastToClients(payload: {
+  type: "sw-console";
+  level: string;
+  workerInstanceId: string;
+  ts: string;
+  args: unknown[];
+}) {
+  void (self as any)
+    .clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then((clients: Client[]) => {
+      for (const c of clients) {
+        try {
+          c.postMessage(payload);
+        } catch {
+          try {
+            c.postMessage({ ...payload, args: payload.args.map((a) => String(a)) });
+          } catch {
+            /* give up on this client */
+          }
+        }
+      }
+    })
+    .catch(() => {});
+}
+
+function installConsoleForwarding() {
+  if (consoleForwardingInstalled) return;
+  consoleForwardingInstalled = true;
+
+  const levels = ["log", "info", "warn", "error", "debug"] as const;
+  let forwarding = false; // guard against re-entrancy
+
+  for (const level of levels) {
+    const original = console[level].bind(console);
+    console[level] = (...args: unknown[]) => {
+      original(...args);
+      if (!debugging || forwarding) return;
+      forwarding = true;
+      try {
+        broadcastToClients({
+          type: "sw-console",
+          level,
+          workerInstanceId,
+          ts: new Date().toISOString(),
+          args: args.map(serializeForwardArg),
+        });
+      } finally {
+        forwarding = false;
+      }
+    };
+  }
+
+  // Forward uncaught SW errors + unhandled promise rejections so they surface
+  // in the page console too (otherwise they only appear in the SW inspector).
+  self.addEventListener("error", (event: ErrorEvent) => {
+    if (!debugging) return;
+    const detail =
+      event.error instanceof Error
+        ? serializeForwardArg(event.error)
+        : `${event.message} @ ${event.filename}:${event.lineno}:${event.colno}`;
+    broadcastToClients({
+      type: "sw-console",
+      level: "error",
+      workerInstanceId,
+      ts: new Date().toISOString(),
+      args: ["[sw uncaught error]", detail],
+    });
+  });
+
+  self.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
+    if (!debugging) return;
+    broadcastToClients({
+      type: "sw-console",
+      level: "error",
+      workerInstanceId,
+      ts: new Date().toISOString(),
+      args: ["[sw unhandledrejection]", serializeForwardArg(event.reason)],
+    });
+  });
+}
+
+// ── Event-loop liveness / drift probe (B2) ──────────────────────────────
+//
+// A monotonic timer that logs how late each tick fires vs. its deadline. This
+// is THE discriminator for the multi-second sync gaps: if drift spikes during a
+// gap, the SW thread was CPU-BLOCKED in synchronous work (parallelism won't
+// help — need yield/worker); if drift stays ~0 through the gap, the thread was
+// IDLE awaiting the network (parallelism / pipelining the sync round-trips
+// helps). Logs via console.warn under `INSTR-DRIFT` so the forwarder relays it.
+// Only reports ticks whose drift exceeds a floor, to avoid flooding.
+let driftProbeInstalled = false;
+const INSTR_DRIFT_INTERVAL_MS = 100;
+const INSTR_DRIFT_REPORT_FLOOR_MS = 50;
+function installDriftProbe() {
+  if (driftProbeInstalled) return;
+  driftProbeInstalled = true;
+  let expected = performance.now() + INSTR_DRIFT_INTERVAL_MS;
+  const tick = () => {
+    const now = performance.now();
+    const drift = now - expected;
+    if (drift >= INSTR_DRIFT_REPORT_FLOOR_MS) {
+      // console.warn is patched by installConsoleForwarding -> forwarded.
+      console.warn(`INSTR-DRIFT driftMs=${drift.toFixed(0)} atMs=${now.toFixed(0)}`);
+    }
+    expected = now + INSTR_DRIFT_INTERVAL_MS;
+    setTimeout(tick, INSTR_DRIFT_INTERVAL_MS);
+  };
+  setTimeout(tick, INSTR_DRIFT_INTERVAL_MS);
+}
+
+// If debug was requested via the registration URL query, enable everything
+// synchronously at module load — before any lazy Repo/SubductionSource
+// construction samples `__SUBDUCTION_DEBUG`.
+//
+// `__SUBDUCTION_DEBUG` raises the subduction Rust tracing filter to `debug`
+// (via setSubductionLogLevel) so protocol logs (recv_batch_sync_request,
+// sending batch sync response, …) reach the JS logger sink and get forwarded.
+// It does NOT import the slow `subduction/debug` wasm build (we import
+// `/slim`); it is verbose with some wasm→JS overhead under load. Opt-in only
+// (debug mode), never on by default.
+if (debugging) {
+  (globalThis as { __SUBDUCTION_DEBUG?: boolean }).__SUBDUCTION_DEBUG = true;
+  installConsoleForwarding();
+  installDriftProbe();
 }
 
 self.addEventListener("install", (event) => {
@@ -410,7 +572,16 @@ self.addEventListener("message", async (event) => {
     cachename = nextCachename;
   } else if (event.data.type == "debug") {
     debugging = event.data.debug;
-    log("serviceworker debugging enabled");
+    if (debugging) {
+      installConsoleForwarding();
+      installDriftProbe();
+      // Raise the subduction tracing level so protocol logs reach the JS
+      // logger sink and forward to the page. (Verbose, not the slow
+      // `subduction/debug` wasm build — we import `/slim`.) Backup for the
+      // module-load path above, in case the query flag wasn't present.
+      (globalThis as { __SUBDUCTION_DEBUG?: boolean }).__SUBDUCTION_DEBUG = true;
+    }
+    log("serviceworker debugging enabled; console forwarding to clients");
   } else if (event.data.type == "connect-classic-sync") {
     const [replyPort] = event.ports;
     const server =
@@ -462,21 +633,43 @@ async function resolveAutomergeUrl(automergeURL: URL): Promise<Response> {
     return Response.redirect(location, 307);
   }
 
+  // PHASE-1 INSTRUMENTATION: the SW serves AM docs as HTTP responses to the
+  // main thread; that materialization (repo.find + view(heads) + resolvePath
+  // tree-walk) is synchronous Automerge work on the SW thread and fires on
+  // every doc-backed asset request. Time each phase so HTTP-serve stalls are
+  // attributable, not just sync stalls. Emitted via console.info (forwarded).
+  const instrServeStart = performance.now();
+
   // Load by documentId only so we can verify the requested heads are actually
   // in our local history. repo.find with a heads-bearing URL returns a view
   // at those heads, which silently materializes garbage if we never synced them.
+  const instrFindStart = performance.now();
   const baseHandle = await repo.find(stringifyAutomergeUrl({ documentId }), {
     signal,
   });
+  const instrFindMs = performance.now() - instrFindStart;
   if (!hasHeads(baseHandle.doc(), hexHeads ?? [])) {
     return new Response("heads not found", { status: 404 });
   }
+  const instrViewStart = performance.now();
   const rootHandle = baseHandle.view(heads);
+  const instrViewMs = performance.now() - instrViewStart;
 
+  const instrResolveStart = performance.now();
   const resolved = await resolvePath(
     repo,
     rootHandle,
     path.map(decodeURIComponent)
+  );
+  const instrResolveMs = performance.now() - instrResolveStart;
+
+  // eslint-disable-next-line no-console
+  console.info(
+    `INSTR-SERVE ${maybeAutomergeUrl.slice(10, 18)} path=${path.join("/").slice(0, 40)} ` +
+      `findMs=${instrFindMs.toFixed(0)} viewMs=${instrViewMs.toFixed(0)} ` +
+      `resolveMs=${instrResolveMs.toFixed(0)} totalMs=${(
+        performance.now() - instrServeStart
+      ).toFixed(0)}`
   );
 
   if (!resolved) {
@@ -484,6 +677,16 @@ async function resolveAutomergeUrl(automergeURL: URL): Promise<Response> {
       `couldn't resolve ${path.join("/")} in folder at ${maybeAutomergeUrl}`
     );
   }
+
+  // eslint-disable-next-line no-console
+  console.info(
+    `INSTR-SERVE-SIZE ${maybeAutomergeUrl.slice(10, 18)} type=${resolved.type} ` +
+      `bytes=${
+        resolved.content instanceof Uint8Array
+          ? resolved.content.byteLength
+          : (resolved.content as string).length
+      }`
+  );
 
   const body: BodyInit =
     resolved.content instanceof Uint8Array

@@ -1,4 +1,5 @@
 import {
+  type AutomergeUrl,
   type DocHandle,
   type Repo,
   isImmutableString,
@@ -11,6 +12,49 @@ export type Resolved = {
   content: string | Uint8Array;
   type: string;
 };
+
+// PHASE-1 INSTRUMENTATION: resolvePath walks a path segment-by-segment doing
+// `await repo.find(...)` per hop; each find of a not-yet-local subdoc triggers a
+// network sync. A single asset serve was observed taking 50 s entirely here.
+// `timedFind` logs BEGIN before the await and END (or ERROR) after, so a find
+// that NEVER returns (e.g. aborted by the 30 s resolve timeout) is still
+// visible as a dangling BEGIN with no matching END — that hung find is the real
+// "longest" and was previously invisible. Emitted via console.info/.warn so the
+// SW->page forwarder relays it. `why` labels the call site.
+let instrFindSeq = 0;
+async function timedFind(
+  repo: Repo,
+  url: AutomergeUrl,
+  why: string,
+  parts: string[]
+): Promise<DocHandle<unknown>> {
+  const seq = ++instrFindSeq;
+  const tag = `${why} url=${String(url).slice(10, 18)} remaining=${parts
+    .join("/")
+    .slice(0, 50)}`;
+  const t0 =
+    typeof performance !== "undefined" ? performance.now() : Date.now();
+  // eslint-disable-next-line no-console
+  console.info(`INSTR-RESOLVE-BEGIN seq=${seq} find(${tag})`);
+  try {
+    const handle = await repo.find(url);
+    const dt =
+      (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+    // eslint-disable-next-line no-console
+    console.info(`INSTR-RESOLVE-END seq=${seq} ms=${dt.toFixed(0)} find(${tag})`);
+    return handle;
+  } catch (e) {
+    const dt =
+      (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
+    // eslint-disable-next-line no-console
+    console.warn(
+      `INSTR-RESOLVE-ERR seq=${seq} ms=${dt.toFixed(0)} find(${tag}) err=${
+        e instanceof Error ? e.message : String(e)
+      }`
+    );
+    throw e;
+  }
+}
 
 export interface FolderStrategy {
   matches(doc: unknown): boolean;
@@ -40,7 +84,7 @@ const folderStrategy: FolderStrategy = {
     const docLink = folder.docs.find((doc) => doc.name === part);
     if (!docLink) return undefined;
 
-    const next = await repo.find(docLink.url);
+    const next = await timedFind(repo, docLink.url, "folder", parts.slice(1));
     return resolvePathInternal(repo, next, parts.slice(1));
   },
 };
@@ -62,7 +106,7 @@ async function walkDirectoryDoc(
   parts: string[]
 ): Promise<Resolved | undefined> {
   if (typeof node === "string" && isValidAutomergeUrl(node)) {
-    const next = await repo.find(node);
+    const next = await timedFind(repo, node, "directory", parts);
     return resolvePathInternal(repo, next, parts);
   }
 
@@ -98,7 +142,7 @@ async function materialize(
 ): Promise<Resolved | undefined> {
   // Follow automerge urls
   if (typeof node === "string" && isValidAutomergeUrl(node)) {
-    const next = await repo.find(node);
+    const next = await timedFind(repo, node, "materialize", []);
     return materialize(repo, next.doc(), typeHint);
   }
 
