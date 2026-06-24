@@ -35,6 +35,7 @@ import {
 // eslint-disable-next-line
 // @ts-ignore — initSync is a wasm-bindgen runtime helper not in the .d.ts
 import { initSync as initSubductionSync } from "@automerge/automerge-subduction/slim";
+import { WebCryptoSigner } from "@automerge/automerge-subduction/slim";
 
 declare const __SITE_NAME__: string;
 const siteName =
@@ -66,6 +67,7 @@ import {
 import * as plugins from "@inkandswitch/patchwork-plugins";
 
 import setupServiceWorker from "./setup.js";
+import { SUBDUCTION_SERVICE_NAME } from "./sync-config.js";
 import type { ServiceWorkerRepoChannelListener } from "./types.js";
 import debug from "debug";
 const log = debug("patchwork:bootloader:site");
@@ -218,12 +220,24 @@ export async function bootPatchworkSite(
       },
     }));
   } else {
+    // Subduction-only tab↔worker sync. The tab is a Subduction `connect` peer
+    // talking to the worker's `accept` side over the MessageChannel; the worker
+    // relays to the upstream sync server. There is no classic automerge-repo
+    // sync on this hop (no `network` adapters), and no tab-side persistent
+    // storage: omitting `storage` makes the Repo use an in-memory Subduction
+    // store, keeping the worker the sole IndexedDB persister and avoiding
+    // multi-writer contention. A persistent WebCryptoSigner gives the tab a
+    // stable identity for the Subduction handshake.
+    const workerAdapter = new MessageChannelNetworkAdapter(workerPort);
     repo = new Repo({
-      network: [new MessageChannelNetworkAdapter(workerPort)],
-      storage: new IndexedDBStorageAdapter(),
-      async sharePolicy(peerId) {
-        return peerId.includes("automerge-worker");
-      },
+      signer: await WebCryptoSigner.setup(),
+      subductionAdapters: [
+        {
+          adapter: workerAdapter,
+          serviceName: SUBDUCTION_SERVICE_NAME,
+          role: "connect",
+        },
+      ],
       enableRemoteHeadsGossiping: true,
       peerId:
         `${config.titleSuffix}-tab-${crypto.randomUUID()}` as AutomergeRepo.PeerId,

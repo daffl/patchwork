@@ -47,6 +47,7 @@ import {
   type HandoffRequestMessage,
   type HandoffResponseMessage,
 } from "./types.js";
+import { SUBDUCTION_SERVICE_NAME } from "./sync-config.js";
 
 declare const __SITE_NAME__: string;
 declare const __KEYHIVE__: boolean;
@@ -164,6 +165,11 @@ function getRepoHive() {
           },
           enableRemoteHeadsGossiping: true,
           subductionWebsocketEndpoints: SUBDUCTION_ENDPOINTS,
+          // Hub relay: tabs connect over Subduction (no classic sync), so a doc
+          // a tab pushes only lands in our Subduction store. Relay mode
+          // materializes it here so it syncs onward to the upstream server (and
+          // is served to the other tabs).
+          subductionRelay: true,
         });
 
         (self as any).repo = repo;
@@ -228,11 +234,19 @@ function getRepoHive() {
 // ── Tab connections ────────────────────────────────────────────────────
 
 // Each tab connects with a control port (the SharedWorker connect port) and
-// opens repo MessageChannel ports through it. `adapter` is what was
-// registered with the network subsystem (the MessageChannelNetworkAdapter,
-// or the keyhive wrapper around it); `mcAdapter` is always the underlying
-// MessageChannel adapter so we can disconnect the port itself.
+// opens repo MessageChannel ports through it. `mcAdapter` is always the
+// underlying MessageChannel adapter so we can disconnect the port itself.
+//
+// `transport` records how the adapter is wired into the repo so teardown can
+// undo the right thing:
+//  - "subduction": the non-keyhive default — the adapter carries Subduction
+//    frames (the tab is a Subduction `connect` peer, we `accept`). Removed via
+//    `repo.removeSubductionAdapter`.
+//  - "classic": the keyhive path — a keyhive wrapper around the MessageChannel
+//    adapter is added to the network subsystem for classic sync. `adapter` is
+//    that wrapper; removed via `removeNetworkAdapter`.
 type RepoChannel = {
+  transport: "subduction" | "classic";
   adapter: { disconnect(): void };
   mcAdapter: MessageChannelNetworkAdapter;
   port: MessagePort;
@@ -242,16 +256,21 @@ type Connection = {
 };
 
 function dropRepoChannel(repo: Repo, channel: RepoChannel) {
-  // removeNetworkAdapter pulls the adapter out of networkSubsystem.adapters and
-  // calls adapter.disconnect(), which (for the MessageChannel adapter) emits the
-  // "close"/"peer-disconnected" events that also clear #adaptersByPeer.
   try {
-    repo.networkSubsystem.removeNetworkAdapter(channel.adapter as any);
+    if (channel.transport === "subduction") {
+      // Stop driving Subduction over this tab's adapter and disconnect its
+      // transport (AdapterConnections.removeAdapter).
+      repo.removeSubductionAdapter(channel.mcAdapter);
+    } else {
+      // removeNetworkAdapter pulls the adapter out of networkSubsystem.adapters
+      // and calls adapter.disconnect(), which (for the MessageChannel adapter)
+      // emits the "close"/"peer-disconnected" events that clear #adaptersByPeer.
+      repo.networkSubsystem.removeNetworkAdapter(channel.adapter as any);
+    }
   } catch (err) {
-    console.error("removeNetworkAdapter failed", err);
+    console.error("dropRepoChannel failed", err);
   }
-  // Belt and braces for the keyhive path, where the registered adapter is a
-  // wrapper: make sure the underlying port is disconnected and closed too.
+  // Make sure the underlying port is disconnected and closed too.
   try {
     channel.mcAdapter.disconnect();
   } catch {}
@@ -277,13 +296,20 @@ async function connectPort(port: MessagePort, connection: Connection) {
     useWeakRef: true,
   });
 
-  const track = (adapter: { disconnect(): void }) => {
-    connection.channels.add({ adapter, mcAdapter: networkAdapter, port });
+  const track = (
+    adapter: { disconnect(): void },
+    transport: "subduction" | "classic"
+  ) => {
+    connection.channels.add({ transport, adapter, mcAdapter: networkAdapter, port });
   };
 
   if (!hive) {
-    repo.networkSubsystem.addNetworkAdapter(networkAdapter);
-    track(networkAdapter);
+    // Subduction-only tab↔worker sync: the tab is a Subduction `connect` peer,
+    // the worker `accept`s. The worker's single Subduction instance relays
+    // between tabs (accept) and the upstream server (subductionWebsocketEndpoints).
+    // No classic automerge-repo sync on this hop.
+    repo.addSubductionAdapter(networkAdapter, SUBDUCTION_SERVICE_NAME, "accept");
+    track(networkAdapter, "subduction");
     return;
   }
 
@@ -314,7 +340,7 @@ async function connectPort(port: MessagePort, connection: Connection) {
   });
 
   repo.networkSubsystem.addNetworkAdapter(keyhiveNetworkAdapter);
-  track(keyhiveNetworkAdapter);
+  track(keyhiveNetworkAdapter, "classic");
 }
 
 function handleControlMessage(

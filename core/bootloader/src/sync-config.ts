@@ -1,3 +1,11 @@
+/**
+ * Subduction `serviceName` for the tab↔worker MessageChannel connection. The
+ * tab connects (`role: "connect"`) and the SharedWorker accepts
+ * (`role: "accept"`) under this shared name; Subduction pairs the two ends by
+ * it, so both sides MUST agree.
+ */
+export const SUBDUCTION_SERVICE_NAME = "patchwork-tab-worker";
+
 /** localStorage key: optional override for the classic sync WebSocket URL. */
 export const CLASSIC_SYNC_SERVER_KEY = "patchworkClassicSyncServer";
 

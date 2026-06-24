@@ -25,3 +25,22 @@ catalog:
   "@types/react-dom": 18.3.1
   react: 18.3.1
   react-dom: 18.3.1
+
+# Local-dev linking of the automerge-repo subductionjs fork (../automerge-repo).
+# Non-link entries stay on catalog: so transitive copies dedupe to the pinned
+# automerge / subduction / keyhive versions the linked fork expects.
+# NOTE: link: paths are machine-local — do not commit/push these to a branch CI
+# builds, since ../automerge-repo won't exist there (cf. ADR-014).
+overrides:
+  "@automerge/automerge": "catalog:"
+  "@automerge/automerge-repo": "link:../automerge-repo/packages/automerge-repo"
+  "@automerge/automerge-repo-keyhive": "catalog:"
+  "@automerge/automerge-repo-network-messagechannel": "link:../automerge-repo/packages/automerge-repo-network-messagechannel"
+  "@automerge/automerge-repo-network-websocket": "link:../automerge-repo/packages/automerge-repo-network-websocket"
+  "@automerge/automerge-repo-react-hooks": "link:../automerge-repo/packages/automerge-repo-react-hooks"
+  "@automerge/automerge-repo-solid-primitives": "link:../automerge-repo/packages/automerge-repo-solid-primitives"
+  "@automerge/automerge-repo-storage-indexeddb": "link:../automerge-repo/packages/automerge-repo-storage-indexeddb"
+  "@automerge/automerge-repo-storage-nodefs": "link:../automerge-repo/packages/automerge-repo-storage-nodefs"
+  "@automerge/automerge-subduction": "catalog:"
+  "@automerge/react": "link:../automerge-repo/packages/automerge-react"
+  "@automerge/vanillajs": "link:../automerge-repo/packages/automerge-vanillajs"
