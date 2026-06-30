@@ -1,4 +1,4 @@
-// Dedicated module worker for plugin-descriptor discovery.
+// Dedicated worker for package plugin-description discovery.
 //
 // A module-settings doc lists Automerge folder-doc packages. To register the
 // plugins a package provides we only need their *descriptions* (id, type,

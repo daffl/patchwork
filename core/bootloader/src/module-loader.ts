@@ -1,4 +1,5 @@
-// Main-thread client for the module-loader worker (see module-loader-worker.ts).
+// Main-thread client for the package-description worker (see
+// package-description-worker.ts).
 //
 // `importAutomergeModuleViaWorker` is wired into the ModuleWatcher in place of
 // its default (direct, main-thread) package import. It asks the worker to
@@ -16,7 +17,7 @@ type WorkerReply =
   | { type: "descriptors"; id: number; descriptors: Descriptor[] }
   | { type: "error"; id: number; error: string };
 
-const WORKER_PATH = "/module-loader-worker.js";
+const WORKER_PATH = "/package-description-worker.js";
 
 let worker: Worker | undefined;
 let nextRequestId = 1;
@@ -29,7 +30,7 @@ function getWorker(): Worker {
   if (worker) return worker;
   worker = new Worker(WORKER_PATH, {
     type: "module",
-    name: "patchwork-module-loader",
+    name: "patchwork-package-description",
   });
   worker.addEventListener("message", (event: MessageEvent<WorkerReply>) => {
     const data = event.data;

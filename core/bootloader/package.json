@@ -30,9 +30,9 @@
       "import": "./dist/automerge-worker.js",
       "types": "./dist/automerge-worker.d.ts"
     },
-    "./module-loader-worker": {
-      "import": "./dist/module-loader-worker.js",
-      "types": "./dist/module-loader-worker.d.ts"
+    "./package-description-worker": {
+      "import": "./dist/package-description-worker.js",
+      "types": "./dist/package-description-worker.d.ts"
     },
     "./site": {
       "import": "./dist/site.js",

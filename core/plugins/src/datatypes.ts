@@ -51,21 +51,30 @@ export const createDocOfDatatype2 = async <D>(
   if (hive) {
     await hive.addSyncServerRelayToDoc(handle.url);
   }
+  const importUrl = datatype.importUrl;
+  // `suggestedImportUrl` is heads-free so reopening this document picks up the
+  // latest tool; `createdWith` pins the exact version it was created with.
+  let suggestedImportUrl = importUrl;
+  let createdWith = importUrl;
+  if (importUrl && isValidAutomergeUrl(importUrl)) {
+    const parsed = parseAutomergeUrl(importUrl);
+    suggestedImportUrl = stringifyAutomergeUrl(parsed.documentId);
+    if (parsed.heads) {
+      createdWith = importUrl;
+    } else {
+      const pkgHandle = await repo.find(
+        stringifyAutomergeUrl(parsed.documentId)
+      );
+      createdWith = pkgHandle.view(pkgHandle.heads()).url;
+    }
+  }
+
   handle.change((doc: D & HasPatchworkMetadata) => {
     datatype.module.init(doc, repo);
-    let importUrl = datatype.importUrl;
-    if (isValidAutomergeUrl(importUrl)) {
-      const parsed = parseAutomergeUrl(importUrl);
-      if (parsed.heads) {
-        console.warn(
-          `stripping heads from importUrl for ${datatype.id} for new document`
-        );
-      }
-      importUrl = stringifyAutomergeUrl(parsed.documentId);
-    }
     (doc as any)["@patchwork"] = {
       type: datatype.id,
-      suggestedImportUrl: importUrl,
+      suggestedImportUrl,
+      ...(createdWith ? { createdWith } : {}),
     };
     if (change) {
       change(doc);

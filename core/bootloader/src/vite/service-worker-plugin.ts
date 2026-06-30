@@ -15,8 +15,8 @@ const workers = [
     fileName: "automerge-worker.js",
   },
   {
-    specifier: "@inkandswitch/patchwork-bootloader/module-loader-worker",
-    fileName: "module-loader-worker.js",
+    specifier: "@inkandswitch/patchwork-bootloader/package-description-worker",
+    fileName: "package-description-worker.js",
   },
 ];
 
